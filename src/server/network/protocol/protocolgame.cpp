@@ -1245,6 +1245,9 @@ void ProtocolGame::parsePacketFromDispatcher(NetworkMessage &msg, uint8_t recvby
 		case 0x2D:
 			parseMemberFinderWindow(msg);
 			break;
+		case 0x2E:
+			parseSetClientOptions(msg);
+			break;
 		case 0x32:
 			parseExtendedOpcode(msg);
 			break; // otclient extended opcode
@@ -1420,6 +1423,15 @@ void ProtocolGame::parsePacketFromDispatcher(NetworkMessage &msg, uint8_t recvby
 			break;
 		case 0x9A:
 			parseOpenPrivateChannel(msg);
+			break;
+		case 0x9B:
+			parseGetGuildMessage();
+			break;
+		case 0x9C:
+			parseEditGuildMessage(msg);
+			break;
+		case 0x9D:
+			parseGetTextForReport(msg);
 			break;
 		case 0x9E:
 			g_game().playerCloseNpcChannel(player->getID());
@@ -2264,11 +2276,22 @@ void ProtocolGame::parseSay(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseFightModes(NetworkMessage &msg) {
-	// uint8_t rawFightMode = msg.getByte(); // 1 - offensive, 2 - balanced, 3 - defensive -- FIGHT MODE DEPRECATED FROM 15.25
+	// 15.25+ (CIP gameclient and OTC with GameTacticsWithoutFightMode) omit fight mode.
+	// oldProtocol and OTC/OTCR below 15.25 still send it first.
+	FightMode_t fightMode = FIGHTMODE_ATTACK;
+	const bool withFightMode = oldProtocol || (isOTCR && clientVersion < 1525);
+	if (withFightMode) {
+		uint8_t rawFightMode = msg.getByte(); // 1 - offensive, 2 - balanced, 3 - defensive
+		if (rawFightMode == 2) {
+			fightMode = FIGHTMODE_BALANCED;
+		} else if (rawFightMode != 1) {
+			fightMode = FIGHTMODE_DEFENSE;
+		}
+	}
 	uint8_t rawChaseMode = msg.getByte(); // 0 - stand while fightning, 1 - chase opponent
 	uint8_t rawSecureMode = msg.getByte(); // 0 - can't attack unmarked, 1 - can attack unmarked
 
-	g_game().playerSetFightModes(player->getID(), FIGHTMODE_ATTACK, rawChaseMode != 0, rawSecureMode != 0);
+	g_game().playerSetFightModes(player->getID(), fightMode, rawChaseMode != 0, rawSecureMode != 0);
 }
 
 void ProtocolGame::parseAttack(NetworkMessage &msg) {
@@ -3097,7 +3120,12 @@ void ProtocolGame::parsePartyAnalyzerAction(NetworkMessage &msg) const {
 	if (action == PARTYANALYZERACTION_RESET) {
 		party->resetAnalyzer();
 	} else if (action == PARTYANALYZERACTION_PRICETYPE) {
-		party->switchAnalyzerPriceType();
+		// CIP names the loot type (0 market, 1 leader); a message without it switches.
+		if (msg.canRead(1)) {
+			party->setAnalyzerPriceType(msg.getByte() != 0 ? LEADER_PRICE : MARKET_PRICE);
+		} else {
+			party->switchAnalyzerPriceType();
+		}
 	} else if (action == PARTYANALYZERACTION_PRICEVALUE) {
 		const auto size = msg.get<uint16_t>();
 		// each entry is u16 itemId + u64 price; reject counts the payload cannot hold
@@ -3762,6 +3790,79 @@ void ProtocolGame::sendResourceBalance(Resource_t resourceType) {
 	}
 
 	sendResourceBalance(resourceType, value);
+}
+
+void ProtocolGame::parseSetClientOptions(NetworkMessage &msg) {
+	// SetClientOptions (C 0x2E): u8 option, u8 enabled.
+	// CIP gameclient writes turn-towards as option 0; OTClient/OTCR use option 1.
+	const uint8_t option = msg.getByte();
+	const bool enabled = msg.getByte() != 0;
+	const uint8_t turnTowardsOption = isOTCR ? 1 : 0;
+	if (oldProtocol || option != turnTowardsOption) {
+		return;
+	}
+	g_dispatcher().addEvent([self = getThis(), playerID = player->getID(), enabled] {
+		if (const auto &target = g_game().getPlayerByID(playerID)) {
+			target->setTurnTowardsMoveDirection(enabled);
+		}
+	},
+	                        __FUNCTION__);
+}
+
+void ProtocolGame::parseGetGuildMessage() {
+	// CIP GetGuildMessage (C 0x9B): leader-only; opens MOTD editor (S 0xAE)
+	// even when the current MOTD is empty.
+	if (oldProtocol) {
+		return;
+	}
+	const auto &guild = player->getGuild();
+	const auto &rank = player->getGuildRank();
+	if (!guild || !rank || rank->level != GUILDLEVEL_LEADER) {
+		return;
+	}
+
+	sendEditGuildMessage(IOGuild::getMotd(guild->getId()));
+}
+
+void ProtocolGame::parseEditGuildMessage(NetworkMessage &msg) {
+	// CIP EditGuildMessage (C 0x9C): leader-only; empty string clears MOTD.
+	const std::string message = msg.getString();
+	if (oldProtocol) {
+		return;
+	}
+	const auto &guild = player->getGuild();
+	const auto &rank = player->getGuildRank();
+	if (!guild || !rank || rank->level != GUILDLEVEL_LEADER || message.size() > 255) {
+		return;
+	}
+
+	g_game().setGuildMotd(guild->getId(), message);
+	for (const auto &member : guild->getMembersOnline()) {
+		g_game().sendGuildMotd(member->getID(), guild->getId());
+	}
+}
+
+void ProtocolGame::parseGetTextForReport(NetworkMessage &msg) {
+	const Position pos = msg.getPosition();
+	const auto itemId = msg.get<uint16_t>();
+	const uint8_t stackpos = msg.getByte();
+	if (oldProtocol) {
+		return;
+	}
+
+	const auto &thing = g_game().internalGetThing(player, pos, stackpos, itemId, STACKPOS_LOOK);
+	const auto &item = thing ? thing->getItem() : nullptr;
+	if (!item || !player->canSee(item->getPosition())) {
+		return;
+	}
+	const ItemType &it = Item::items[item->getID()];
+	if (!it.canReadText && !it.canWriteText) {
+		return;
+	}
+
+	// CIP TextForReport (S 0x81): fill report UI including empty text.
+	const std::string text = item->getAttribute<std::string>(ItemAttribute_t::TEXT);
+	sendTextForReport(0, text, item->getAttribute<std::string>(ItemAttribute_t::WRITER));
 }
 
 void ProtocolGame::parseInviteToParty(NetworkMessage &msg) {
@@ -6163,6 +6264,32 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 	writeToOutputBuffer(out);
 }
 
+void ProtocolGame::sendEditGuildMessage(const std::string &message) {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	// CIP EditGuildMessage (S 0xAE) — MOTD editor body (not C 0xAE Bosstiary).
+	NetworkMessage msg;
+	msg.addByte(0xAE);
+	msg.addString(message);
+	writeToOutputBuffer(msg);
+}
+
+void ProtocolGame::sendTextForReport(uint32_t textId, const std::string &text, const std::string &author) {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	// CIP TextForReport (S 0x81) — not C 0x81 FriendSystemAction.
+	NetworkMessage msg;
+	msg.addByte(0x81);
+	msg.add<uint32_t>(textId);
+	msg.addString(text);
+	msg.addString(author);
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendGameNews() {
 	if (!player || oldProtocol) {
 		return;
@@ -8280,7 +8407,11 @@ void ProtocolGame::sendEnterWorld() {
 void ProtocolGame::sendFightModes() {
 	NetworkMessage msg;
 	msg.addByte(0xA7);
-	msg.addByte(player->fightMode);
+	// Mirror parseFightModes: CIP gameclient 15.25+ and OTC 15.25+ omit fight mode.
+	const bool withFightMode = oldProtocol || (isOTCR && clientVersion < 1525);
+	if (withFightMode) {
+		msg.addByte(player->fightMode);
+	}
 	msg.addByte(player->chaseMode);
 	msg.addByte(player->secureMode);
 	msg.addByte(PVP_MODE_DOVE);
