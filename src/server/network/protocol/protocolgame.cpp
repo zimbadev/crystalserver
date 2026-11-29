@@ -994,12 +994,8 @@ void ProtocolGame::onRecvFirstMessage(NetworkMessage &msg) {
 		password = sessionKey.substr(pos + 1);
 	}
 
-	if (!oldProtocol && operatingSystem == CLIENTOS_NEW_LINUX) {
-		// TODO: check what new info for linux is send
-		msg.getString();
-		msg.getString();
-	}
-
+	// CipSoft's login block is the same on every OS: no extra Linux strings
+	// follow the session key (CLIENTOS_NEW_LINUX included).
 	std::string characterName = msg.getString();
 
 	const auto &onlinePlayer = g_game().getPlayerByName(characterName);
@@ -1249,6 +1245,9 @@ void ProtocolGame::parsePacketFromDispatcher(NetworkMessage &msg, uint8_t recvby
 		case 0x2D:
 			parseMemberFinderWindow(msg);
 			break;
+		case 0x2E:
+			parseSetClientOptions(msg);
+			break;
 		case 0x32:
 			parseExtendedOpcode(msg);
 			break; // otclient extended opcode
@@ -1424,6 +1423,15 @@ void ProtocolGame::parsePacketFromDispatcher(NetworkMessage &msg, uint8_t recvby
 			break;
 		case 0x9A:
 			parseOpenPrivateChannel(msg);
+			break;
+		case 0x9B:
+			parseGetGuildMessage();
+			break;
+		case 0x9C:
+			parseEditGuildMessage(msg);
+			break;
+		case 0x9D:
+			parseGetTextForReport(msg);
 			break;
 		case 0x9E:
 			g_game().playerCloseNpcChannel(player->getID());
@@ -2268,11 +2276,22 @@ void ProtocolGame::parseSay(NetworkMessage &msg) {
 }
 
 void ProtocolGame::parseFightModes(NetworkMessage &msg) {
-	// uint8_t rawFightMode = msg.getByte(); // 1 - offensive, 2 - balanced, 3 - defensive -- FIGHT MODE DEPRECATED FROM 15.25
+	// 15.25+ (CIP gameclient and OTC with GameTacticsWithoutFightMode) omit fight mode.
+	// oldProtocol and OTC/OTCR below 15.25 still send it first.
+	FightMode_t fightMode = FIGHTMODE_ATTACK;
+	const bool withFightMode = oldProtocol || (isOTCR && clientVersion < 1525);
+	if (withFightMode) {
+		uint8_t rawFightMode = msg.getByte(); // 1 - offensive, 2 - balanced, 3 - defensive
+		if (rawFightMode == 2) {
+			fightMode = FIGHTMODE_BALANCED;
+		} else if (rawFightMode != 1) {
+			fightMode = FIGHTMODE_DEFENSE;
+		}
+	}
 	uint8_t rawChaseMode = msg.getByte(); // 0 - stand while fightning, 1 - chase opponent
 	uint8_t rawSecureMode = msg.getByte(); // 0 - can't attack unmarked, 1 - can attack unmarked
 
-	g_game().playerSetFightModes(player->getID(), FIGHTMODE_ATTACK, rawChaseMode != 0, rawSecureMode != 0);
+	g_game().playerSetFightModes(player->getID(), fightMode, rawChaseMode != 0, rawSecureMode != 0);
 }
 
 void ProtocolGame::parseAttack(NetworkMessage &msg) {
@@ -3101,7 +3120,12 @@ void ProtocolGame::parsePartyAnalyzerAction(NetworkMessage &msg) const {
 	if (action == PARTYANALYZERACTION_RESET) {
 		party->resetAnalyzer();
 	} else if (action == PARTYANALYZERACTION_PRICETYPE) {
-		party->switchAnalyzerPriceType();
+		// CIP names the loot type (0 market, 1 leader); a message without it switches.
+		if (msg.canRead(1)) {
+			party->setAnalyzerPriceType(msg.getByte() != 0 ? LEADER_PRICE : MARKET_PRICE);
+		} else {
+			party->switchAnalyzerPriceType();
+		}
 	} else if (action == PARTYANALYZERACTION_PRICEVALUE) {
 		const auto size = msg.get<uint16_t>();
 		// each entry is u16 itemId + u64 price; reject counts the payload cannot hold
@@ -3323,8 +3347,16 @@ void ProtocolGame::sendBestiaryCharms() {
 
 	msg.addByte(availableCharmSlots);
 
+	// The races charms can go to (stage two of the bestiary), each as the
+	// CipSoft client reads it: u16 race; bool only minor charms (the bestiary
+	// is not completed, so no major charm); bool one charm assigned, then u8
+	// which (0 a major charm, 2 a minor charm). Races holding both are left out.
 	auto finishedMonstersSet = g_iobestiary().getBestiaryStageTwo(player);
-	std::unordered_map<uint16_t, uint8_t> charmsAssigned;
+	struct AssignedCharms {
+		bool major = false;
+		bool minor = false;
+	};
+	std::unordered_map<uint16_t, AssignedCharms> charmsAssigned;
 	for (charmRune_t charmRune : usedCharms) {
 		const auto &tmpCharm = g_iobestiary().getBestiaryCharm(charmRune);
 		if (!tmpCharm) {
@@ -3332,18 +3364,42 @@ void ProtocolGame::sendBestiaryCharms() {
 		}
 
 		uint16_t tmpRaceId = player->getRaceIdByCharmsArray(tmpCharm->id);
-		charmsAssigned[tmpRaceId]++;
+		auto &assigned = charmsAssigned[tmpRaceId];
+		if (tmpCharm->category == CHARM_MINOR) {
+			assigned.minor = true;
+		} else {
+			assigned.major = true;
+		}
 	}
 
-	for (const auto &[raceId, amount] : charmsAssigned) {
-		if (amount >= 2) {
+	for (const auto &[raceId, assigned] : charmsAssigned) {
+		if (assigned.major && assigned.minor) {
 			std::erase(finishedMonstersSet, raceId);
 		}
 	}
 
+	const auto &bestiaryList = g_game().getBestiaryList();
 	msg.add<uint16_t>(finishedMonstersSet.size());
 	for (uint16_t tmpRaceId : finishedMonstersSet) {
-		msg.add<uint32_t>(tmpRaceId);
+		if (isOTCR) {
+			msg.add<uint32_t>(tmpRaceId);
+			continue;
+		}
+		msg.add<uint16_t>(tmpRaceId);
+		bool onlyMinor = true;
+		if (const auto it = bestiaryList.find(tmpRaceId); it != bestiaryList.end()) {
+			if (const auto &mtype = g_monsters().getMonsterType(it->second)) {
+				onlyMinor = player->getBestiaryKillCount(tmpRaceId) < mtype->info.bestiaryToUnlock;
+			}
+		}
+		msg.addByte(onlyMinor ? 0x01 : 0x00);
+		const auto assignedIt = charmsAssigned.find(tmpRaceId);
+		if (assignedIt != charmsAssigned.end() && (assignedIt->second.major || assignedIt->second.minor)) {
+			msg.addByte(0x01);
+			msg.addByte(assignedIt->second.minor ? 0x02 : 0x00);
+		} else {
+			msg.addByte(0x00);
+		}
 	}
 
 	writeToOutputBuffer(msg);
@@ -3766,6 +3822,79 @@ void ProtocolGame::sendResourceBalance(Resource_t resourceType) {
 	}
 
 	sendResourceBalance(resourceType, value);
+}
+
+void ProtocolGame::parseSetClientOptions(NetworkMessage &msg) {
+	// SetClientOptions (C 0x2E): u8 option, u8 enabled.
+	// CIP gameclient writes turn-towards as option 0; OTClient/OTCR use option 1.
+	const uint8_t option = msg.getByte();
+	const bool enabled = msg.getByte() != 0;
+	const uint8_t turnTowardsOption = isOTCR ? 1 : 0;
+	if (oldProtocol || option != turnTowardsOption) {
+		return;
+	}
+	g_dispatcher().addEvent([self = getThis(), playerID = player->getID(), enabled] {
+		if (const auto &target = g_game().getPlayerByID(playerID)) {
+			target->setTurnTowardsMoveDirection(enabled);
+		}
+	},
+	                        __FUNCTION__);
+}
+
+void ProtocolGame::parseGetGuildMessage() {
+	// CIP GetGuildMessage (C 0x9B): leader-only; opens MOTD editor (S 0xAE)
+	// even when the current MOTD is empty.
+	if (oldProtocol) {
+		return;
+	}
+	const auto &guild = player->getGuild();
+	const auto &rank = player->getGuildRank();
+	if (!guild || !rank || rank->level != GUILDLEVEL_LEADER) {
+		return;
+	}
+
+	sendEditGuildMessage(IOGuild::getMotd(guild->getId()));
+}
+
+void ProtocolGame::parseEditGuildMessage(NetworkMessage &msg) {
+	// CIP EditGuildMessage (C 0x9C): leader-only; empty string clears MOTD.
+	const std::string message = msg.getString();
+	if (oldProtocol) {
+		return;
+	}
+	const auto &guild = player->getGuild();
+	const auto &rank = player->getGuildRank();
+	if (!guild || !rank || rank->level != GUILDLEVEL_LEADER || message.size() > 255) {
+		return;
+	}
+
+	g_game().setGuildMotd(guild->getId(), message);
+	for (const auto &member : guild->getMembersOnline()) {
+		g_game().sendGuildMotd(member->getID(), guild->getId());
+	}
+}
+
+void ProtocolGame::parseGetTextForReport(NetworkMessage &msg) {
+	const Position pos = msg.getPosition();
+	const auto itemId = msg.get<uint16_t>();
+	const uint8_t stackpos = msg.getByte();
+	if (oldProtocol) {
+		return;
+	}
+
+	const auto &thing = g_game().internalGetThing(player, pos, stackpos, itemId, STACKPOS_LOOK);
+	const auto &item = thing ? thing->getItem() : nullptr;
+	if (!item || !player->canSee(item->getPosition())) {
+		return;
+	}
+	const ItemType &it = Item::items[item->getID()];
+	if (!it.canReadText && !it.canWriteText) {
+		return;
+	}
+
+	// CIP TextForReport (S 0x81): fill report UI including empty text.
+	const std::string text = item->getAttribute<std::string>(ItemAttribute_t::TEXT);
+	sendTextForReport(0, text, item->getAttribute<std::string>(ItemAttribute_t::WRITER));
 }
 
 void ProtocolGame::parseInviteToParty(NetworkMessage &msg) {
@@ -6167,6 +6296,32 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 	writeToOutputBuffer(out);
 }
 
+void ProtocolGame::sendEditGuildMessage(const std::string &message) {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	// CIP EditGuildMessage (S 0xAE) — MOTD editor body (not C 0xAE Bosstiary).
+	NetworkMessage msg;
+	msg.addByte(0xAE);
+	msg.addString(message);
+	writeToOutputBuffer(msg);
+}
+
+void ProtocolGame::sendTextForReport(uint32_t textId, const std::string &text, const std::string &author) {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	// CIP TextForReport (S 0x81) — not C 0x81 FriendSystemAction.
+	NetworkMessage msg;
+	msg.addByte(0x81);
+	msg.add<uint32_t>(textId);
+	msg.addString(text);
+	msg.addString(author);
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendGameNews() {
 	if (!player || oldProtocol) {
 		return;
@@ -8284,7 +8439,11 @@ void ProtocolGame::sendEnterWorld() {
 void ProtocolGame::sendFightModes() {
 	NetworkMessage msg;
 	msg.addByte(0xA7);
-	msg.addByte(player->fightMode);
+	// Mirror parseFightModes: CIP gameclient 15.25+ and OTC 15.25+ omit fight mode.
+	const bool withFightMode = oldProtocol || (isOTCR && clientVersion < 1525);
+	if (withFightMode) {
+		msg.addByte(player->fightMode);
+	}
 	msg.addByte(player->chaseMode);
 	msg.addByte(player->secureMode);
 	msg.addByte(PVP_MODE_DOVE);
