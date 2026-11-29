@@ -2159,7 +2159,8 @@ SoundEffect_t Item::getMovementSound(const std::shared_ptr<Cylinder> &toCylinder
 
 		case ITEM_TYPE_AXE:
 		case ITEM_TYPE_SWORD:
-		case ITEM_TYPE_CLUB: {
+		case ITEM_TYPE_CLUB:
+		case ITEM_TYPE_FIST: {
 			return SoundEffect_t::ITEM_MOVE_METALIC;
 		}
 

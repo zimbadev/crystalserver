@@ -962,6 +962,8 @@ void LuaEnums::initItemTypeEnums(lua_State* L) {
 	registerEnum(L, ITEM_TYPE_DISTANCE);
 	registerEnum(L, ITEM_TYPE_SWORD);
 	registerEnum(L, ITEM_TYPE_WAND);
+	registerEnum(L, ITEM_TYPE_QUIVER);
+	registerEnum(L, ITEM_TYPE_FIST);
 	registerEnum(L, ITEM_TYPE_CREATUREPRODUCT);
 	registerEnum(L, ITEM_TYPE_RETRIEVE);
 	registerEnum(L, ITEM_TYPE_GOLD);

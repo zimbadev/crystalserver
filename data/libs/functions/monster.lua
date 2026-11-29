@@ -200,6 +200,7 @@ do
 			ITEM_TYPE_SWORD,
 			ITEM_TYPE_WAND,
 			ITEM_TYPE_QUIVER,
+			ITEM_TYPE_FIST,
 		}
 		return table.contains(equipmentTypes, t)
 	end
