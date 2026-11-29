@@ -10460,11 +10460,11 @@ namespace {
 					item->setAttribute(ItemAttribute_t::TIER, tier);
 				}
 
-				if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT) != RETURNVALUE_NOERROR) {
+				// Test mode only: a real add can merge into an existing partial stack, and the
+				// merged item has no parent, so it cannot be removed again.
+				if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT, true) != RETURNVALUE_NOERROR) {
 					return false;
 				}
-
-				g_game().internalRemoveItem(item, -1, false, FLAG_NOLIMIT, true);
 				tmpAmount -= stackCount;
 			}
 			return true;
@@ -10477,11 +10477,9 @@ namespace {
 				item->setAttribute(ItemAttribute_t::TIER, tier);
 			}
 
-			if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT) != RETURNVALUE_NOERROR) {
+			if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT, true) != RETURNVALUE_NOERROR) {
 				return false;
 			}
-
-			g_game().internalRemoveItem(item, -1, false, FLAG_NOLIMIT, true);
 		}
 
 		return true;
