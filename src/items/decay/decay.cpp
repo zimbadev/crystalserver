@@ -39,8 +39,12 @@ void Decay::startDecay(const std::shared_ptr<Item> &item, int32_t duration) {
 
 	int64_t timestamp = OTSYS_TIME() + static_cast<int64_t>(duration);
 	if (decayMap.empty() || timestamp < decayMap.begin()->first) {
-		// Only one checkDecay chain may exist; replace the pending one.
-		g_dispatcher().stopEvent(eventId);
+		// Only one checkDecay chain may exist; replace the pending one. The event
+		// running right now (if any) is left to the dispatcher, which erases it
+		// after it returns.
+		if (eventId != runningEventId) {
+			g_dispatcher().stopEvent(eventId);
+		}
 		eventId = g_dispatcher().scheduleEvent(
 			std::max<int32_t>(SCHEDULER_MINTICKS, duration), [this] { checkDecay(); }, "Decay::checkDecay"
 		);
@@ -90,6 +94,7 @@ void Decay::stopDecay(const std::shared_ptr<Item> &item, int64_t timestamp) {
 }
 
 void Decay::checkDecay() {
+	runningEventId = eventId;
 	int64_t timestamp = OTSYS_TIME();
 
 	std::vector<std::shared_ptr<Item>> tempItems;
@@ -118,8 +123,13 @@ void Decay::checkDecay() {
 	}
 
 	if (!decayMap.empty()) {
-		// Items decayed above may already have scheduled an event through startDecay.
-		g_dispatcher().stopEvent(eventId);
+		// Items decayed above may already have scheduled an event through startDecay;
+		// stop only that one - the event running right now is erased by the dispatcher
+		// after this returns, and cancelling it here would destroy the std::function
+		// while it executes.
+		if (eventId != runningEventId) {
+			g_dispatcher().stopEvent(eventId);
+		}
 		const int64_t delay = std::max<int64_t>(SCHEDULER_MINTICKS, decayMap.begin()->first - OTSYS_TIME());
 		eventId = g_dispatcher().scheduleEvent(
 			static_cast<int32_t>(std::min<int64_t>(delay, std::numeric_limits<int32_t>::max())), [this] { checkDecay(); }, "Decay::checkDecay"
