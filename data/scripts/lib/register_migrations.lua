@@ -37,7 +37,10 @@ function Migration:execute()
 	end
 
 	self.executed = true
-	KV.scoped("migrations"):set(self.name, true)
+	local migrations = KV.scoped("migrations")
+	migrations:set(self.name, true)
+	-- store the marker now; otherwise it is only written by a server save
+	migrations:persist(self.name)
 end
 
 function Migration:register()
