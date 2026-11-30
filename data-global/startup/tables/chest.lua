@@ -3146,14 +3146,6 @@ ChestUnique = {
 		weight = 4.00,
 		questName = "shadow-orb",
 	},
-	[6340] = {
-		useKV = true,
-		itemId = 2473,
-		itemPos = { x = 32576, y = 31572, z = 110 },
-		reward = { { 9308, 1 } }, -- Nautical Map
-		weight = 8.19,
-		questName = "nautical-map",
-	},
 	-- The Inquisition Quest
 	[6500] = {
 		itemId = 2472,
