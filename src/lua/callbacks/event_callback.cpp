@@ -1194,14 +1194,28 @@ void EventCallback::playerOnThink(std::shared_ptr<Player> player, uint32_t inter
 	getScriptInterface()->callVoidFunction(2);
 }
 
-// Monster
-
 void EventCallback::playerOnClientReady(const std::shared_ptr<Player> &player) const {
-	call(__FUNCTION__, false, [&](lua_State* L) {
-		pushPlayer(L, player);
-		return 1;
-	});
+	if (!LuaScriptInterface::reserveScriptEnv()) {
+		g_logger().error("[EventCallback::playerOnClientReady - "
+		                 "Player {}] "
+		                 "Call stack overflow. Too many lua script calls being nested.",
+		                 player->getName());
+		return;
+	}
+
+	ScriptEnvironment* scriptEnvironment = LuaScriptInterface::getScriptEnv();
+	scriptEnvironment->setScriptId(getScriptId(), getScriptInterface());
+
+	lua_State* L = getScriptInterface()->getLuaState();
+	getScriptInterface()->pushFunction(getScriptId());
+
+	LuaScriptInterface::pushUserdata<Player>(L, player);
+	LuaScriptInterface::setMetatable(L, -1, "Player");
+
+	getScriptInterface()->callVoidFunction(1);
 }
+
+// Monster
 
 void EventCallback::monsterOnDropLoot(const std::shared_ptr<Monster> &monster, const std::shared_ptr<Container> &corpse) const {
 	if (!LuaScriptInterface::reserveScriptEnv()) {

@@ -907,4 +907,3 @@ function Player.isAtDepotSwitch(self)
 	end
 	return false
 end
-
