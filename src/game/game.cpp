@@ -11994,18 +11994,16 @@ bool Game::removeFiendishMonster(uint32_t id, bool create /* = true*/) {
 }
 
 void Game::updateForgeableMonsters() {
-	if (auto influencedLimit = getInfluencedLimit();
-	    forgeableMonsters.size() < influencedLimit) {
-		forgeableMonsters.clear();
-		for (const auto &[monsterId, monster] : monsters) {
-			const auto monsterTile = monster->getTile();
-			if (!monsterTile) {
-				continue;
-			}
+	// Rebuilt on every cycle: dead monsters leave the list and respawned ones (new ids) can become forge monsters.
+	forgeableMonsters.clear();
+	for (const auto &[monsterId, monster] : monsters) {
+		const auto monsterTile = monster->getTile();
+		if (!monsterTile) {
+			continue;
+		}
 
-			if (monster->canBeForgeMonster() && !monsterTile->hasFlag(TILESTATE_NOLOGOUT)) {
-				forgeableMonsters.emplace_back(monster->getID());
-			}
+		if (monster->canBeForgeMonster() && !monsterTile->hasFlag(TILESTATE_NOLOGOUT)) {
+			forgeableMonsters.emplace_back(monster->getID());
 		}
 	}
 
