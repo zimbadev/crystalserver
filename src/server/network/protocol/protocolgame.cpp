@@ -8900,10 +8900,14 @@ void ProtocolGame::sendOutfitWindow() {
 		for (const auto &mount : g_game().mounts->getMounts()) {
 			if (player->hasMount(mount)) {
 				mounts.emplace_back(mount);
+				// the old protocol sends the mount count as a single byte
+				if (mounts.size() == std::numeric_limits<uint8_t>::max()) {
+					break;
+				}
 			}
 		}
 
-		msg.addByte(mounts.size());
+		msg.addByte(static_cast<uint8_t>(mounts.size()));
 		for (const auto &mount : mounts) {
 			msg.add<uint16_t>(mount->clientId);
 			msg.addString(mount->name);

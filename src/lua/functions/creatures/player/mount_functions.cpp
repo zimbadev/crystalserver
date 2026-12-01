@@ -35,7 +35,7 @@ int MountFunctions::luaCreateMount(lua_State* L) {
 	// Mount(id or name)
 	std::shared_ptr<Mount> mount;
 	if (Lua::isNumber(L, 2)) {
-		mount = g_game().mounts->getMountByID(Lua::getNumber<uint8_t>(L, 2));
+		mount = g_game().mounts->getMountByID(Lua::getNumber<uint16_t>(L, 2));
 	} else if (Lua::isString(L, 2)) {
 		std::string mountName = Lua::getString(L, 2);
 		mount = g_game().mounts->getMountByName(mountName);
