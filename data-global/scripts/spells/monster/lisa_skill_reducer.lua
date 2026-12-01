@@ -18,6 +18,11 @@ for i = 60, 75 do
 	condition3:setParameter(CONDITION_PARAM_SKILL_DISTANCEPERCENT, i)
 	condition3:setParameter(CONDITION_PARAM_SKILL_DEFENSEPERCENT, i)
 
+	local condition4 = Condition(CONDITION_ATTRIBUTES)
+	condition4:setParameter(CONDITION_PARAM_TICKS, 7000)
+	condition4:setParameter(CONDITION_PARAM_SKILL_FISTPERCENT, i)
+	condition4:setParameter(CONDITION_PARAM_SKILL_DEFENSEPERCENT, i)
+
 	arr = {
 		{ 0, 0, 0, 1, 1, 1, 0, 0, 0 },
 		{ 0, 0, 1, 1, 1, 1, 1, 0, 0 },
@@ -62,6 +67,8 @@ for i = 60, 75 do
 							player:addCondition(condition3)
 						elseif table.contains({ VOCATION.BASE_ID.KNIGHT }, vocationClientId) then
 							player:addCondition(condition1)
+						elseif vocationClientId == VOCATION.BASE_ID.MONK then
+							player:addCondition(condition4)
 						end
 					end
 				end
