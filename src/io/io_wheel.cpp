@@ -408,9 +408,27 @@ bool IOWheel::isMonk(uint8_t vocationId) const {
 }
 
 void IOWheel::addSpellAugmented(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, uint16_t points, const std::string &spellName) const {
-	if (isMaxPointAddedToSlot(player, points, slotType)) {
-		bonusData.spells.push_back(spellName);
+	if (!isMaxPointAddedToSlot(player, points, slotType)) {
+		return;
 	}
+
+	const std::vector<std::string> *spellGroup = nullptr;
+	if (spellName == "Any_Focus_Mage_Spell") {
+		spellGroup = &InternalPlayerWheel::m_focusSpells;
+	} else if (spellName == "Any_Special_Mage_Spell") {
+		spellGroup = &InternalPlayerWheel::m_specialSpells;
+	} else if (spellName == "Any_Forked_Spell") {
+		spellGroup = &InternalPlayerWheel::m_forkedSpells;
+	}
+
+	if (spellGroup) {
+		for (const std::string &groupSpellName : *spellGroup) {
+			bonusData.spells.push_back(groupSpellName);
+		}
+		return;
+	}
+
+	bonusData.spells.push_back(spellName);
 }
 
 void IOWheel::addVesselResonance(const std::shared_ptr<Player> &player, PlayerWheelMethodsBonusData &bonusData, WheelSlots_t slotType, WheelGemAffinity_t affinity, uint16_t points) const {

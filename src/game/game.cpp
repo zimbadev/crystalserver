@@ -10179,6 +10179,13 @@ void Game::playerWeeklyTasksRegenerate(uint32_t playerId, uint8_t difficulty) {
 		return;
 	}
 
+	const auto &weeklyData = player->getWeeklyTaskData();
+	if (!weeklyData.killTasks.empty() && weeklyData.weeklyProgressFinished == 0) {
+		player->sendTextMessage(MESSAGE_STATUS, "You have already chosen your weekly tasks for this week.");
+		player->sendWeeklyTaskData();
+		return;
+	}
+
 	uint32_t minLevel = IOWeeklyTasks::getMinLevelForDifficulty(difficulty);
 	if (player->getLevel() < minLevel) {
 		player->sendTextMessage(MESSAGE_STATUS, fmt::format("You need at least level {} to select this difficulty.", minLevel));
