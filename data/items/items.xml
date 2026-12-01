@@ -74444,6 +74444,10 @@
 		<attribute key="decayTo" value="0" />
 		<attribute key="duration" value="10" />
 	</item>
+	<item id="42175" article="a" name="santa ahau">
+		<attribute key="primarytype" value="dolls and bears" />
+		<attribute key="weight" value="600" />
+	</item>
 	<item id="42207" article="a" name="dead crape man">
 		<attribute key="decayTo" value="0" />
 		<attribute key="duration" value="60" />
