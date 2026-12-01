@@ -12,7 +12,9 @@ function houseOwner.onSay(player, words, param)
 	end
 
 	if param == "" or param == "none" then
-		house:setHouseOwner(0)
+		if not house:setHouseOwner(0) then
+			player:sendCancelMessage("Could not transfer the house items to the owner's depot.")
+		end
 		return true
 	end
 
@@ -22,7 +24,9 @@ function houseOwner.onSay(player, words, param)
 		return true
 	end
 
-	house:setHouseOwner(targetPlayer:getGuid())
+	if not house:setHouseOwner(targetPlayer:getGuid()) then
+		player:sendCancelMessage("Could not transfer the house items to the owner's depot.")
+	end
 	return true
 end
 

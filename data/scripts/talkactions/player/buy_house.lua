@@ -2,7 +2,7 @@ local buyHouse = TalkAction("!buyhouse")
 
 function buyHouse.onSay(player, words, param)
 	if configManager.getBoolean(configKeys.CYCLOPEDIA_HOUSE_AUCTION) then
-		player:sendTextMessage(MESSAGE_FAILURE, "Command have been disabled by the administrator.")
+		player:sendTextMessage(MESSAGE_FAILURE, "This command is disabled. Use the Cyclopedia House Auction to bid on available houses.")
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return true
 	end
@@ -75,12 +75,17 @@ function buyHouse.onSay(player, words, param)
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return true
 	end
+	if not house:setHouseOwner(player:getGuid()) then
+		player:setBankBalance(player:getBankBalance() + price)
+		player:sendCancelMessage("The house purchase could not be completed. Your money has been refunded.")
+		return true
+	end
+
 	metrics.addCounter("balance_decrease", price, {
 		player = player:getName(),
 		context = "house_purchase",
 	})
 
-	house:setHouseOwner(player:getGuid())
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have successfully bought this house, be sure to have the money for the rent in the bank.")
 	local houseSpells = { "House Door List", "House Guest List", "House Kick", "House Subowner List" }
 	local learnedSpells = {}
@@ -92,7 +97,7 @@ function buyHouse.onSay(player, words, param)
 			table.insert(learnedSpells, spellName)
 		end
 	end
-
+	
 	return true
 end
 
