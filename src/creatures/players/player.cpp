@@ -6267,10 +6267,22 @@ void Player::stopWalk() {
 }
 
 LightInfo Player::getCreatureLight() const {
-	if (internalLight.level > itemsLight.level) {
-		return internalLight;
+	LightInfo best = itemsLight;
+	if (internalLight.level > best.level) {
+		best = internalLight;
 	}
-	return itemsLight;
+	if (mountLight.level > best.level) {
+		best = mountLight;
+	}
+	return best;
+}
+
+void Player::setMountLight(LightInfo light) {
+	if (mountLight.level == light.level && mountLight.color == light.color) {
+		return;
+	}
+	mountLight = light;
+	g_game().changeLight(static_self_cast<Player>());
 }
 
 void Player::updateItemsLight(bool internal /*=false*/) {

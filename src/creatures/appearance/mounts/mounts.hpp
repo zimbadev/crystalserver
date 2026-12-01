@@ -51,6 +51,9 @@ struct Mount {
 	double criticalChance = 0;
 	double criticalDamage = 0;
 
+	uint8_t lightLevel = 0;
+	uint8_t lightColor = 0;
+
 	int32_t skills[SKILL_LAST + 1] = { 0 };
 	int32_t stats[STAT_LAST + 1] = { 0 };
 };
