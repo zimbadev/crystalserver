@@ -25,7 +25,7 @@ function spell.onCastSpell(player, variant)
 		end
 	end
 
-	local manaCost = monsterType:getManaCost()
+	local manaCost = monsterType:manaCost()
 	if player:getMana() < manaCost and not player:hasFlag(PlayerFlag_HasInfiniteMana) then
 		player:sendCancelMessage(RETURNVALUE_NOTENOUGHMANA)
 		position:sendMagicEffect(CONST_ME_POFF)

@@ -35,7 +35,11 @@ private:
 	void checkDecay();
 	static void internalDecayItem(const std::shared_ptr<Item> &item);
 
-	uint32_t eventId { 0 };
+	uint64_t eventId { 0 };
+	// Id of the checkDecay event that is executing right now, if any. The dispatcher
+	// erases it from scheduledTasksRef only after it returns, so cancelling it here
+	// would destroy the std::function while it runs; it must never be stopped.
+	uint64_t runningEventId { 0 };
 	// order is important, so we use an std::map
 	std::map<int64_t, std::vector<std::shared_ptr<Item>>> decayMap;
 };

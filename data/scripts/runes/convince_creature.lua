@@ -23,7 +23,7 @@ function rune.onCastSpell(creature, variant, isHotkey)
 		end
 	end
 
-	local manaCost = target:getType():getManaCost()
+	local manaCost = target:getType():manaCost()
 	if creature:getMana() < manaCost and not creature:hasFlag(PlayerFlag_HasInfiniteMana) then
 		creature:sendCancelMessage(RETURNVALUE_NOTENOUGHMANA)
 		creature:getPosition():sendMagicEffect(CONST_ME_POFF)

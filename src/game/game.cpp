@@ -255,6 +255,22 @@ namespace InternalGame {
 
 		return static_cast<T>(value);
 	}
+
+	void syncOnlineGuildRank(const std::shared_ptr<Player> &player, uint32_t guildId) {
+		if (!player) {
+			return;
+		}
+
+		const auto &guild = player->getGuild();
+		if (!guild || guild->getId() != guildId) {
+			return;
+		}
+
+		const auto &rank = guild->getRankById(IOGuild::getPlayerRankId(guildId, player->getGUID()));
+		if (rank) {
+			player->setGuildRank(rank);
+		}
+	}
 } // Namespace InternalGame
 
 Game::Game() {
@@ -9590,36 +9606,62 @@ void Game::invitePlayerToGuild(uint32_t guildId, const std::string &playerName) 
 	IOGuild::invitePlayerToGuild(guildId, playerName);
 }
 
-void Game::removePlayerFromGuild(uint32_t guildId, const std::string &playerName) {
+bool Game::removePlayerFromGuild(uint32_t guildId, const std::string &playerName) {
 	if (guildId == 0 || playerName.empty()) {
-		return;
+		return false;
 	}
 
-	IOGuild::removePlayerFromGuild(guildId, playerName);
-}
-
-void Game::promotePlayer(uint32_t guildId, const std::string &playerName) {
-	if (guildId == 0 || playerName.empty()) {
-		return;
+	if (!IOGuild::removePlayerFromGuild(guildId, playerName)) {
+		return false;
 	}
 
-	IOGuild::promotePlayer(guildId, playerName);
+	if (const auto &player = getPlayerByName(playerName); player && player->getGuild() && player->getGuild()->getId() == guildId) {
+		player->setGuild(nullptr);
+	}
+	return true;
 }
 
-void Game::demotePlayer(uint32_t guildId, const std::string &playerName) {
+bool Game::promotePlayer(uint32_t guildId, const std::string &playerName) {
 	if (guildId == 0 || playerName.empty()) {
-		return;
+		return false;
 	}
 
-	IOGuild::demotePlayer(guildId, playerName);
+	if (!IOGuild::promotePlayer(guildId, playerName)) {
+		return false;
+	}
+
+	InternalGame::syncOnlineGuildRank(getPlayerByName(playerName), guildId);
+	return true;
 }
 
-void Game::passLeadership(uint32_t guildId, const std::string &newLeaderName) {
+bool Game::demotePlayer(uint32_t guildId, const std::string &playerName) {
+	if (guildId == 0 || playerName.empty()) {
+		return false;
+	}
+
+	if (!IOGuild::demotePlayer(guildId, playerName)) {
+		return false;
+	}
+
+	InternalGame::syncOnlineGuildRank(getPlayerByName(playerName), guildId);
+	return true;
+}
+
+bool Game::passLeadership(uint32_t guildId, const std::string &newLeaderName) {
 	if (guildId == 0 || newLeaderName.empty()) {
-		return;
+		return false;
 	}
 
-	IOGuild::passLeadership(guildId, newLeaderName);
+	if (!IOGuild::passLeadership(guildId, newLeaderName)) {
+		return false;
+	}
+
+	if (const auto &guild = getGuild(guildId)) {
+		for (const auto &member : guild->getMembersOnline()) {
+			InternalGame::syncOnlineGuildRank(member, guildId);
+		}
+	}
+	return true;
 }
 
 void Game::setPlayerGuildNick(uint32_t guildId, const std::string &playerName, const std::string &nick) {
@@ -10137,6 +10179,13 @@ void Game::playerWeeklyTasksRegenerate(uint32_t playerId, uint8_t difficulty) {
 		return;
 	}
 
+	const auto &weeklyData = player->getWeeklyTaskData();
+	if (!weeklyData.killTasks.empty() && weeklyData.weeklyProgressFinished == 0) {
+		player->sendTextMessage(MESSAGE_STATUS, "You have already chosen your weekly tasks for this week.");
+		player->sendWeeklyTaskData();
+		return;
+	}
+
 	uint32_t minLevel = IOWeeklyTasks::getMinLevelForDifficulty(difficulty);
 	if (player->getLevel() < minLevel) {
 		player->sendTextMessage(MESSAGE_STATUS, fmt::format("You need at least level {} to select this difficulty.", minLevel));
@@ -10418,11 +10467,11 @@ namespace {
 					item->setAttribute(ItemAttribute_t::TIER, tier);
 				}
 
-				if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT) != RETURNVALUE_NOERROR) {
+				// Test mode only: a real add can merge into an existing partial stack, and the
+				// merged item has no parent, so it cannot be removed again.
+				if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT, true) != RETURNVALUE_NOERROR) {
 					return false;
 				}
-
-				g_game().internalRemoveItem(item, -1, false, FLAG_NOLIMIT, true);
 				tmpAmount -= stackCount;
 			}
 			return true;
@@ -10435,11 +10484,9 @@ namespace {
 				item->setAttribute(ItemAttribute_t::TIER, tier);
 			}
 
-			if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT) != RETURNVALUE_NOERROR) {
+			if (g_game().internalAddItem(inbox, item, INDEX_WHEREEVER, FLAG_NOLIMIT, true) != RETURNVALUE_NOERROR) {
 				return false;
 			}
-
-			g_game().internalRemoveItem(item, -1, false, FLAG_NOLIMIT, true);
 		}
 
 		return true;
@@ -11735,7 +11782,7 @@ uint32_t Game::makeInfluencedMonster() {
 
 		tries++;
 
-		auto random = static_cast<uint32_t>(normal_random(0, static_cast<int32_t>(forgeableMonsters.size() - 1)));
+		auto random = static_cast<uint32_t>(uniform_random(0, static_cast<int32_t>(forgeableMonsters.size() - 1)));
 		auto monsterId = forgeableMonsters.at(random);
 		monster = getMonsterByID(monsterId);
 		if (monster == nullptr) {
@@ -11954,18 +12001,16 @@ bool Game::removeFiendishMonster(uint32_t id, bool create /* = true*/) {
 }
 
 void Game::updateForgeableMonsters() {
-	if (auto influencedLimit = getInfluencedLimit();
-	    forgeableMonsters.size() < influencedLimit) {
-		forgeableMonsters.clear();
-		for (const auto &[monsterId, monster] : monsters) {
-			const auto monsterTile = monster->getTile();
-			if (!monsterTile) {
-				continue;
-			}
+	// Rebuilt on every cycle: dead monsters leave the list and respawned ones (new ids) can become forge monsters.
+	forgeableMonsters.clear();
+	for (const auto &[monsterId, monster] : monsters) {
+		const auto monsterTile = monster->getTile();
+		if (!monsterTile) {
+			continue;
+		}
 
-			if (monster->canBeForgeMonster() && !monsterTile->hasFlag(TILESTATE_NOLOGOUT)) {
-				forgeableMonsters.emplace_back(monster->getID());
-			}
+		if (monster->canBeForgeMonster() && !monsterTile->hasFlag(TILESTATE_NOLOGOUT)) {
+			forgeableMonsters.emplace_back(monster->getID());
 		}
 	}
 
@@ -12547,6 +12592,12 @@ void Game::playerCyclopediaHouseBid(uint32_t playerId, uint32_t houseId, uint64_
 		return;
 	}
 
+	// Only houses without an owner are auctioned.
+	if (house->getState() != CyclopediaHouseState::Available) {
+		player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(BidErrorMessage::Internal));
+		return;
+	}
+
 	const auto accountHouseCount = g_game().map.houses.getHouseCountByAccount(player->getAccountId());
 	const auto maxHousesLimit = g_configManager().getNumber(MAX_HOUSES_LIMIT);
 	if (accountHouseCount >= maxHousesLimit) {
@@ -12562,6 +12613,7 @@ void Game::playerCyclopediaHouseBid(uint32_t playerId, uint32_t houseId, uint64_
 	auto ret = player->canBidHouse(houseId);
 	if (ret != BidErrorMessage::NoError) {
 		player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(ret));
+		return;
 	}
 
 	ret = BidErrorMessage::NotEnoughMoney;
@@ -12587,6 +12639,12 @@ void Game::playerCyclopediaHouseBid(uint32_t playerId, uint32_t houseId, uint64_
 		house->setInternalBid(bidValue);
 		house->setBidHolderLimit(bidValue);
 	} else if (bidValue <= house->getInternalBid()) {
+		// Nothing is charged here, but the bid raises the price of the current bidder:
+		// it must beat the current price and the player must be able to pay it.
+		if (bidValue <= house->getHighestBid() || player->getBankBalance() < house->getRent() + bidValue) {
+			player->sendHouseAuctionMessage(houseId, HouseAuctionType::Bid, enumToValue(ret));
+			return;
+		}
 		house->setHighestBid(bidValue);
 		retSuccess = BidSuccessMessage::LowerBid;
 	} else {

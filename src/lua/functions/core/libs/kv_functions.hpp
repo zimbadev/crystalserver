@@ -41,6 +41,7 @@ private:
 	static int luaKVGet(lua_State* L);
 	static int luaKVKeys(lua_State* L);
 	static int luaKVRemove(lua_State* L);
+	static int luaKVPersist(lua_State* L);
 
 	static std::optional<ValueWrapper> getValueWrapper(lua_State* L);
 	static void pushStringValue(lua_State* L, const std::string &value);

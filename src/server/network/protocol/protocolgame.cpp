@@ -998,22 +998,6 @@ void ProtocolGame::onRecvFirstMessage(NetworkMessage &msg) {
 	// follow the session key (CLIENTOS_NEW_LINUX included).
 	std::string characterName = msg.getString();
 
-	const auto &onlinePlayer = g_game().getPlayerByName(characterName);
-	const auto &foundPlayer = !onlinePlayer ? g_game().getDeadPlayer(characterName) : onlinePlayer;
-	if (foundPlayer && foundPlayer->client) {
-		if (foundPlayer->isDead()) {
-			disconnectClient("You are already logged in.");
-			return;
-		}
-
-		auto message = fmt::format("You are already connected through another client. Please use only one client at a time!");
-		if (foundPlayer->getProtocolVersion() != getVersion() && foundPlayer->isOldProtocol() != oldProtocol) {
-			message = fmt::format("You are already logged in using protocol '{}'. Please log out from the other session to connect here.", foundPlayer->getProtocolVersion());
-		}
-
-		foundPlayer->client->disconnectClient(message, DisconnectClient_t::Notice);
-	}
-
 	auto timeStamp = msg.get<uint32_t>();
 	uint8_t randNumber = msg.getByte();
 	if (challengeTimestamp != timeStamp || challengeRandom != randNumber) {
@@ -1072,6 +1056,23 @@ void ProtocolGame::onRecvFirstMessage(NetworkMessage &msg) {
 
 		disconnectClient(ss.str(), DisconnectClient_t::Default);
 		return;
+	}
+
+	// Kick the previous session only after the challenge and the credentials were verified
+	const auto &onlinePlayer = g_game().getPlayerByName(characterName);
+	const auto &foundPlayer = !onlinePlayer ? g_game().getDeadPlayer(characterName) : onlinePlayer;
+	if (foundPlayer && foundPlayer->client) {
+		if (foundPlayer->isDead()) {
+			disconnectClient("You are already logged in.");
+			return;
+		}
+
+		auto message = fmt::format("You are already connected through another client. Please use only one client at a time!");
+		if (foundPlayer->getProtocolVersion() != getVersion() && foundPlayer->isOldProtocol() != oldProtocol) {
+			message = fmt::format("You are already logged in using protocol '{}'. Please log out from the other session to connect here.", foundPlayer->getProtocolVersion());
+		}
+
+		foundPlayer->client->disconnectClient(message, DisconnectClient_t::Notice);
 	}
 
 	g_dispatcher().addEvent([self = getThis(), characterName, accountId, operatingSystem] { self->login(characterName, accountId, operatingSystem); }, __FUNCTION__);
@@ -7383,24 +7384,23 @@ void ProtocolGame::sendForgeResult(ForgeAction_t actionType, uint16_t leftItemId
 }
 
 void ProtocolGame::sendForgeHistory(uint8_t page) {
-	page = page + 1;
+	constexpr size_t entriesPerPage = 9;
 	auto historyVector = player->getForgeHistory();
-	auto historyVectorLen = historyVector.size();
+	const size_t historyVectorLen = historyVector.size();
 
-	uint16_t currentPage = 1;
-	uint16_t lastPage = 1;
-	uint16_t pageFirstEntry = 0;
-	uint16_t pageLastEntry = 0;
+	size_t currentPage = 1;
+	size_t lastPage = 1;
 
 	std::vector<ForgeHistory> historyPerPage;
 	if (historyVectorLen > 0) {
-		lastPage = std::clamp<uint16_t>(std::floor((historyVectorLen - 1) / 9) + 1, 0, std::numeric_limits<uint16_t>::max());
-		currentPage = (lastPage < page) ? lastPage : page;
+		lastPage = std::min<size_t>((historyVectorLen - 1) / entriesPerPage + 1, std::numeric_limits<uint16_t>::max());
+		// The client page is 0-based; clamp to 1..lastPage
+		currentPage = std::clamp<size_t>(static_cast<size_t>(page) + 1, 1, lastPage);
 
-		pageFirstEntry = std::clamp<uint16_t>(historyVectorLen - (currentPage - 1) * 9, 0, std::numeric_limits<uint16_t>::max());
-		pageLastEntry = historyVectorLen > currentPage * 9 ? std::clamp<uint16_t>(historyVectorLen - currentPage * 9, 0, std::numeric_limits<uint16_t>::max()) : 0;
+		const size_t pageFirstEntry = historyVectorLen - (currentPage - 1) * entriesPerPage;
+		const size_t pageLastEntry = historyVectorLen > currentPage * entriesPerPage ? historyVectorLen - currentPage * entriesPerPage : 0;
 
-		for (uint16_t entry = pageFirstEntry; entry > pageLastEntry; --entry) {
+		for (size_t entry = pageFirstEntry; entry > pageLastEntry; --entry) {
 			historyPerPage.emplace_back(historyVector[entry - 1]);
 		}
 	}
@@ -7408,8 +7408,8 @@ void ProtocolGame::sendForgeHistory(uint8_t page) {
 	auto historyPageToSend = historyPerPage.size();
 	NetworkMessage msg;
 	msg.addByte(0x88);
-	msg.add<uint16_t>(currentPage - 1); // Current page
-	msg.add<uint16_t>(lastPage); // Last page
+	msg.add<uint16_t>(static_cast<uint16_t>(currentPage - 1)); // Current page
+	msg.add<uint16_t>(static_cast<uint16_t>(lastPage)); // Last page
 	msg.addByte(static_cast<uint8_t>(historyPageToSend)); // History to send
 
 	if (historyPageToSend > 0) {

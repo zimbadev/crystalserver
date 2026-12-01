@@ -331,18 +331,27 @@ function Hireling:spawn()
 end
 
 function Hireling:returnToLamp(player_id)
-	if self.active ~= 1 then
+	if self.active ~= 1 or self.returningToLamp then
 		return
 	end
 
 	local player = Player(player_id)
+	if not player then
+		return
+	end
 	if self:getOwnerId() ~= player_id then
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return player:sendTextMessage(MESSAGE_FAILURE, "You are not the master of this hireling.")
 	end
 
-	self.active = 0
+	self.returningToLamp = true
 	addEvent(function(npcId, ownerGuid, hirelingId)
+		local hireling = getHirelingById(hirelingId)
+		if not hireling then
+			return logger.error("[Hireling:returnToLamp] - Hireling with id {} not found.", hirelingId)
+		end
+		hireling.returningToLamp = nil
+
 		local npc = Npc(npcId)
 		if not npc then
 			return logger.error("[Hireling:returnToLamp] - Npc not found or is nil.")
@@ -360,23 +369,23 @@ function Hireling:returnToLamp(player_id)
 		end
 
 		local inbox = owner:getStoreInbox()
-		local inboxItems = inbox:getItems()
-		if not inbox or #inboxItems >= inbox:getMaxCapacity() then
+		if not inbox or #inbox:getItems() >= inbox:getMaxCapacity() then
 			owner:getPosition():sendMagicEffect(CONST_ME_POFF)
 			return owner:sendTextMessage(MESSAGE_FAILURE, "You don't have enough room in your inbox.")
 		end
 
-		local hireling = getHirelingById(hirelingId)
-		if not hireling then
-			return logger.error("[Hireling:returnToLamp] - Hireling not found or is nil for hireling name for player {}.", owner:getName())
+		local lamp = inbox:addItem(HIRELING_LAMP, 1, INDEX_WHEREEVER, FLAG_NOLIMIT)
+		if not lamp then
+			logger.error("[Hireling:returnToLamp] - Could not create the lamp of hireling {} for player {}.", hireling:getName(), owner:getName())
+			return owner:sendTextMessage(MESSAGE_FAILURE, "Your hireling could not return to the lamp.")
 		end
 
 		npc:say("As you wish!", TALKTYPE_PRIVATE_NP, false, owner, npc:getPosition())
-		local lamp = inbox:addItem(HIRELING_LAMP, 1, INDEX_WHEREEVER, FLAG_NOLIMIT)
 		npc:getPosition():sendMagicEffect(CONST_ME_PURPLESMOKE)
 		npc:remove() --remove hireling
-		lamp:setAttribute(ITEM_ATTRIBUTE_DESCRIPTION, "This mysterious lamp summons your very own personal hireling.\nThis item cannot be traded.\nThis magic lamp is the home of " .. self:getName() .. ".")
+		lamp:setAttribute(ITEM_ATTRIBUTE_DESCRIPTION, "This mysterious lamp summons your very own personal hireling.\nThis item cannot be traded.\nThis magic lamp is the home of " .. hireling:getName() .. ".")
 		lamp:setCustomAttribute("Hireling", hirelingId) --save hirelingId on item
+		hireling.active = 0
 		hireling:setPosition({ x = 0, y = 0, z = 0 })
 	end, 1000, self.cid, player:getGuid(), self.id)
 end

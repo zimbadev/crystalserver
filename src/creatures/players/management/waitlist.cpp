@@ -90,10 +90,15 @@ bool WaitingList::clientLogin(const std::shared_ptr<Player> &player) const {
 	addPlayerToList(player);
 
 	auto it = info->playerReferences.find(player->getGUID());
-	const std::size_t slot = it->second.second;
+	if (it == info->playerReferences.end()) {
+		return false;
+	}
+
+	const std::size_t slot = it->second.slot;
 	if ((g_game().getPlayersOnline() + slot) <= maxPlayers) {
-		// should be able to login now
-		info->waitList.erase(it->second.first);
+		// remove the entry from the list it was put in
+		auto &list = it->second.priority ? info->priorityWaitList : info->waitList;
+		list.erase(it->second.entry);
 		info->playerReferences.erase(it);
 		return true;
 	}
@@ -104,24 +109,24 @@ void WaitingList::addPlayerToList(const std::shared_ptr<Player> &player) const {
 	auto it = info->playerReferences.find(player->getGUID());
 	if (it != info->playerReferences.end()) {
 		std::size_t slot;
-		if (player->isPremium()) {
-			slot = std::distance(info->priorityWaitList.begin(), it->second.first) + 1;
+		if (it->second.priority) {
+			slot = std::distance(info->priorityWaitList.begin(), it->second.entry) + 1;
 		} else {
-			slot = info->priorityWaitList.size() + std::distance(info->waitList.begin(), it->second.first) + 1;
+			slot = info->priorityWaitList.size() + std::distance(info->waitList.begin(), it->second.entry) + 1;
 		}
-		it->second.second = slot;
-		it->second.first->timeout = OTSYS_TIME() + (getTimeout(slot) * 1000);
+		it->second.slot = slot;
+		it->second.entry->timeout = OTSYS_TIME() + (getTimeout(slot) * 1000);
 	} else {
 		std::size_t slot = info->priorityWaitList.size();
 		if (player->isPremium()) {
 			info->priorityWaitList.emplace_back(OTSYS_TIME() + (getTimeout(slot + 1) * 1000), player->getGUID());
 			auto insertedIt = std::prev(info->priorityWaitList.end());
-			info->playerReferences[player->getGUID()] = { insertedIt, slot + 1 };
+			info->playerReferences[player->getGUID()] = { insertedIt, slot + 1, true };
 		} else {
 			slot += info->waitList.size();
 			info->waitList.emplace_back(OTSYS_TIME() + (getTimeout(slot + 1) * 1000), player->getGUID());
 			auto insertedIt = std::prev(info->waitList.end());
-			info->playerReferences[player->getGUID()] = { insertedIt, slot + 1 };
+			info->playerReferences[player->getGUID()] = { insertedIt, slot + 1, false };
 		}
 	}
 }
@@ -133,10 +138,10 @@ std::size_t WaitingList::getClientSlot(const std::shared_ptr<Player> &player) co
 	}
 
 	std::size_t slot;
-	if (player->isPremium()) {
-		slot = std::distance(info->priorityWaitList.begin(), it->second.first) + 1;
+	if (it->second.priority) {
+		slot = std::distance(info->priorityWaitList.begin(), it->second.entry) + 1;
 	} else {
-		slot = info->priorityWaitList.size() + std::distance(info->waitList.begin(), it->second.first) + 1;
+		slot = info->priorityWaitList.size() + std::distance(info->waitList.begin(), it->second.entry) + 1;
 	}
 	return slot;
 }

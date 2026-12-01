@@ -31,11 +31,18 @@ struct Wait {
 
 using WaitList = std::list<Wait>;
 
+struct WaitListReference {
+	WaitList::iterator entry;
+	std::size_t slot;
+	// true if entry belongs to priorityWaitList, false if it belongs to waitList
+	bool priority;
+};
+
 struct WaitListInfo {
 	WaitList priorityWaitList;
 	WaitList waitList;
 
-	phmap::flat_hash_map<uint32_t, std::pair<WaitList::iterator, std::size_t>> playerReferences;
+	phmap::flat_hash_map<uint32_t, WaitListReference> playerReferences;
 };
 
 class WaitingList {
