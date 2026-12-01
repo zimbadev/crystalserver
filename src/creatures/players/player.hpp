@@ -941,7 +941,7 @@ public:
 	void onPlacedCreature() override;
 
 	LightInfo getCreatureLight() const override;
-	
+
 	void setMountLight(LightInfo light);
 
 	Skulls_t getSkull() const override;

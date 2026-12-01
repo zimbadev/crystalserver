@@ -149,10 +149,10 @@ bool Mounts::loadFromXml() {
 			}
 		}
 
-	if (auto lightNode = mountNode.child("light")) {
-		mount->lightLevel = static_cast<uint8_t>(std::clamp(lightNode.attribute("level").as_int(), 0, 255));
-		mount->lightColor = static_cast<uint8_t>(std::clamp(lightNode.attribute("color").as_int(215), 0, 255));
-	}
+		if (auto lightNode = mountNode.child("light")) {
+			mount->lightLevel = static_cast<uint8_t>(std::clamp(lightNode.attribute("level").as_int(), 0, 255));
+			mount->lightColor = static_cast<uint8_t>(std::clamp(lightNode.attribute("color").as_int(215), 0, 255));
+		}
 
 		mounts.insert(mount);
 	}

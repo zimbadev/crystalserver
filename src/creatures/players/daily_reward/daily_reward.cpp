@@ -79,7 +79,7 @@ namespace {
 	// storage field parsing
 	struct StorageFieldMapping {
 		std::string_view name;
-		uint32_t DailyRewardStorages::*member;
+		uint32_t DailyRewardStorages::* member;
 	};
 
 	constexpr std::array<StorageFieldMapping, 9> STORAGE_FIELD_TABLE { {
