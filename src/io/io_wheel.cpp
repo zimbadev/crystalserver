@@ -412,7 +412,7 @@ void IOWheel::addSpellAugmented(const std::shared_ptr<Player> &player, PlayerWhe
 		return;
 	}
 
-	const std::vector<std::string> *spellGroup = nullptr;
+	const std::vector<std::string>* spellGroup = nullptr;
 	if (spellName == "Any_Focus_Mage_Spell") {
 		spellGroup = &InternalPlayerWheel::m_focusSpells;
 	} else if (spellName == "Any_Special_Mage_Spell") {
