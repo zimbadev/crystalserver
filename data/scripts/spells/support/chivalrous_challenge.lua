@@ -5,7 +5,7 @@ function canChain(creature, target)
 	if target:isMonster() then
 		if target:getType():isRewardBoss() then
 			return false
-		elseif target:getMaster() == nil and target:getType():getTargetDistance() > 1 then
+		elseif target:getMaster() == nil and target:getType():targetDistance() > 1 then
 			return true
 		end
 	end
@@ -32,7 +32,7 @@ function onChain(creature, target)
 		duration = duration + (player:getWheelSpellAdditionalDuration("Chivalrous Challenge") * 1000)
 	end
 	if target and target:isMonster() then
-		doChallengeCreature(player, target:getMonster(), 12000)
+		doChallengeCreature(player, target:getMonster(), duration)
 		target:changeTargetDistance(1, duration)
 	end
 	return true

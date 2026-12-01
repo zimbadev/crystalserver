@@ -19,7 +19,7 @@ function onTargetTile(creature, position)
 		for _, creatureUid in pairs(creaturesOnTile) do
 			local creature = Creature(creatureUid)
 			if creature then
-				if creature:isMonster() and creature:getType():getTargetDistance() > 1 then
+				if creature:isMonster() and creature:getType():targetDistance() > 1 then
 					creature:changeTargetDistance(1, duration)
 				end
 			end
