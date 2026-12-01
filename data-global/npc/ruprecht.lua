@@ -73,7 +73,7 @@ local itemsTable = {
 	["santa fox"] = { itemId = 27591, count = 250 },
 	["santa music box"] = { itemId = 20313, count = 250 },
 	["santa teddy"] = { itemId = 10338, count = 500 },
-	["sana ahau"] = { itemId = 42175, count = 250 },
+	["santa ahau"] = { itemId = 42175, count = 250 },
 }
 
 local function creatureSayCallback(npc, creature, type, message)
