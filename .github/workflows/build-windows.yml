@@ -118,8 +118,18 @@ jobs:
         fetch-depth: 0
     - name: Bootstrap vcpkg
       run: |
-        & .tools/vcpkg/bootstrap-vcpkg.bat -disableMetrics
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $maxAttempts = 3
+        for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+          Write-Host "Bootstrapping vcpkg (attempt $attempt of $maxAttempts)"
+          & .tools/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+          if ($LASTEXITCODE -eq 0 -and (Test-Path .tools/vcpkg/vcpkg.exe)) {
+            break
+          }
+          if ($attempt -eq $maxAttempts) {
+            throw "vcpkg bootstrap failed after $maxAttempts attempts"
+          }
+          Start-Sleep -Seconds (10 * $attempt)
+        }
         "VCPKG_ROOT=$env:GITHUB_WORKSPACE/.tools/vcpkg" >> $env:GITHUB_ENV
       env:
         ACTIONS_RUNTIME_TOKEN: ''

@@ -57,10 +57,24 @@ jobs:
           $vcpkgCommitId = $vcpkgJson.'builtin-baseline'.Trim()
           Write-Host "vcpkg commit ID: $vcpkgCommitId"
           git clone https://github.com/Microsoft/vcpkg.git
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cd vcpkg
           git checkout $vcpkgCommitId
-          .\bootstrap-vcpkg.bat
-          .\vcpkg integrate install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $maxAttempts = 3
+          for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+            Write-Host "Bootstrapping vcpkg (attempt $attempt of $maxAttempts)"
+            .\bootstrap-vcpkg.bat -disableMetrics
+            if ($LASTEXITCODE -eq 0 -and (Test-Path .\vcpkg.exe)) {
+              break
+            }
+            if ($attempt -eq $maxAttempts) {
+              throw "vcpkg bootstrap failed after $maxAttempts attempts"
+            }
+            Start-Sleep -Seconds (10 * $attempt)
+          }
+          .\vcpkg.exe integrate install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Print useful paths
         run: |
