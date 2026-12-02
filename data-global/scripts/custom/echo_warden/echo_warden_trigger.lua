@@ -76,7 +76,7 @@ function echoWardenTrigger.onDeath(creature, corpse, killer, mostDamageKiller, l
 		return true
 	end
 	local stars = mType:BestiaryStars() or 0
-	if stars < 1 or stars > 2 then -- SOLO common/uncommon (1-2 estrellas) disparan Echo Raids (como Tibia RL)
+	if stars < 0 or stars > 5 then
 		return true
 	end
 
@@ -94,12 +94,12 @@ end
 
 echoWardenTrigger:register()
 
--- Register the death event to ALL common/uncommon monsters at boot.
+-- Register the death event to ALL bestiary monsters (0-5 stars) at boot.
 local echoWardenStartup = GlobalEvent("EchoWardenTriggerStartup")
 
 function echoWardenStartup.onStartup()
 	local count = 0
-	for stars = 1, 2 do -- SOLO common/uncommon (1-2 estrellas), como Tibia RL
+	for stars = 0, 5 do
 		local monsters = Game.getMonstersByBestiaryStars(stars)
 		if monsters then
 			for _, mType in ipairs(monsters) do
@@ -110,7 +110,7 @@ function echoWardenStartup.onStartup()
 			end
 		end
 	end
-	logger.info("[EchoWarden] Registered death trigger to {} monsters (common/uncommon 1-2)", count)
+	logger.info("[EchoWarden] Registered death trigger to {} monsters (bestiary stars 0-5)", count)
 	return true
 end
 
