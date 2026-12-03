@@ -173,12 +173,6 @@ function spell.onCastSpell(creature, var)
 			end
 		end, 1500)
 	end
-	local cooldownByGrade = { 24, 20, 16 }
-	local cooldown = cooldownByGrade[grade]
-
-	local condition = Condition(CONDITION_SPELLCOOLDOWN, CONDITIONID_DEFAULT, 295)
-	condition:setTicks((cooldown * 1000) / configManager.getFloat(configKeys.RATE_SPELL_COOLDOWN))
-	creature:addCondition(condition)
 
 	return true
 end
@@ -193,6 +187,6 @@ spell:basePower(42)
 spell:harmony(true)
 spell:isPremium(true)
 spell:groupCooldown(2 * 1000)
-spell:cooldown(60 * 1000)
+spell:cooldown(24 * 1000)
 spell:vocation("monk;true", "exalted monk;true")
 spell:register()
