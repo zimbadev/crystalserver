@@ -332,10 +332,7 @@ void CrystalServer::initializeDatabase() {
 
 	logger.debug("Running database manager...");
 	if (!DatabaseManager::isDatabaseSetup()) {
-		throw FailedToInitializeCrystalServer(fmt::format(
-			"The database you have specified in {} is empty, please import the schema.sql to your database.",
-			g_configManager().getConfigFileLua()
-		));
+		throw FailedToInitializeCrystalServer(fmt::format("The database you have specified in {} is empty, please import the schema.sql to your database.", g_configManager().getConfigFileLua()));
 	}
 
 	DatabaseManager::updateDatabase();

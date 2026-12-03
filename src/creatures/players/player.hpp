@@ -942,6 +942,8 @@ public:
 
 	LightInfo getCreatureLight() const override;
 
+	void setMountLight(LightInfo light);
+
 	Skulls_t getSkull() const override;
 	Skulls_t getSkullClient(const std::shared_ptr<Creature> &creature) override;
 	int64_t getSkullTicks() const;
@@ -1875,6 +1877,7 @@ private:
 
 	Skill skills[SKILL_LAST + 1];
 	LightInfo itemsLight;
+	LightInfo mountLight;
 	Position loginPosition;
 	Position lastWalkthroughPosition;
 	Position m_spellAimPosition;

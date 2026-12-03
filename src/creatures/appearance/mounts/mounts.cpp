@@ -149,6 +149,11 @@ bool Mounts::loadFromXml() {
 			}
 		}
 
+		if (auto lightNode = mountNode.child("light")) {
+			mount->lightLevel = static_cast<uint8_t>(std::clamp(lightNode.attribute("level").as_int(), 0, 255));
+			mount->lightColor = static_cast<uint8_t>(std::clamp(lightNode.attribute("color").as_int(215), 0, 255));
+		}
+
 		mounts.insert(mount);
 	}
 	return true;
@@ -274,6 +279,10 @@ bool Mounts::addAttributes(uint32_t playerId, uint8_t mountId) {
 		}
 	}
 
+	if (mount->lightLevel > 0) {
+		player->setMountLight(LightInfo(mount->lightLevel, mount->lightColor));
+	}
+
 	if (update) {
 		player->sendStats();
 		player->sendSkills();
@@ -360,6 +369,10 @@ bool Mounts::removeAttributes(uint32_t playerId, uint8_t mountId) {
 			player->setVarStats(static_cast<stats_t>(s), -mount->stats[s]);
 			update = true;
 		}
+	}
+
+	if (mount->lightLevel > 0) {
+		player->setMountLight(LightInfo());
 	}
 
 	if (update) {

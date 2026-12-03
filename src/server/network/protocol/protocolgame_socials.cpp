@@ -167,19 +167,13 @@ namespace {
 			return std::nullopt;
 		}
 
-		const auto row = g_database().storeQuery(fmt::format(
-			"SELECT {} FROM players p WHERE p.name = {} AND p.deletion = 0 LIMIT 1",
-			SocialCharacterColumns, g_database().escapeString(name)
-		));
+		const auto row = g_database().storeQuery(fmt::format("SELECT {} FROM players p WHERE p.name = {} AND p.deletion = 0 LIMIT 1", SocialCharacterColumns, g_database().escapeString(name)));
 		return row ? std::optional { readSocialCharacter(row) } : std::nullopt;
 	}
 
 	std::vector<SocialCharacter> getSocialCharacters(uint32_t account, uint8_t limit) {
 		std::vector<SocialCharacter> characters;
-		const auto row = g_database().storeQuery(fmt::format(
-			"SELECT {} FROM players p WHERE p.account_id = {} AND p.deletion = 0 ORDER BY p.level DESC, p.id LIMIT {}",
-			SocialCharacterColumns, account, limit
-		));
+		const auto row = g_database().storeQuery(fmt::format("SELECT {} FROM players p WHERE p.account_id = {} AND p.deletion = 0 ORDER BY p.level DESC, p.id LIMIT {}", SocialCharacterColumns, account, limit));
 		if (row) {
 			do {
 				characters.push_back(readSocialCharacter(row));
@@ -206,39 +200,29 @@ namespace {
 
 	SocialRelation getSocialRelation(uint32_t first, uint32_t second) {
 		const auto [low, high] = std::minmax(first, second);
-		const auto row = g_database().storeQuery(fmt::format(
-			"SELECT * FROM account_socials WHERE low_account = {} AND high_account = {}", low, high
-		));
+		const auto row = g_database().storeQuery(fmt::format("SELECT * FROM account_socials WHERE low_account = {} AND high_account = {}", low, high));
 		return readSocialRelation(row, low, high);
 	}
 
 	bool saveSocialRelation(const SocialRelation &relation) {
 		if (relation.empty()) {
-			return g_database().executeQuery(fmt::format(
-				"DELETE FROM account_socials WHERE low_account = {} AND high_account = {}", relation.low, relation.high
-			));
+			return g_database().executeQuery(fmt::format("DELETE FROM account_socials WHERE low_account = {} AND high_account = {}", relation.low, relation.high));
 		}
 
-		return g_database().executeQuery(fmt::format(
-			"INSERT INTO account_socials (low_account, high_account, inviter, inviter_character, invite_date, "
-			"low_block_date, high_block_date, low_group, high_group, low_blocked, high_blocked) "
-			"VALUES ({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) ON DUPLICATE KEY UPDATE inviter = VALUES(inviter), "
-			"inviter_character = VALUES(inviter_character), invite_date = VALUES(invite_date), "
-			"low_block_date = VALUES(low_block_date), high_block_date = VALUES(high_block_date), "
-			"low_group = VALUES(low_group), high_group = VALUES(high_group), low_blocked = VALUES(low_blocked), high_blocked = VALUES(high_blocked)",
-			relation.low, relation.high, relation.inviter, relation.inviterCharacter, relation.inviteDate,
-			relation.lowBlockDate, relation.highBlockDate, relation.lowGroup, relation.highGroup,
-			static_cast<uint8_t>(relation.lowBlocked), static_cast<uint8_t>(relation.highBlocked)
-		));
+		return g_database().executeQuery(fmt::format("INSERT INTO account_socials (low_account, high_account, inviter, inviter_character, invite_date, "
+		                                             "low_block_date, high_block_date, low_group, high_group, low_blocked, high_blocked) "
+		                                             "VALUES ({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) ON DUPLICATE KEY UPDATE inviter = VALUES(inviter), "
+		                                             "inviter_character = VALUES(inviter_character), invite_date = VALUES(invite_date), "
+		                                             "low_block_date = VALUES(low_block_date), high_block_date = VALUES(high_block_date), "
+		                                             "low_group = VALUES(low_group), high_group = VALUES(high_group), low_blocked = VALUES(low_blocked), high_blocked = VALUES(high_blocked)",
+		                                             relation.low, relation.high, relation.inviter, relation.inviterCharacter, relation.inviteDate, relation.lowBlockDate, relation.highBlockDate, relation.lowGroup, relation.highGroup, static_cast<uint8_t>(relation.lowBlocked), static_cast<uint8_t>(relation.highBlocked)));
 	}
 
 	bool hasSocialRoom(uint32_t account) {
-		const auto row = g_database().storeQuery(fmt::format(
-			"SELECT COUNT(*) AS total FROM account_socials "
-			"WHERE (low_account = {} AND (inviter <> 0 OR low_group <> 0 OR low_blocked = 1)) "
-			"OR (high_account = {} AND (inviter <> 0 OR high_group <> 0 OR high_blocked = 1))",
-			account, account
-		));
+		const auto row = g_database().storeQuery(fmt::format("SELECT COUNT(*) AS total FROM account_socials "
+		                                                     "WHERE (low_account = {} AND (inviter <> 0 OR low_group <> 0 OR low_blocked = 1)) "
+		                                                     "OR (high_account = {} AND (inviter <> 0 OR high_group <> 0 OR high_blocked = 1))",
+		                                                     account, account));
 		return row && row->getNumber<uint32_t>("total") < MaxSocialEntries;
 	}
 
@@ -249,9 +233,7 @@ namespace {
 
 		return DBTransaction::executeWithinTransactionRollbackOnFailure([&] {
 			// Serialize changes involving either account, including invitations from different worlds.
-			const auto accounts = g_database().storeQuery(fmt::format(
-				"SELECT id FROM accounts WHERE id IN ({}, {}) ORDER BY id FOR UPDATE", account, other
-			));
+			const auto accounts = g_database().storeQuery(fmt::format("SELECT id FROM accounts WHERE id IN ({}, {}) ORDER BY id FOR UPDATE", account, other));
 			if (!accounts || !accounts->next()) {
 				return false;
 			}
@@ -328,15 +310,13 @@ namespace {
 
 	std::vector<SocialEntry> getSocialEntries(uint32_t account) {
 		std::vector<SocialEntry> entries;
-		const auto row = g_database().storeQuery(fmt::format(
-			"SELECT {}, s.*, COALESCE(sender.name, '') AS inviter_name FROM account_socials s JOIN players p ON p.id = ("
-			"SELECT c.id FROM players c WHERE c.account_id = IF(s.low_account = {}, s.high_account, s.low_account) "
-			"AND c.deletion = 0 ORDER BY c.level DESC, c.id LIMIT 1) "
-			"LEFT JOIN players sender ON sender.id = s.inviter_character AND sender.account_id = s.inviter "
-			"WHERE (s.low_account = {} AND (s.inviter <> 0 OR s.low_group <> 0 OR s.low_blocked = 1)) "
-			"OR (s.high_account = {} AND (s.inviter <> 0 OR s.high_group <> 0 OR s.high_blocked = 1)) ORDER BY p.name LIMIT {}",
-			SocialCharacterColumns, account, account, account, MaxSocialEntries
-		));
+		const auto row = g_database().storeQuery(fmt::format("SELECT {}, s.*, COALESCE(sender.name, '') AS inviter_name FROM account_socials s JOIN players p ON p.id = ("
+		                                                     "SELECT c.id FROM players c WHERE c.account_id = IF(s.low_account = {}, s.high_account, s.low_account) "
+		                                                     "AND c.deletion = 0 ORDER BY c.level DESC, c.id LIMIT 1) "
+		                                                     "LEFT JOIN players sender ON sender.id = s.inviter_character AND sender.account_id = s.inviter "
+		                                                     "WHERE (s.low_account = {} AND (s.inviter <> 0 OR s.low_group <> 0 OR s.low_blocked = 1)) "
+		                                                     "OR (s.high_account = {} AND (s.inviter <> 0 OR s.high_group <> 0 OR s.high_blocked = 1)) ORDER BY p.name LIMIT {}",
+		                                                     SocialCharacterColumns, account, account, account, MaxSocialEntries));
 		if (row) {
 			do {
 				entries.push_back({

@@ -515,18 +515,7 @@ std::vector<std::shared_ptr<World>> IOLoginData::loadWorlds() {
 	if (const auto &result = Database::getInstance().storeQuery("SELECT `id`, `name`, `type`, `motd`, `location`, `ip`, `port`, `port_status`, `creation` FROM `worlds`")) {
 		entries.reserve(result->countResults());
 		do {
-			entries.emplace_back(std::make_shared<World>(
-				result->getNumber<uint8_t>("id"),
-				result->getString("name"),
-				Worlds::getWorldTypeIdByKey(result->getString("type")),
-				result->getString("motd"),
-				result->getString("location"),
-				Worlds::getWorldLocationByKey(result->getString("location")),
-				result->getString("ip"),
-				result->getNumber<uint16_t>("port"),
-				result->getNumber<uint32_t>("port_status"),
-				result->getNumber<uint16_t>("creation")
-			));
+			entries.emplace_back(std::make_shared<World>(result->getNumber<uint8_t>("id"), result->getString("name"), Worlds::getWorldTypeIdByKey(result->getString("type")), result->getString("motd"), result->getString("location"), Worlds::getWorldLocationByKey(result->getString("location")), result->getString("ip"), result->getNumber<uint16_t>("port"), result->getNumber<uint32_t>("port_status"), result->getNumber<uint16_t>("creation")));
 		} while (result->next());
 	}
 
