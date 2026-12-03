@@ -965,7 +965,7 @@ public:
 	bool getOutfitAddons(const std::shared_ptr<Outfit> &outfit, uint8_t &addons) const;
 
 	bool changeOutfit(Outfit_t outfit, bool checkList);
-	bool changeMount(uint8_t mountId, bool checkList);
+	bool changeMount(uint16_t mountId, bool checkList);
 	void hasRequestedOutfit(bool v) {
 		requestedOutfit = v;
 	}

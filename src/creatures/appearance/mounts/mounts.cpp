@@ -184,7 +184,7 @@ std::shared_ptr<Mount> Mounts::getMountByClientID(uint16_t clientId) {
 	return it != mounts.end() ? *it : nullptr;
 }
 
-bool Mounts::addAttributes(uint32_t playerId, uint8_t mountId) {
+bool Mounts::addAttributes(uint32_t playerId, uint16_t mountId) {
 	const auto &player = g_game().getPlayerByID(playerId);
 	if (!player) {
 		return false;
@@ -290,7 +290,7 @@ bool Mounts::addAttributes(uint32_t playerId, uint8_t mountId) {
 	return true;
 }
 
-bool Mounts::removeAttributes(uint32_t playerId, uint8_t mountId) {
+bool Mounts::removeAttributes(uint32_t playerId, uint16_t mountId) {
 	const auto &player = g_game().getPlayerByID(playerId);
 	if (!player) {
 		return false;
