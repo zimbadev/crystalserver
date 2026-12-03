@@ -227,10 +227,14 @@ end
 
 function GameStore.fuzzySearchOffer(searchString)
 	local results = {}
+	if type(searchString) ~= "string" then
+		return results
+	end
+	local needle = searchString:sub(1, 255):lower()
 	for i, category in ipairs(GameStore.Categories) do
 		if category.offers then
 			for j, offer in ipairs(category.offers) do
-				if string.match(offer.name:lower(), searchString:lower()) then
+				if offer.name:lower():find(needle, 1, true) then
 					table.insert(results, offer)
 				end
 			end
@@ -397,7 +401,7 @@ function parseRequestStoreOffers(playerId, msg)
 			addPlayerEvent(sendShowStoreOffers, 50, playerId, category, offerId)
 		end
 	elseif actionType == GameStore.ActionType.OPEN_SEARCH then
-		local searchString = msg:getString()
+		local searchString = msg:getString():sub(1, 255)
 		local results = GameStore.fuzzySearchOffer(searchString)
 		if not results or #results == 0 then
 			return addPlayerEvent(sendStoreError, 250, playerId, GameStore.StoreErrors.STORE_ERROR_INFORMATION, 'No results found for "' .. searchString .. '".')
