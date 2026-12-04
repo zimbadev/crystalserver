@@ -360,6 +360,33 @@ void Npc::onThink(uint32_t interval) {
 	}
 }
 
+uint64_t Npc::calculateBagCost(const ItemType &itemType, uint64_t amount, bool ignoreCap, bool inBackpacks) {
+	constexpr uint64_t shoppingBagPrice = 20;
+	constexpr uint64_t shoppingBagSlots = 20;
+
+	// One unit per item slot: full stacks for stackable items and one unit per item otherwise,
+	// with wrappable items always created one by one (see Game::createItemBatch).
+	const uint64_t units = itemType.isWrappable() || !itemType.stackable || itemType.stackSize == 0 ? amount : (amount + itemType.stackSize - 1) / itemType.stackSize;
+
+	// Game::createItem runs with dropOnMap = ignoreCap: with "ignore capacity" the items are
+	// dropped on the map, no shopping bag is created, and every container among the created
+	// items is counted as a purchased backpack and charged one shopping bag price each.
+	// Wrappable items are created as decoration kits (an object that is not a container), so
+	// they are never counted here.
+	if (ignoreCap) {
+		return !itemType.isWrappable() && itemType.isContainer() ? units * shoppingBagPrice : 0;
+	}
+
+	if (!inBackpacks) {
+		return 0;
+	}
+
+	// The first bag is created even when no item is created, so an empty purchase still costs
+	// one bag.
+	const uint64_t bags = (units + shoppingBagSlots - 1) / shoppingBagSlots;
+	return (bags > 0 ? bags : 1) * shoppingBagPrice;
+}
+
 void Npc::onPlayerBuyItem(const std::shared_ptr<Player> &player, uint16_t itemId, uint8_t subType, uint16_t amount, bool ignore, bool inBackpacks) {
 	if (player == nullptr) {
 		g_logger().error("[Npc::onPlayerBuyItem] - Player is nullptr");
@@ -372,7 +399,6 @@ void Npc::onPlayerBuyItem(const std::shared_ptr<Player> &player, uint16_t itemId
 		return;
 	}
 
-	constexpr uint32_t shoppingBagPrice = 20;
 	constexpr uint32_t shoppingBagSlots = 20;
 	const ItemType &itemType = Item::items[itemId];
 	if (const std::shared_ptr<Tile> &tile = ignore ? player->getTile() : nullptr; tile) {
@@ -398,20 +424,18 @@ void Npc::onPlayerBuyItem(const std::shared_ptr<Player> &player, uint16_t itemId
 		}
 	}
 
-	const uint32_t totalCost = buyPrice * amount;
-	uint32_t bagsCost = 0;
-	if (inBackpacks && itemType.stackable) {
-		bagsCost = shoppingBagPrice * static_cast<uint32_t>(std::ceil(std::ceil(static_cast<double>(amount) / itemType.stackSize) / shoppingBagSlots));
-	} else if (inBackpacks && !itemType.stackable) {
-		bagsCost = shoppingBagPrice * static_cast<uint32_t>(std::ceil(static_cast<double>(amount) / shoppingBagSlots));
-	}
+	// buyPrice * amount overflows uint32_t for expensive stackable items (amount goes up to
+	// 10000) and the shopping bags are charged together with the items, so the affordability
+	// check below is done in 64 bits and includes them.
+	const uint64_t itemsCost = static_cast<uint64_t>(buyPrice) * amount;
+	const uint64_t bagsCost = calculateBagCost(itemType, amount, ignore, inBackpacks);
 
-	if (getCurrency() == ITEM_GOLD_COIN && (player->getMoney() + player->getBankBalance()) < totalCost) {
+	if (getCurrency() == ITEM_GOLD_COIN && (player->getMoney() + player->getBankBalance()) < itemsCost + bagsCost) {
 		g_logger().error("[Npc::onPlayerBuyItem (getMoney)] - Player {} have a problem for buy item {} on shop for npc {}", player->getName(), itemId, getName());
 		g_logger().debug("[Information] Player {} tried to buy item {} on shop for npc {}, at position {}", player->getName(), itemId, getName(), player->getPosition().toString());
-		g_metrics().addCounter("balance_decrease", totalCost, { { "player", player->getName() }, { "context", "npc_purchase" } });
+		g_metrics().addCounter("balance_decrease", static_cast<double>(itemsCost), { { "player", player->getName() }, { "context", "npc_purchase" } });
 		return;
-	} else if (getCurrency() != ITEM_GOLD_COIN && (player->getItemTypeCount(getCurrency()) < totalCost || ((player->getMoney() + player->getBankBalance()) < bagsCost))) {
+	} else if (getCurrency() != ITEM_GOLD_COIN && (player->getItemTypeCount(getCurrency()) < itemsCost || (player->getMoney() + player->getBankBalance()) < bagsCost)) {
 		g_logger().error("[Npc::onPlayerBuyItem (getItemTypeCount)] - Player {} have a problem for buy item {} on shop for npc {}", player->getName(), itemId, getName());
 		g_logger().debug("[Information] Player {} tried to buy item {} on shop for npc {}, at position {}", player->getName(), itemId, getName(), player->getPosition().toString());
 		return;
@@ -427,7 +451,7 @@ void Npc::onPlayerBuyItem(const std::shared_ptr<Player> &player, uint16_t itemId
 		callback.pushNumber(amount);
 		callback.pushBoolean(ignore);
 		callback.pushBoolean(inBackpacks);
-		callback.pushNumber(totalCost);
+		callback.pushNumber(static_cast<int32_t>(itemsCost));
 	}
 
 	if (callback.persistLuaState()) {
