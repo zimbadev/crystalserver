@@ -665,7 +665,7 @@ int NpcFunctions::luaNpcSellItem(lua_State* L) {
 	const uint64_t itemsCost = maxItems * pricePerUnit;
 	const bool canPay = npc->getCurrency() == ITEM_GOLD_COIN
 		? g_game().validRemoveMoney(player, itemsCost + bagsCost, 0, true)
-		: (g_game().validRemoveMoney(player, bagsCost, 0, true) && player->getItemTypeCount(npc->getCurrency()) >= itemsCost);
+		: (g_game().validRemoveMoney(player, bagsCost, 0, true) && std::static_pointer_cast<Cylinder>(player)->getItemTypeCount(npc->getCurrency()) >= itemsCost);
 	if (!canPay) {
 		Lua::pushBoolean(L, false);
 		player->sendCancelMessage(RETURNVALUE_NOTENOUGHROOM);
