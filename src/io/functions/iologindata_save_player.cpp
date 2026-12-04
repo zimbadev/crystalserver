@@ -393,7 +393,7 @@ bool IOLoginDataSave::savePlayerFirst(const std::shared_ptr<Player> &player) {
 
 	for (int i = 1; i <= 8; i++) {
 		query << "`blessings" << i << "`"
-		      << " = " << static_cast<uint32_t>(player->getBlessingCount(static_cast<uint8_t>(i))) << ((i == 8) ? " " : ",");
+			  << " = " << static_cast<uint32_t>(player->getBlessingCount(static_cast<uint8_t>(i))) << ((i == 8) ? " " : ",");
 	}
 	query << " WHERE `id` = " << player->getGUID();
 
@@ -686,16 +686,16 @@ bool IOLoginDataSave::savePlayerPreyClass(const std::shared_ptr<Player> &player)
 			if (const auto &slot = player->getPreySlotById(static_cast<PreySlot_t>(slotId))) {
 				query.str(std::string());
 				query << "INSERT INTO player_prey (`player_id`, `slot`, `state`, `raceid`, `option`, `bonus_type`, `bonus_rarity`, `bonus_percentage`, `bonus_time`, `free_reroll`, `monster_list`) "
-				      << "VALUES (" << player->getGUID() << ", "
-				      << static_cast<uint16_t>(slot->id) << ", "
-				      << static_cast<uint16_t>(slot->state) << ", "
-				      << slot->selectedRaceId << ", "
-				      << static_cast<uint16_t>(slot->option) << ", "
-				      << static_cast<uint16_t>(slot->bonus) << ", "
-				      << static_cast<uint16_t>(slot->bonusRarity) << ", "
-				      << slot->bonusPercentage << ", "
-				      << slot->bonusTimeLeft << ", "
-				      << slot->freeRerollTimeStamp << ", ";
+					  << "VALUES (" << player->getGUID() << ", "
+					  << static_cast<uint16_t>(slot->id) << ", "
+					  << static_cast<uint16_t>(slot->state) << ", "
+					  << slot->selectedRaceId << ", "
+					  << static_cast<uint16_t>(slot->option) << ", "
+					  << static_cast<uint16_t>(slot->bonus) << ", "
+					  << static_cast<uint16_t>(slot->bonusRarity) << ", "
+					  << slot->bonusPercentage << ", "
+					  << slot->bonusTimeLeft << ", "
+					  << slot->freeRerollTimeStamp << ", ";
 
 				PropWriteStream propPreyStream;
 				std::ranges::for_each(slot->raceIdList, [&propPreyStream](uint16_t raceId) {
@@ -707,15 +707,15 @@ bool IOLoginDataSave::savePlayerPreyClass(const std::shared_ptr<Player> &player)
 				query << db.escapeBlob(preyList, static_cast<uint32_t>(preySize)) << ")";
 
 				query << " ON DUPLICATE KEY UPDATE "
-				      << "`state` = VALUES(`state`), "
-				      << "`raceid` = VALUES(`raceid`), "
-				      << "`option` = VALUES(`option`), "
-				      << "`bonus_type` = VALUES(`bonus_type`), "
-				      << "`bonus_rarity` = VALUES(`bonus_rarity`), "
-				      << "`bonus_percentage` = VALUES(`bonus_percentage`), "
-				      << "`bonus_time` = VALUES(`bonus_time`), "
-				      << "`free_reroll` = VALUES(`free_reroll`), "
-				      << "`monster_list` = VALUES(`monster_list`)";
+					  << "`state` = VALUES(`state`), "
+					  << "`raceid` = VALUES(`raceid`), "
+					  << "`option` = VALUES(`option`), "
+					  << "`bonus_type` = VALUES(`bonus_type`), "
+					  << "`bonus_rarity` = VALUES(`bonus_rarity`), "
+					  << "`bonus_percentage` = VALUES(`bonus_percentage`), "
+					  << "`bonus_time` = VALUES(`bonus_time`), "
+					  << "`free_reroll` = VALUES(`free_reroll`), "
+					  << "`monster_list` = VALUES(`monster_list`)";
 
 				if (!db.executeQuery(query.str())) {
 					g_logger().warn("[IOLoginData::savePlayer] - Error saving prey slot data from player: {}", player->getName());
@@ -760,14 +760,14 @@ bool IOLoginDataSave::savePlayerTaskHuntingClass(const std::shared_ptr<Player> &
 				query << db.escapeBlob(taskHuntingList, static_cast<uint32_t>(taskHuntingSize)) << ")";
 
 				query << " ON DUPLICATE KEY UPDATE "
-				      << "`state` = VALUES(`state`), "
-				      << "`raceid` = VALUES(`raceid`), "
-				      << "`upgrade` = VALUES(`upgrade`), "
-				      << "`rarity` = VALUES(`rarity`), "
-				      << "`kills` = VALUES(`kills`), "
-				      << "`disabled_time` = VALUES(`disabled_time`), "
-				      << "`free_reroll` = VALUES(`free_reroll`), "
-				      << "`monster_list` = VALUES(`monster_list`)";
+					  << "`state` = VALUES(`state`), "
+					  << "`raceid` = VALUES(`raceid`), "
+					  << "`upgrade` = VALUES(`upgrade`), "
+					  << "`rarity` = VALUES(`rarity`), "
+					  << "`kills` = VALUES(`kills`), "
+					  << "`disabled_time` = VALUES(`disabled_time`), "
+					  << "`free_reroll` = VALUES(`free_reroll`), "
+					  << "`monster_list` = VALUES(`monster_list`)";
 
 				if (!db.executeQuery(query.str())) {
 					g_logger().warn("[IOLoginData::savePlayer] - Error saving task hunting slot data from player: {}", player->getName());
@@ -822,52 +822,52 @@ bool IOLoginDataSave::savePlayerBountyTasks(const std::shared_ptr<Player> &playe
 
 	std::ostringstream query;
 	query << "INSERT INTO `player_bounty_tasks` ("
-	      << "`player_id`, `state`, `difficulty`, `bounty_points`, `reroll_tokens`, "
-	      << "`free_reroll`, "
-	      << "`active_raceid`, `active_kills`, `active_required_kills`, "
-	      << "`active_reward_exp`, `active_reward_points`, `active_task_grade`, `active_task_difficulty`, "
-	      << "`talisman_damage_level`, `talisman_lifeleech_level`, "
-	      << "`talisman_loot_level`, `talisman_bestiary_level`, "
-	      << "`preferred_lists`, `current_creatures_list`"
-	      << ") VALUES ("
-	      << player->getGUID() << ", "
-	      << static_cast<uint16_t>(bountyData.state) << ", "
-	      << static_cast<uint16_t>(bountyData.selectedDifficulty) << ", "
-	      << bountyData.bountyPoints << ", "
-	      << static_cast<uint16_t>(bountyData.rerollTasks) << ", "
-	      << bountyData.freeRerollTimeStamp << ", "
-	      << bountyData.activeTask.raceId << ", "
-	      << bountyData.activeTask.currentKills << ", "
-	      << bountyData.activeTask.requiredKills << ", "
-	      << bountyData.activeTask.rewardExp << ", "
-	      << static_cast<uint16_t>(bountyData.activeTask.rewardBountyPoints) << ", "
-	      << static_cast<uint16_t>(bountyData.activeTask.taskGrade) << ", "
-	      << static_cast<uint16_t>(bountyData.activeTask.difficulty) << ", "
-	      << static_cast<uint16_t>(bountyData.talismanTiers[0].level) << ", "
-	      << static_cast<uint16_t>(bountyData.talismanTiers[1].level) << ", "
-	      << static_cast<uint16_t>(bountyData.talismanTiers[2].level) << ", "
-	      << static_cast<uint16_t>(bountyData.talismanTiers[3].level) << ", "
-	      << db.escapeBlob(listSlotsBlob, static_cast<uint32_t>(listSlotsSize)) << ", "
-	      << db.escapeBlob(creaturesBlob, static_cast<uint32_t>(creaturesSize))
-	      << ") ON DUPLICATE KEY UPDATE "
-	      << "`state` = VALUES(`state`), "
-	      << "`difficulty` = VALUES(`difficulty`), "
-	      << "`bounty_points` = VALUES(`bounty_points`), "
-	      << "`reroll_tokens` = VALUES(`reroll_tokens`), "
-	      << "`free_reroll` = VALUES(`free_reroll`), "
-	      << "`active_raceid` = VALUES(`active_raceid`), "
-	      << "`active_kills` = VALUES(`active_kills`), "
-	      << "`active_required_kills` = VALUES(`active_required_kills`), "
-	      << "`active_reward_exp` = VALUES(`active_reward_exp`), "
-	      << "`active_reward_points` = VALUES(`active_reward_points`), "
-	      << "`active_task_grade` = VALUES(`active_task_grade`), "
-	      << "`active_task_difficulty` = VALUES(`active_task_difficulty`), "
-	      << "`talisman_damage_level` = VALUES(`talisman_damage_level`), "
-	      << "`talisman_lifeleech_level` = VALUES(`talisman_lifeleech_level`), "
-	      << "`talisman_loot_level` = VALUES(`talisman_loot_level`), "
-	      << "`talisman_bestiary_level` = VALUES(`talisman_bestiary_level`), "
-	      << "`preferred_lists` = VALUES(`preferred_lists`), "
-	      << "`current_creatures_list` = VALUES(`current_creatures_list`)";
+		  << "`player_id`, `state`, `difficulty`, `bounty_points`, `reroll_tokens`, "
+		  << "`free_reroll`, "
+		  << "`active_raceid`, `active_kills`, `active_required_kills`, "
+		  << "`active_reward_exp`, `active_reward_points`, `active_task_grade`, `active_task_difficulty`, "
+		  << "`talisman_damage_level`, `talisman_lifeleech_level`, "
+		  << "`talisman_loot_level`, `talisman_bestiary_level`, "
+		  << "`preferred_lists`, `current_creatures_list`"
+		  << ") VALUES ("
+		  << player->getGUID() << ", "
+		  << static_cast<uint16_t>(bountyData.state) << ", "
+		  << static_cast<uint16_t>(bountyData.selectedDifficulty) << ", "
+		  << bountyData.bountyPoints << ", "
+		  << static_cast<uint16_t>(bountyData.rerollTasks) << ", "
+		  << bountyData.freeRerollTimeStamp << ", "
+		  << bountyData.activeTask.raceId << ", "
+		  << bountyData.activeTask.currentKills << ", "
+		  << bountyData.activeTask.requiredKills << ", "
+		  << bountyData.activeTask.rewardExp << ", "
+		  << static_cast<uint16_t>(bountyData.activeTask.rewardBountyPoints) << ", "
+		  << static_cast<uint16_t>(bountyData.activeTask.taskGrade) << ", "
+		  << static_cast<uint16_t>(bountyData.activeTask.difficulty) << ", "
+		  << static_cast<uint16_t>(bountyData.talismanTiers[0].level) << ", "
+		  << static_cast<uint16_t>(bountyData.talismanTiers[1].level) << ", "
+		  << static_cast<uint16_t>(bountyData.talismanTiers[2].level) << ", "
+		  << static_cast<uint16_t>(bountyData.talismanTiers[3].level) << ", "
+		  << db.escapeBlob(listSlotsBlob, static_cast<uint32_t>(listSlotsSize)) << ", "
+		  << db.escapeBlob(creaturesBlob, static_cast<uint32_t>(creaturesSize))
+		  << ") ON DUPLICATE KEY UPDATE "
+		  << "`state` = VALUES(`state`), "
+		  << "`difficulty` = VALUES(`difficulty`), "
+		  << "`bounty_points` = VALUES(`bounty_points`), "
+		  << "`reroll_tokens` = VALUES(`reroll_tokens`), "
+		  << "`free_reroll` = VALUES(`free_reroll`), "
+		  << "`active_raceid` = VALUES(`active_raceid`), "
+		  << "`active_kills` = VALUES(`active_kills`), "
+		  << "`active_required_kills` = VALUES(`active_required_kills`), "
+		  << "`active_reward_exp` = VALUES(`active_reward_exp`), "
+		  << "`active_reward_points` = VALUES(`active_reward_points`), "
+		  << "`active_task_grade` = VALUES(`active_task_grade`), "
+		  << "`active_task_difficulty` = VALUES(`active_task_difficulty`), "
+		  << "`talisman_damage_level` = VALUES(`talisman_damage_level`), "
+		  << "`talisman_lifeleech_level` = VALUES(`talisman_lifeleech_level`), "
+		  << "`talisman_loot_level` = VALUES(`talisman_loot_level`), "
+		  << "`talisman_bestiary_level` = VALUES(`talisman_bestiary_level`), "
+		  << "`preferred_lists` = VALUES(`preferred_lists`), "
+		  << "`current_creatures_list` = VALUES(`current_creatures_list`)";
 
 	if (!db.executeQuery(query.str())) {
 		g_logger().warn("[IOLoginData::savePlayer] - Error saving bounty tasks from player: {}", player->getName());
@@ -919,47 +919,47 @@ bool IOLoginDataSave::savePlayerWeeklyTasks(const std::shared_ptr<Player> &playe
 
 	std::ostringstream query;
 	query << "INSERT INTO `player_weekly_tasks` ("
-	      << "`player_id`, `has_expansion`, `difficulty`, "
-	      << "`any_creature_total_kills`, `any_creature_current_kills`, "
-	      << "`completed_kill_tasks`, `completed_delivery_tasks`, "
-	      << "`kill_task_reward_exp`, `delivery_task_reward_exp`, "
-	      << "`reward_hunting_points`, `reward_soulseals`, "
-	      << "`soulseals_points`, "
-	      << "`needs_reward`, `weekly_progress_finished`, "
-	      << "`kill_tasks`, `delivery_tasks`"
-	      << ") VALUES ("
-	      << player->getGUID() << ", "
-	      << static_cast<uint16_t>(player->hasWeeklyTaskExpansion()) << ", "
-	      << static_cast<uint16_t>(weeklyData.weeklyDifficulty) << ", "
-	      << weeklyData.anyCreatureTotalKills << ", "
-	      << weeklyData.anyCreatureCurrentKills << ", "
-	      << static_cast<uint16_t>(weeklyData.completedKillTasks) << ", "
-	      << static_cast<uint16_t>(weeklyData.completedDeliveryTasks) << ", "
-	      << weeklyData.killTaskRewardExp << ", "
-	      << weeklyData.deliveryTaskRewardExp << ", "
-	      << weeklyData.rewardHuntingTasksPoints << ", "
-	      << weeklyData.rewardSoulseals << ", "
-	      << weeklyData.soulsealsPoints << ", "
-	      << static_cast<uint16_t>(weeklyData.needsRewardDistribution ? 1 : 0) << ", "
-	      << static_cast<uint16_t>(weeklyData.weeklyProgressFinished) << ", "
-	      << db.escapeBlob(killTasksBlob, static_cast<uint32_t>(killTasksSize)) << ", "
-	      << db.escapeBlob(deliveryTasksBlob, static_cast<uint32_t>(deliveryTasksSize))
-	      << ") ON DUPLICATE KEY UPDATE "
-	      << "`has_expansion` = VALUES(`has_expansion`), "
-	      << "`difficulty` = VALUES(`difficulty`), "
-	      << "`any_creature_total_kills` = VALUES(`any_creature_total_kills`), "
-	      << "`any_creature_current_kills` = VALUES(`any_creature_current_kills`), "
-	      << "`completed_kill_tasks` = VALUES(`completed_kill_tasks`), "
-	      << "`completed_delivery_tasks` = VALUES(`completed_delivery_tasks`), "
-	      << "`kill_task_reward_exp` = VALUES(`kill_task_reward_exp`), "
-	      << "`delivery_task_reward_exp` = VALUES(`delivery_task_reward_exp`), "
-	      << "`reward_hunting_points` = VALUES(`reward_hunting_points`), "
-	      << "`reward_soulseals` = VALUES(`reward_soulseals`), "
-	      << "`soulseals_points` = VALUES(`soulseals_points`), "
-	      << "`needs_reward` = VALUES(`needs_reward`), "
-	      << "`weekly_progress_finished` = VALUES(`weekly_progress_finished`), "
-	      << "`kill_tasks` = VALUES(`kill_tasks`), "
-	      << "`delivery_tasks` = VALUES(`delivery_tasks`)";
+		  << "`player_id`, `has_expansion`, `difficulty`, "
+		  << "`any_creature_total_kills`, `any_creature_current_kills`, "
+		  << "`completed_kill_tasks`, `completed_delivery_tasks`, "
+		  << "`kill_task_reward_exp`, `delivery_task_reward_exp`, "
+		  << "`reward_hunting_points`, `reward_soulseals`, "
+		  << "`soulseals_points`, "
+		  << "`needs_reward`, `weekly_progress_finished`, "
+		  << "`kill_tasks`, `delivery_tasks`"
+		  << ") VALUES ("
+		  << player->getGUID() << ", "
+		  << static_cast<uint16_t>(player->hasWeeklyTaskExpansion()) << ", "
+		  << static_cast<uint16_t>(weeklyData.weeklyDifficulty) << ", "
+		  << weeklyData.anyCreatureTotalKills << ", "
+		  << weeklyData.anyCreatureCurrentKills << ", "
+		  << static_cast<uint16_t>(weeklyData.completedKillTasks) << ", "
+		  << static_cast<uint16_t>(weeklyData.completedDeliveryTasks) << ", "
+		  << weeklyData.killTaskRewardExp << ", "
+		  << weeklyData.deliveryTaskRewardExp << ", "
+		  << weeklyData.rewardHuntingTasksPoints << ", "
+		  << weeklyData.rewardSoulseals << ", "
+		  << weeklyData.soulsealsPoints << ", "
+		  << static_cast<uint16_t>(weeklyData.needsRewardDistribution ? 1 : 0) << ", "
+		  << static_cast<uint16_t>(weeklyData.weeklyProgressFinished) << ", "
+		  << db.escapeBlob(killTasksBlob, static_cast<uint32_t>(killTasksSize)) << ", "
+		  << db.escapeBlob(deliveryTasksBlob, static_cast<uint32_t>(deliveryTasksSize))
+		  << ") ON DUPLICATE KEY UPDATE "
+		  << "`has_expansion` = VALUES(`has_expansion`), "
+		  << "`difficulty` = VALUES(`difficulty`), "
+		  << "`any_creature_total_kills` = VALUES(`any_creature_total_kills`), "
+		  << "`any_creature_current_kills` = VALUES(`any_creature_current_kills`), "
+		  << "`completed_kill_tasks` = VALUES(`completed_kill_tasks`), "
+		  << "`completed_delivery_tasks` = VALUES(`completed_delivery_tasks`), "
+		  << "`kill_task_reward_exp` = VALUES(`kill_task_reward_exp`), "
+		  << "`delivery_task_reward_exp` = VALUES(`delivery_task_reward_exp`), "
+		  << "`reward_hunting_points` = VALUES(`reward_hunting_points`), "
+		  << "`reward_soulseals` = VALUES(`reward_soulseals`), "
+		  << "`soulseals_points` = VALUES(`soulseals_points`), "
+		  << "`needs_reward` = VALUES(`needs_reward`), "
+		  << "`weekly_progress_finished` = VALUES(`weekly_progress_finished`), "
+		  << "`kill_tasks` = VALUES(`kill_tasks`), "
+		  << "`delivery_tasks` = VALUES(`delivery_tasks`)";
 
 	if (!db.executeQuery(query.str())) {
 		g_logger().warn("[IOLoginData::savePlayer] - Error saving weekly tasks from player: {}", player->getName());
@@ -988,10 +988,10 @@ bool IOLoginDataSave::savePlayerForgeHistory(const std::shared_ptr<Player> &play
 		auto actionString = magic_enum::enum_integer(history.actionType);
 		// Append query informations
 		query << player->getGUID() << ','
-		      << std::to_string(actionString) << ','
-		      << stringDescription << ','
-		      << history.createdAt << ','
-		      << history.success;
+			  << std::to_string(actionString) << ','
+			  << stringDescription << ','
+			  << history.createdAt << ','
+			  << history.success;
 
 		if (!insertQuery.addRow(query)) {
 			return false;
@@ -1031,10 +1031,10 @@ bool IOLoginDataSave::savePlayerBosstiary(const std::shared_ptr<Player> &player)
 	const char* chars = stream.getStream(size);
 	// Append query informations
 	query << player->getGUID() << ','
-	      << player->getSlotBossId(1) << ','
-	      << player->getSlotBossId(2) << ','
-	      << std::to_string(player->getRemoveTimes()) << ','
-	      << Database::getInstance().escapeBlob(chars, static_cast<uint32_t>(size));
+		  << player->getSlotBossId(1) << ','
+		  << player->getSlotBossId(2) << ','
+		  << std::to_string(player->getRemoveTimes()) << ','
+		  << Database::getInstance().escapeBlob(chars, static_cast<uint32_t>(size));
 
 	if (!insertQuery.addRow(query)) {
 		return false;
@@ -1089,8 +1089,8 @@ bool IOLoginDataSave::savePlayerStatement(const std::shared_ptr<Player> &player,
 
 	std::string utf8Text = convertToUTF8(text);
 	query << "INSERT INTO `player_statements` (`player_id`, `receiver`, `channel_id`, `text`, `date`) VALUES ("
-	      << player->getGUID() << ", " << db.escapeString(receiver) << ", " << channelId << ", "
-	      << db.escapeString(utf8Text) << ", " << time(nullptr) << ")";
+		  << player->getGUID() << ", " << db.escapeString(receiver) << ", " << channelId << ", "
+		  << db.escapeString(utf8Text) << ", " << time(nullptr) << ")";
 
 	// Pool-safe: pin the connection for INSERT + LAST_INSERT_ID so a concurrent INSERT
 	// on another connection in the pool can't return a foreign id here.
@@ -1117,7 +1117,7 @@ bool IOLoginDataSave::savePlayerNamesAndChangeName(const std::shared_ptr<Player>
 	}
 
 	query << "INSERT INTO `player_oldnames` (`player_id`, `former_name`, `name`, `old_name`, `date`) VALUES ("
-	      << player->getGUID() << ", " << db.escapeString(formerName) << ", " << db.escapeString(newName) << ", " << db.escapeString(oldName) << ", " << now << ")";
+		  << player->getGUID() << ", " << db.escapeString(formerName) << ", " << db.escapeString(newName) << ", " << db.escapeString(oldName) << ", " << now << ")";
 
 	if (!db.executeQuery(query.str())) {
 		return false;

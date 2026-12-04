@@ -62,7 +62,7 @@ bool Creature::canSee(const Position &myPos, const Position &pos, int32_t viewRa
 
 	const int_fast32_t offsetz = myPos.getZ() - pos.getZ();
 	return (pos.getX() >= myPos.getX() - viewRangeX + offsetz) && (pos.getX() <= myPos.getX() + viewRangeX + offsetz)
-	    && (pos.getY() >= myPos.getY() - viewRangeY + offsetz) && (pos.getY() <= myPos.getY() + viewRangeY + offsetz);
+		&& (pos.getY() >= myPos.getY() - viewRangeY + offsetz) && (pos.getY() <= myPos.getY() + viewRangeY + offsetz);
 }
 
 bool Creature::canSee(const Position &pos) {
@@ -1738,7 +1738,7 @@ bool Creature::isInvisible() const {
 	return std::ranges::find_if(conditions, [](const std::shared_ptr<Condition> &condition) {
 			   return condition->getType() == CONDITION_INVISIBLE;
 		   })
-	    != conditions.end();
+		!= conditions.end();
 }
 
 ZoneType_t Creature::getZoneType() {

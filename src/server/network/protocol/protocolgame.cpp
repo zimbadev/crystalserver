@@ -6502,8 +6502,8 @@ void ProtocolGame::sendWeeklyTaskData(const WeeklyTaskData &weeklyData) {
 			msg.add<uint32_t>(task.totalItems);
 		} else {
 			uint32_t available = player->getItemTypeCount(task.itemId, -1)
-			    + player->getStashItemCount(task.itemId)
-			    + IOWeeklyTasks::getDepotItemCount(player, task.itemId);
+				+ player->getStashItemCount(task.itemId)
+				+ IOWeeklyTasks::getDepotItemCount(player, task.itemId);
 			msg.add<uint32_t>(available);
 		}
 		msg.addByte(task.delivered);
