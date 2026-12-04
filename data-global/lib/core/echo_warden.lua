@@ -21,7 +21,8 @@ EchoWarden = EchoWarden or {}
 -- ----------------------------- TUNABLES -------------------------------------
 EchoWarden.PORTAL_ITEM_ID = 54133
 EchoWarden.PORTAL_ATTR_KIND = "echoKind" -- item:setCustomAttribute key
-EchoWarden.PORTAL_TTL_MS = 120000 -- portal self-removes after 2 min (counted from when it appears)
+EchoWarden.PORTAL_ATTR_TOKEN = "echoToken" -- unique token so stale timers never remove a newer portal
+EchoWarden.PORTAL_TTL_MS = 30 * 60 * 1000 -- portal self-removes after 30 min (counted from when it appears)
 EchoWarden.PORTAL_DELAY_MS = 30000 -- portal appears 30s AFTER the kill (not instantly)
 
 EchoWarden.SPAWN_CHANCE_NUM = 100 -- 100 / 200000 = 0.05%
@@ -43,6 +44,7 @@ EchoWarden.SPAWN_STEP_MS = 400 -- delay between each monster (born one after ano
 EchoWarden.STORAGE_IS_WARDEN = 54133 -- 1 = this monster is THE echo warden
 EchoWarden.STORAGE_IS_SPAWNED = 54134 -- 1 = spawned by an echo raid (never re-triggers)
 EchoWarden.KV_SCOPE = "echo_warden" -- player:kv():scoped(...) for first-kill
+EchoWarden.KV_STATS_SCOPE = "echo_raid_stats" -- player:kv():scoped(...) for achievement counters
 
 -- First-kill reward is CHARM POINTS (not Minor Charm Echoes) and is now owned by C++:
 -- IOBestiary::getLeaderMonsterCharmPoints, using the retail values by bestiary difficulty --
@@ -206,22 +208,27 @@ function EchoWarden.spawnPortal(px, py, pz, kindName)
 	if not tile or not tile:getGround() then
 		return
 	end
+	if tile:getItemById(EchoWarden.PORTAL_ITEM_ID) then
+		return
+	end
 	local portal = Game.createItem(EchoWarden.PORTAL_ITEM_ID, 1, pos)
 	if not portal then
 		return
 	end
+	local token = tostring(os.time()) .. "_" .. tostring(math.random(1, 1000000))
 	portal:setCustomAttribute(EchoWarden.PORTAL_ATTR_KIND, kindName)
+	portal:setCustomAttribute(EchoWarden.PORTAL_ATTR_TOKEN, token)
 	pos:sendMagicEffect(CONST_ME_TELEPORT)
 	-- failsafe cleanup if nobody steps on it
-	addEvent(function(qx, qy, qz)
+	addEvent(function(qx, qy, qz, expectedToken)
 		local t = Tile(Position(qx, qy, qz))
 		if t then
 			local it = t:getItemById(EchoWarden.PORTAL_ITEM_ID)
-			if it then
+			if it and it:getCustomAttribute(EchoWarden.PORTAL_ATTR_TOKEN) == expectedToken then
 				it:remove()
 			end
 		end
-	end, EchoWarden.PORTAL_TTL_MS, px, py, pz)
+	end, EchoWarden.PORTAL_TTL_MS, px, py, pz, token)
 end
 
 function EchoWarden.runRaid(kindName, center)
@@ -250,9 +257,66 @@ end
 -- POINT award (this used to grant Minor Charm Echoes instead, so charm points never moved), the
 -- "Echo Warden Killed" banner, the charm balance refresh, and a repush of the creature's
 -- cyclopedia entry so the leader-killed badge appears immediately.
+local function grantAchievementOnce(player, name)
+	if not player:hasAchievement(name) then
+		player:addAchievement(name)
+	end
+end
+
+local function creditRaidTriggered(targetPlayer)
+	if not targetPlayer then
+		return
+	end
+	local stats = targetPlayer:kv():scoped(EchoWarden.KV_STATS_SCOPE)
+	local raids = (stats:get("raids_triggered") or 0) + 1
+	stats:set("raids_triggered", raids)
+
+	if raids >= 1 then
+		grantAchievementOnce(targetPlayer, "Echo Initiate")
+	end
+	if raids >= 50 then
+		grantAchievementOnce(targetPlayer, "Echo Hunter")
+	end
+	if raids >= 500 then
+		grantAchievementOnce(targetPlayer, "Echo Walker")
+	end
+end
+
+function EchoWarden.onRaidTriggered(player)
+	if not player then
+		return
+	end
+
+	local seen = {}
+	local function addUnique(p)
+		if p and not seen[p:getId()] then
+			seen[p:getId()] = true
+			creditRaidTriggered(p)
+		end
+	end
+
+	addUnique(player)
+
+	local party = player:getParty()
+	if party then
+		addUnique(party:getLeader())
+		for _, member in ipairs(party:getMembers()) do
+			addUnique(member)
+		end
+	end
+end
+
 function EchoWarden.grantReward(player, baseKind)
 	if not player or not baseKind or baseKind == "" then
 		return false
 	end
+
+	local stats = player:kv():scoped(EchoWarden.KV_STATS_SCOPE)
+	local wardens = (stats:get("wardens_killed") or 0) + 1
+	stats:set("wardens_killed", wardens)
+	if wardens >= 100 then
+		grantAchievementOnce(player, "Echo Conqueror")
+	end
+
 	return player:addLeaderMonsterKill(baseKind) and true or false
 end
