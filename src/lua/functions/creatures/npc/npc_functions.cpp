@@ -618,6 +618,15 @@ int NpcFunctions::luaNpcSellItem(lua_State* L) {
 		return 1;
 	}
 
+	// Game::createItem takes an unsigned 32 bit count: a zero or negative amount is not a
+	// purchasable quantity (an empty purchase would still create the first shopping bag) and
+	// anything above the limit cannot be created. The comparisons are written so that a NaN
+	// amount, which no < / > test catches, is rejected as well.
+	if (!(amount >= 1.0 && amount <= static_cast<double>(UINT32_MAX))) {
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
 	constexpr uint32_t shoppingBagPrice = 20;
 	constexpr double shoppingBagSlots = 20;
 	if (const auto &tile = ignoreCap ? player->getTile() : nullptr; tile) {
@@ -645,9 +654,19 @@ int NpcFunctions::luaNpcSellItem(lua_State* L) {
 		}
 	}
 
-	const auto totalCost = amount * pricePerUnit;
-
-	if (!g_game().validRemoveMoney(player, totalCost, 0, true)) {
+	// The items and their shopping bags are created below before any money is taken, and
+	// removeMoney() charges both, so the whole request must be payable up front: checking only
+	// the items lets a player who can afford the items but not the bags keep everything when
+	// the charge fails afterwards. itemsCost and bagsCost are upper bounds of that charge
+	// (itemsPurchased <= maxItems and backpacksPurchased <= bags), so a passing check here
+	// guarantees the payment can succeed.
+	const uint64_t maxItems = static_cast<uint64_t>(std::ceil(amount));
+	const uint64_t bagsCost = Npc::calculateBagCost(it, maxItems, ignoreCap, inBackpacks);
+	const uint64_t itemsCost = maxItems * pricePerUnit;
+	const bool canPay = npc->getCurrency() == ITEM_GOLD_COIN
+		? g_game().validRemoveMoney(player, itemsCost + bagsCost, 0, true)
+		: (g_game().validRemoveMoney(player, bagsCost, 0, true) && std::static_pointer_cast<Cylinder>(player)->getItemTypeCount(npc->getCurrency()) >= itemsCost);
+	if (!canPay) {
 		Lua::pushBoolean(L, false);
 		player->sendCancelMessage(RETURNVALUE_NOTENOUGHROOM);
 		g_logger().error("[NpcFunctions::luaNpcSellItem (validRemoveMoney)] - Player {} possibly tried to abuse a bug buying large amounts of {} on shop for npc {}", player->getName(), itemId, npc->getName());
