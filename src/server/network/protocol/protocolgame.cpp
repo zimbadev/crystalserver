@@ -6293,7 +6293,7 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 
 	NetworkMessage out;
 	out.addByte(0xC5);
-	out.add<uint32_t>(gemIndex);
+	out.add<uint16_t>(gemIndex);
 	writeToOutputBuffer(out);
 }
 
@@ -6502,8 +6502,8 @@ void ProtocolGame::sendWeeklyTaskData(const WeeklyTaskData &weeklyData) {
 			msg.add<uint32_t>(task.totalItems);
 		} else {
 			uint32_t available = player->getItemTypeCount(task.itemId, -1)
-				+ player->getStashItemCount(task.itemId)
-				+ IOWeeklyTasks::getDepotItemCount(player, task.itemId);
+			    + player->getStashItemCount(task.itemId)
+			    + IOWeeklyTasks::getDepotItemCount(player, task.itemId);
 			msg.add<uint32_t>(available);
 		}
 		msg.addByte(task.delivered);
@@ -8900,10 +8900,14 @@ void ProtocolGame::sendOutfitWindow() {
 		for (const auto &mount : g_game().mounts->getMounts()) {
 			if (player->hasMount(mount)) {
 				mounts.emplace_back(mount);
+				// the old protocol sends the mount count as a single byte
+				if (mounts.size() == std::numeric_limits<uint8_t>::max()) {
+					break;
+				}
 			}
 		}
 
-		msg.addByte(mounts.size());
+		msg.addByte(static_cast<uint8_t>(mounts.size()));
 		for (const auto &mount : mounts) {
 			msg.add<uint16_t>(mount->clientId);
 			msg.addString(mount->name);
@@ -12085,8 +12089,7 @@ void ProtocolGame::parseWeaponProficiency(NetworkMessage &msg) {
 			const uint8_t proficiencyLevel = msg.getByte();
 			const uint8_t perkPosition = msg.getByte();
 
-			proficiency.activePerks.push_back({ static_cast<uint8_t>(proficiencyLevel + 1),
-			                                    static_cast<uint8_t>(perkPosition + 1) });
+			proficiency.activePerks.push_back({ static_cast<uint8_t>(proficiencyLevel + 1), static_cast<uint8_t>(perkPosition + 1) });
 		}
 
 		player->applyEquippedWeaponProficiency(itemId);

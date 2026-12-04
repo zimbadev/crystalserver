@@ -35,14 +35,18 @@
 	<mount id="6" clientid="373" name="Draptor" speed="10" premium="yes" type="quest" />
 	<mount id="7" clientid="374" name="Titanica" speed="10" premium="yes" type="quest" />
 	<mount id="8" clientid="375" name="Tin Lizzard" speed="10" premium="yes" type="quest" />
-	<mount id="9" clientid="376" name="Blazebringer" speed="10" premium="yes" type="quest" />
+	<mount id="9" clientid="376" name="Blazebringer" speed="10" premium="yes" type="quest">
+		<light level="7" color="198" />
+	</mount>
 	<mount id="10" clientid="377" name="Rapid Boar" speed="10" premium="yes" type="quest" />
 	<mount id="11" clientid="378" name="Stampor" speed="10" premium="yes" type="quest" />
 	<mount id="12" clientid="379" name="Undead Cavebear" speed="10" premium="yes" type="quest" />
 	<mount id="13" clientid="387" name="Donkey" speed="10" premium="yes" type="quest" />
 	<mount id="14" clientid="388" name="Tiger Slug" speed="10" premium="yes" type="quest" />
 	<mount id="15" clientid="389" name="Uniwheel" speed="10" premium="yes" type="quest" />
-	<mount id="16" clientid="390" name="Crystal Wolf" speed="10" premium="yes" type="quest" />
+	<mount id="16" clientid="390" name="Crystal Wolf" speed="10" premium="yes" type="quest">
+		<light level="3" color="33" />
+	</mount>
 	<mount id="17" clientid="392" name="War Horse" speed="10" premium="yes" type="quest" />
 	<mount id="18" clientid="401" name="Kingly Deer" speed="10" premium="yes" type="quest" />
 	<mount id="19" clientid="402" name="Tamed Panda" speed="10" premium="yes" type="quest" />
@@ -54,9 +58,13 @@
 	<mount id="25" clientid="437" name="Rented Horse (Gray)" speed="10" premium="yes" type="quest" />
 	<mount id="26" clientid="438" name="Rented Horse (Brown)" speed="10" premium="yes" type="quest" />
 	<mount id="27" clientid="447" name="Lady Bug" speed="10" premium="yes" type="quest" />
-	<mount id="28" clientid="450" name="Manta Ray" speed="10" premium="yes" type="quest" />
+	<mount id="28" clientid="450" name="Manta Ray" speed="10" premium="yes" type="quest">
+		<light level="5" color="101" />
+	</mount>
 	<mount id="29" clientid="502" name="Ironblight" speed="10" premium="yes" type="quest" />
-	<mount id="30" clientid="503" name="Magma Crawler" speed="10" premium="yes" type="quest" />
+	<mount id="30" clientid="503" name="Magma Crawler" speed="10" premium="yes" type="quest">
+		<light level="3" color="198" />
+	</mount>
 	<mount id="31" clientid="506" name="Dragonling" speed="10" premium="yes" type="quest" />
 	<mount id="32" clientid="515" name="Gnarlhound" speed="10" premium="yes" type="quest" />
 	<mount id="33" clientid="521" name="Crimson Ray" speed="10" premium="no" type="store" />

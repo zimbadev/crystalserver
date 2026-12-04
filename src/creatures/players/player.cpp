@@ -6267,10 +6267,22 @@ void Player::stopWalk() {
 }
 
 LightInfo Player::getCreatureLight() const {
-	if (internalLight.level > itemsLight.level) {
-		return internalLight;
+	LightInfo best = itemsLight;
+	if (internalLight.level > best.level) {
+		best = internalLight;
 	}
-	return itemsLight;
+	if (mountLight.level > best.level) {
+		best = mountLight;
+	}
+	return best;
+}
+
+void Player::setMountLight(LightInfo light) {
+	if (mountLight.level == light.level && mountLight.color == light.color) {
+		return;
+	}
+	mountLight = light;
+	g_game().changeLight(static_self_cast<Player>());
 }
 
 void Player::updateItemsLight(bool internal /*=false*/) {
@@ -6852,7 +6864,7 @@ bool Player::isMountsModified() const {
 	return mountsModified;
 }
 
-bool Player::changeMount(uint8_t mountId, bool checkList) {
+bool Player::changeMount(uint16_t mountId, bool checkList) {
 	const auto &mount = g_game().mounts->getMountByID(mountId);
 	if (!mount) {
 		return false;
@@ -8011,7 +8023,7 @@ bool Player::toggleMount(bool mount) {
 			return false;
 		}
 
-		uint8_t currentMountId = getCurrentMount();
+		uint16_t currentMountId = getCurrentMount();
 		if (currentMountId == 0) {
 			sendOutfitWindow();
 			return false;
@@ -11714,7 +11726,7 @@ void Player::onCreatureAppear(const std::shared_ptr<Creature> &creature, bool is
 		if (g_configManager().getBoolean(ALWAYS_MOUNT_LOGIN) && getCurrentMount() != 0) {
 			toggleMount(true);
 
-			uint8_t currentMountId = getCurrentMount();
+			uint16_t currentMountId = getCurrentMount();
 			if (currentMountId == 0) {
 				return;
 			}

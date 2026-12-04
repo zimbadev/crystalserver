@@ -10,17 +10,17 @@
 using namespace boost::ut;
 
 auto databaseTest(Database &db, const std::function<void(void)> &load) {
-    return [&db, load] {
-        expect(&db == &g_database()) << "Fixture must use the injected database";
-        bool completed = false;
-        DBTransaction::executeWithinTransactionRollbackOnFailure([&] {
-            load();
-            completed = true;
-            // False requests rollback of the connection pinned by DBTransaction.
-            return false;
-        });
-        expect(completed) << "Test callback did not complete inside a transaction";
-    };
+	return [&db, load] {
+		expect(&db == &g_database()) << "Fixture must use the injected database";
+		bool completed = false;
+		DBTransaction::executeWithinTransactionRollbackOnFailure([&] {
+			load();
+			completed = true;
+			// False requests rollback of the connection pinned by DBTransaction.
+			return false;
+		});
+		expect(completed) << "Test callback did not complete inside a transaction";
+	};
 }
 
 void createAccount(Database &db) {
@@ -30,11 +30,9 @@ void createAccount(Database &db) {
 		"VALUES(111, 'test', '@test', '', 3, 11, 1293912, 11, 42183281)"
 	);
 
-	db.executeQuery(fmt::format(
-		"INSERT INTO `account_sessions` (`id`, `account_id`, `expires`) "
-		"VALUES ('{}', 111, 1337)",
-		transformToSHA1("test")
-	));
+	db.executeQuery(fmt::format("INSERT INTO `account_sessions` (`id`, `account_id`, `expires`) "
+	                            "VALUES ('{}', 111, 1337)",
+	                            transformToSHA1("test")));
 }
 
 void assertAccountLoad(const AccountInfo &acc) {
@@ -58,31 +56,33 @@ int main() {
 		std::string database = "crystalserver";
 		uint32_t port = 3306;
 		std::string sock;
-    };
-    di::extension::injector<> injector {};
-    InMemoryLogger::install(injector);
-    injector.install(di::bind<Database>.to<Database>().in(di::singleton));
-    DI::setTestContainer(&injector);
-    struct ResetTestContainer {
-        ~ResetTestContainer() { DI::setTestContainer(nullptr); }
-    } resetTestContainer;
-    auto &db = g_database();
-    DbConfig dbConfig{};
+	};
+	di::extension::injector<> injector {};
+	InMemoryLogger::install(injector);
+	injector.install(di::bind<Database>.to<Database>().in(di::singleton));
+	DI::setTestContainer(&injector);
+	struct ResetTestContainer {
+		~ResetTestContainer() {
+			DI::setTestContainer(nullptr);
+		}
+	} resetTestContainer;
+	auto &db = g_database();
+	DbConfig dbConfig {};
 
 	if (!db.connect(
-		&dbConfig.host,
-		&dbConfig.user,
-		&dbConfig.password,
-		&dbConfig.database,
-		dbConfig.port,
-		&dbConfig.sock
-	)) {
-        return 1;
-    }
+			&dbConfig.host,
+			&dbConfig.user,
+			&dbConfig.password,
+			&dbConfig.database,
+			dbConfig.port,
+			&dbConfig.sock
+		)) {
+		return 1;
+	}
 
 	test("AccountRepositoryDB::loadByID") = databaseTest(db, [&db] {
 		auto &logger = dynamic_cast<InMemoryLogger &>(g_logger()).reset();
-		AccountRepositoryDB accRepo{};
+		AccountRepositoryDB accRepo {};
 		createAccount(db);
 
 		AccountInfo acc;
@@ -116,7 +116,7 @@ int main() {
 
 	test("AccountRepositoryDB load sets premium day purchased = remaining days, if needed") = databaseTest(db, [&db] {
 		auto &logger = dynamic_cast<InMemoryLogger &>(g_logger()).reset();
-		AccountRepositoryDB accRepo{};
+		AccountRepositoryDB accRepo {};
 
 		AccountInfo acc;
 		accRepo.loadByID(1, acc);
@@ -146,7 +146,7 @@ int main() {
 		std::string password;
 
 		expect(!accRepo.getPassword(891237, password));
-        expect(logger.hasLogEntry("error", "Failed to get account:[891237] password!"));
+		expect(logger.hasLogEntry("error", "Failed to get account:[891237] password!"));
 	});
 
 	test("AccountRepositoryDB::save") = databaseTest(db, [&db] {
@@ -170,13 +170,12 @@ int main() {
 		// sessionExpires is not saved
 		expect(eq(acc2.sessionExpires, 0));
 	});
-    test("Database integration fixture rolls back rows with a connection pool") = [&db] {
-        databaseTest(db, [&db] { createAccount(db); })();
-        const auto result = db.storeQuery("SELECT COUNT(*) AS row_count FROM accounts WHERE id = 111");
-        expect(result != nullptr) << "Rollback verification query must succeed";
-        if (result) {
-            expect(eq(result->getNumber<uint32_t>("row_count"), uint32_t{0}));
-        }
-    };
-
+	test("Database integration fixture rolls back rows with a connection pool") = [&db] {
+		databaseTest(db, [&db] { createAccount(db); })();
+		const auto result = db.storeQuery("SELECT COUNT(*) AS row_count FROM accounts WHERE id = 111");
+		expect(result != nullptr) << "Rollback verification query must succeed";
+		if (result) {
+			expect(eq(result->getNumber<uint32_t>("row_count"), uint32_t { 0 }));
+		}
+	};
 }

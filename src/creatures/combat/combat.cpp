@@ -1617,6 +1617,10 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 
 	// The apply extensions can't modifify the damage value, so we need to create a copy of the damage value
 	auto extensionsDamage = tmpDamage;
+	// Drop any per-target damage left over from an earlier combat, so only the values applyExtensions sets now are used
+	for (const auto &affectedTarget : affectedTargets) {
+		affectedTarget->setCombatDamage(CombatDamage());
+	}
 	applyExtensions(caster, affectedTargets, extensionsDamage, params);
 	for (const auto &tile : tileList) {
 		if (canDoCombat(caster, tile, params.aggressive) != RETURNVALUE_NOERROR) {
@@ -1667,6 +1671,11 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 		combatTileEffects(spectators.data(), caster, tile, params);
 	}
 
+	// Targets that were not hit (e.g. the tile became blocked) must not keep this combat's damage
+	for (const auto &affectedTarget : affectedTargets) {
+		affectedTarget->setCombatDamage(CombatDamage());
+	}
+
 	postCombatEffects(caster, origin, toPos, params);
 }
 
@@ -1691,6 +1700,10 @@ void Combat::doCombatHealth(const std::shared_ptr<Creature> &caster, const std::
 	std::vector<std::shared_ptr<Creature>> affectedTargets;
 	affectedTargets.push_back(target);
 	applyExtensions(caster, affectedTargets, damage, params);
+	// Single target: applyExtensions already wrote the result into damage, do not keep it on the creature
+	if (target) {
+		target->setCombatDamage(CombatDamage());
+	}
 
 	if (canCombat) {
 		if (target && caster && params.distanceEffect != CONST_ANI_NONE) {
@@ -1730,6 +1743,10 @@ void Combat::doCombatMana(const std::shared_ptr<Creature> &caster, const std::sh
 	std::vector<std::shared_ptr<Creature>> affectedTargets;
 	affectedTargets.push_back(target);
 	applyExtensions(caster, affectedTargets, damage, params);
+	// Single target: applyExtensions already wrote the result into damage, do not keep it on the creature
+	if (target) {
+		target->setCombatDamage(CombatDamage());
+	}
 
 	if (canCombat) {
 		if (caster && target && params.distanceEffect != CONST_ANI_NONE) {

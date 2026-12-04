@@ -230,10 +230,10 @@ void IOWeeklyTasks::onCreatureKill(const std::shared_ptr<Player> &player, uint16
 	const auto &bestiaryList = g_game().getBestiaryList();
 
 	bool validBestiaryCreature = mtype
-		&& mtype->info.experience > 0
-		&& mtype->info.isPreyable
-		&& !mtype->info.isPreyExclusive
-		&& bestiaryList.find(raceId) != bestiaryList.end();
+	    && mtype->info.experience > 0
+	    && mtype->info.isPreyable
+	    && !mtype->info.isPreyExclusive
+	    && bestiaryList.find(raceId) != bestiaryList.end();
 
 	if (validBestiaryCreature) {
 		if (weeklyData.anyCreatureCurrentKills < weeklyData.anyCreatureTotalKills) {

@@ -51,6 +51,9 @@ struct Mount {
 	double criticalChance = 0;
 	double criticalDamage = 0;
 
+	uint8_t lightLevel = 0;
+	uint8_t lightColor = 0;
+
 	int32_t skills[SKILL_LAST + 1] = { 0 };
 	int32_t stats[STAT_LAST + 1] = { 0 };
 };
@@ -64,8 +67,8 @@ public:
 	std::shared_ptr<Mount> getMountByName(const std::string &name);
 	std::shared_ptr<Mount> getMountByClientID(uint16_t clientId);
 
-	bool addAttributes(uint32_t playerId, uint8_t mountId);
-	bool removeAttributes(uint32_t playerId, uint8_t mountId);
+	bool addAttributes(uint32_t playerId, uint16_t mountId);
+	bool removeAttributes(uint32_t playerId, uint16_t mountId);
 
 	[[nodiscard]] const phmap::parallel_flat_hash_set<std::shared_ptr<Mount>> &getMounts() const {
 		return mounts;

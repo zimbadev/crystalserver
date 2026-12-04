@@ -942,6 +942,8 @@ public:
 
 	LightInfo getCreatureLight() const override;
 
+	void setMountLight(LightInfo light);
+
 	Skulls_t getSkull() const override;
 	Skulls_t getSkullClient(const std::shared_ptr<Creature> &creature) override;
 	int64_t getSkullTicks() const;
@@ -963,7 +965,7 @@ public:
 	bool getOutfitAddons(const std::shared_ptr<Outfit> &outfit, uint8_t &addons) const;
 
 	bool changeOutfit(Outfit_t outfit, bool checkList);
-	bool changeMount(uint8_t mountId, bool checkList);
+	bool changeMount(uint16_t mountId, bool checkList);
 	void hasRequestedOutfit(bool v) {
 		requestedOutfit = v;
 	}
@@ -1875,6 +1877,7 @@ private:
 
 	Skill skills[SKILL_LAST + 1];
 	LightInfo itemsLight;
+	LightInfo mountLight;
 	Position loginPosition;
 	Position lastWalkthroughPosition;
 	Position m_spellAimPosition;
