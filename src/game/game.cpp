@@ -13137,7 +13137,7 @@ bool Game::isPlayerNoBoxed(const std::shared_ptr<Player> &player) {
 				continue;
 			}
 
-			if (++monsterCount >= 6) {
+			if (++monsterCount >= 8) {
 				return false;
 			}
 		}

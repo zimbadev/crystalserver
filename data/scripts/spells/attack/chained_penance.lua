@@ -88,10 +88,10 @@ local function executeChain(player, min, max, effectData)
 				end
 			end
 
-			local damageMultiplier = 0.5 ^ jump
+			local damageMultiplier = 0.95 ^ (jump - 1)
 			local adjustedMin = math.floor(min * damageMultiplier + 0.5)
 			local adjustedMax = math.floor(max * damageMultiplier + 0.5)
-			doTargetCombatHealth(player, newCreature, effectData.combat, adjustedMin, adjustedMax, effectData.effect)
+			doTargetCombatHealth(player, newCreature, effectData.combat, adjustedMin, adjustedMax, effectData.effect, ORIGIN_SPELL, "Chained Penance")
 			oldCreature = newCreature
 		else
 			break
@@ -110,16 +110,9 @@ local config = {
 }
 
 local function onGetFormulaValues(player, skill, weaponDamage, attackFactor, basePower)
-	local skill = player:getSkillLevel(SKILL_FIRST)
-	--[[
-	local helmetItem = player:getSlotItem(CONST_SLOT_HEAD)
-	if helmetItem and helmetItem:getId() == 50274 then -- coned hat of enlightenment
-		basePower = math.floor(basePower * 1.06) -- 6%
-	end
-	]]
-
-	local spellFactor = 2.0
-	local total = calculateMonkSpellDamage(player, skill, weaponDamage, basePower, spellFactor)
+	local effectiveSkill = player:getEffectiveSkillLevel(SKILL_FIST)
+	local spellFactor = 1.15
+	local total = calculateMonkSpellDamage(player, effectiveSkill, weaponDamage, basePower, spellFactor)
 
 	local minDamage = -total * 0.9
 	local maxDamage = -total * 1.1
@@ -154,16 +147,18 @@ function spell.onCastSpell(creature, var)
 	local weapon = creature:getSlotItem(CONST_SLOT_LEFT)
 	if weapon then
 		local itemType = weapon:getType()
-		if itemType and itemType.getElementalBond then
+		if itemType then
 			weaponDamage = itemType:getAttack()
-			local elementalBondType = itemType:getElementalBond()
-			if elementalBondType then
-				effectData = config[elementalBondType]
+			if itemType.getElementalBond then
+				local elementalBondType = itemType:getElementalBond():lower()
+				if elementalBondType and config[elementalBondType] then
+					effectData = config[elementalBondType]
+				end
 			end
 		end
 	end
 
-	local min, max = onGetFormulaValues(creature, creature:getSkillLevel(SKILL_FIRST), weaponDamage, 1.0, spell:getBasePower())
+	local min, max = onGetFormulaValues(creature, creature:getEffectiveSkillLevel(SKILL_FIST), weaponDamage, 1.0, spell:getBasePower())
 	executeChain(creature, min, max, effectData)
 	creature:addHarmony(1)
 	return true
