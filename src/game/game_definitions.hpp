@@ -84,6 +84,12 @@ enum LightState_t : uint8_t {
 	LIGHT_STATE_SUNRISE,
 };
 
+enum ForcedLight_t : uint8_t {
+	FORCED_LIGHT_NONE = 0,
+	FORCED_LIGHT_DAY = 1,
+	FORCED_LIGHT_NIGHT = 2,
+};
+
 enum CyclopediaCharacterInfoType_t : uint8_t {
 	CYCLOPEDIA_CHARACTERINFO_BASEINFORMATION = 0,
 	CYCLOPEDIA_CHARACTERINFO_GENERALSTATS = 1,

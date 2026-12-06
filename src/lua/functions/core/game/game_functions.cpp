@@ -70,6 +70,13 @@ void GameFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Game", "getGameState", GameFunctions::luaGameGetGameState);
 	Lua::registerMethod(L, "Game", "setGameState", GameFunctions::luaGameSetGameState);
 
+	Lua::registerMethod(L, "Game", "getForcedLight", GameFunctions::luaGameGetForcedLight);
+	Lua::registerMethod(L, "Game", "setForcedLight", GameFunctions::luaGameSetForcedLight);
+	Lua::registerMethod(L, "Game", "forceDay", GameFunctions::luaGameForceDay);
+	Lua::registerMethod(L, "Game", "forceNight", GameFunctions::luaGameForceNight);
+	Lua::registerMethod(L, "Game", "releaseForcedLight", GameFunctions::luaGameReleaseForcedLight);
+	Lua::registerMethod(L, "Game", "setWorldTime", GameFunctions::luaGameSetWorldTime);
+
 	Lua::registerMethod(L, "Game", "getWorldType", GameFunctions::luaGameGetWorldType);
 
 	Lua::registerMethod(L, "Game", "getReturnMessage", GameFunctions::luaGameGetReturnMessage);
@@ -493,6 +500,61 @@ int GameFunctions::luaGameSetGameState(lua_State* L) {
 int GameFunctions::luaGameGetWorldType(lua_State* L) {
 	// Game.getWorldType()
 	lua_pushnumber(L, g_game().worlds().getCurrentWorld()->type);
+	return 1;
+}
+
+int GameFunctions::luaGameGetForcedLight(lua_State* L) {
+	// Game.getForcedLight()
+	lua_pushnumber(L, g_game().getForcedLight());
+	return 1;
+}
+
+int GameFunctions::luaGameSetForcedLight(lua_State* L) {
+	// Game.setForcedLight(mode)
+	const auto mode = Lua::getNumber<uint8_t>(L, 1, FORCED_LIGHT_NONE);
+	if (mode > FORCED_LIGHT_NIGHT) {
+		Lua::reportErrorFunc("Invalid forced light mode");
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+	g_game().setForcedLight(static_cast<ForcedLight_t>(mode));
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int GameFunctions::luaGameForceDay(lua_State* L) {
+	// Game.forceDay()
+	g_game().setForcedLight(FORCED_LIGHT_DAY);
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int GameFunctions::luaGameForceNight(lua_State* L) {
+	// Game.forceNight()
+	g_game().setForcedLight(FORCED_LIGHT_NIGHT);
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int GameFunctions::luaGameReleaseForcedLight(lua_State* L) {
+	// Game.releaseForcedLight()
+	g_game().setForcedLight(FORCED_LIGHT_NONE);
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int GameFunctions::luaGameSetWorldTime(lua_State* L) {
+	// Game.setWorldTime(hour, minute)
+	const auto hour = Lua::getNumber<int32_t>(L, 1, -1);
+	const auto minute = Lua::getNumber<int32_t>(L, 2, 0);
+	if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+		Lua::reportErrorFunc("Invalid time, expected hour 0-23 and minute 0-59");
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+
+	g_game().setWorldTime(hour * 60 + minute);
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 

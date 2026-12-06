@@ -49,6 +49,12 @@ private:
 	static int luaGameSetGameState(lua_State* L);
 
 	static int luaGameGetWorldType(lua_State* L);
+	static int luaGameGetForcedLight(lua_State* L);
+	static int luaGameSetForcedLight(lua_State* L);
+	static int luaGameForceDay(lua_State* L);
+	static int luaGameForceNight(lua_State* L);
+	static int luaGameReleaseForcedLight(lua_State* L);
+	static int luaGameSetWorldTime(lua_State* L);
 
 	static int luaGameGetReturnMessage(lua_State* L);
 

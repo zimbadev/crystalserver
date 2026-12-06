@@ -633,6 +633,7 @@ void Game::start(ServiceManager* manager) {
 	const tm* tms = localtime(&now);
 	int minutes = tms->tm_min;
 	lightHour = (minutes * LIGHT_DAY_LENGTH) / 60;
+	naturalLightHour = lightHour;
 
 	g_dispatcher().scheduleEvent(
 		EVENT_MS + 1000, [this] { createFiendishMonsters(); }, "Game::createFiendishMonsters"
@@ -9172,65 +9173,110 @@ void Game::checkImbuementsAndSereneStatus() {
 	}
 }
 
-void Game::checkLight() {
-	lightHour += lightHourDelta;
-
-	if (lightHour > LIGHT_DAY_LENGTH) {
-		lightHour -= LIGHT_DAY_LENGTH;
+void Game::setForcedLight(ForcedLight_t mode) {
+	if (forcedLight == mode) {
+		return;
 	}
-
-	if (std::abs(lightHour - SUNRISE) < 2 * lightHourDelta) {
-		lightState = LIGHT_STATE_SUNRISE;
-	} else if (std::abs(lightHour - SUNSET) < 2 * lightHourDelta) {
-		lightState = LIGHT_STATE_SUNSET;
-	}
-
-	int32_t newLightLevel = lightLevel;
-	bool lightChange = false;
-
-	switch (lightState) {
-		case LIGHT_STATE_SUNRISE: {
-			newLightLevel += (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
-			lightChange = true;
-			break;
-		}
-		case LIGHT_STATE_SUNSET: {
-			newLightLevel -= (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
-			lightChange = true;
-			break;
-		}
-		default:
-			break;
-	}
-
-	if (newLightLevel <= LIGHT_LEVEL_NIGHT) {
-		lightLevel = LIGHT_LEVEL_NIGHT;
-		lightState = LIGHT_STATE_NIGHT;
-	} else if (newLightLevel >= LIGHT_LEVEL_DAY) {
-		lightLevel = LIGHT_LEVEL_DAY;
-		lightState = LIGHT_STATE_DAY;
+	forcedLight = mode;
+	if (forcedLight == FORCED_LIGHT_NONE) {
+		syncLightToNaturalTime();
 	} else {
-		lightLevel = newLightLevel;
+		applyForcedLight(false);
 	}
+}
 
-	LightInfo lightInfo = getWorldLightInfo();
+void Game::applyForcedLight(bool notifyPeriodChange) {
+	const bool forceNight = forcedLight == FORCED_LIGHT_NIGHT;
+	const auto targetLevel = static_cast<uint8_t>(forceNight ? LIGHT_LEVEL_NIGHT : LIGHT_LEVEL_DAY);
+	const bool lightChange = lightLevel != targetLevel;
 
-	if (lightChange) {
-		for ([[maybe_unused]] const auto &[mapPlayerId, mapPlayer] : getPlayers()) {
+	lightHour = forceNight ? FORCED_NIGHT_LIGHT_HOUR : FORCED_DAY_LIGHT_HOUR;
+	lightLevel = targetLevel;
+	lightState = forceNight ? LIGHT_STATE_NIGHT : LIGHT_STATE_DAY;
+
+	broadcastLight(lightChange, notifyPeriodChange);
+}
+
+void Game::syncLightToNaturalTime() {
+	lightHour = naturalLightHour;
+	const bool daytime = lightHour >= SUNRISE && lightHour < SUNSET;
+	lightLevel = static_cast<uint8_t>(daytime ? LIGHT_LEVEL_DAY : LIGHT_LEVEL_NIGHT);
+	lightState = daytime ? LIGHT_STATE_DAY : LIGHT_STATE_NIGHT;
+	broadcastLight(true, false);
+}
+
+void Game::setWorldTime(int32_t minutes) {
+	naturalLightHour = ((minutes % LIGHT_DAY_LENGTH) + LIGHT_DAY_LENGTH) % LIGHT_DAY_LENGTH;
+	forcedLight = FORCED_LIGHT_NONE;
+	syncLightToNaturalTime();
+}
+
+void Game::broadcastLight(bool sendLight, bool notifyPeriodChange) {
+	const LightInfo lightInfo = getWorldLightInfo();
+
+	for ([[maybe_unused]] const auto &[mapPlayerId, mapPlayer] : getPlayers()) {
+		if (sendLight) {
 			mapPlayer->sendWorldLight(lightInfo);
-			mapPlayer->sendTibiaTime(lightHour);
 		}
-	} else {
-		for ([[maybe_unused]] const auto &[mapPlayerId, mapPlayer] : getPlayers()) {
-			mapPlayer->sendTibiaTime(lightHour);
-		}
+		mapPlayer->sendTibiaTime(lightHour);
 	}
-	if (currentLightState != lightState) {
+
+	if (notifyPeriodChange && currentLightState != lightState) {
 		currentLightState = lightState;
 		for (const auto &[eventName, globalEvent] : g_globalEvents().getEventMap(GLOBALEVENT_PERIODCHANGE)) {
 			globalEvent->executePeriodChange(lightState, lightInfo);
 		}
 	}
+}
+
+void Game::checkLight() {
+    naturalLightHour += lightHourDelta;
+    if (naturalLightHour > LIGHT_DAY_LENGTH) {
+        naturalLightHour -= LIGHT_DAY_LENGTH;
+    }
+
+    if (forcedLight != FORCED_LIGHT_NONE) {
+        applyForcedLight(true);
+        return;
+    }
+
+    lightHour = naturalLightHour;
+
+    if (std::abs(lightHour - SUNRISE) < 2 * lightHourDelta) {
+        lightState = LIGHT_STATE_SUNRISE;
+    } else if (std::abs(lightHour - SUNSET) < 2 * lightHourDelta) {
+        lightState = LIGHT_STATE_SUNSET;
+    }
+
+    int32_t newLightLevel = lightLevel;
+    bool lightChange = false;
+
+    switch (lightState) {
+        case LIGHT_STATE_SUNRISE: {
+            newLightLevel += (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
+            lightChange = true;
+            break;
+        }
+        case LIGHT_STATE_SUNSET: {
+            newLightLevel -= (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
+            lightChange = true;
+            break;
+        }
+        default:
+            break;
+    }
+
+    if (newLightLevel <= LIGHT_LEVEL_NIGHT) {
+        lightLevel = LIGHT_LEVEL_NIGHT;
+        lightState = LIGHT_STATE_NIGHT;
+    } else if (newLightLevel >= LIGHT_LEVEL_DAY) {
+        lightLevel = LIGHT_LEVEL_DAY;
+        lightState = LIGHT_STATE_DAY;
+    } else {
+        lightLevel = newLightLevel;
+    }
+
+    broadcastLight(lightChange, true);
 }
 
 ItemClassification* Game::getItemsClassification(uint8_t id, bool create) {
