@@ -475,6 +475,12 @@ function parseBuyStoreOffer(playerId, msg)
 		return queueSendStoreAlertToUser("This offer is unavailable [1]", 350, playerId, GameStore.StoreErrors.STORE_ERROR_INFORMATION)
 	end
 
+	local canBuy = player:canBuyOffer(offer)
+	if canBuy.disabled == 1 then
+		local reason = canBuy.disabledReason ~= "" and canBuy.disabledReason or "This offer is unavailable [3]"
+		return queueSendStoreAlertToUser(reason, 350, playerId, GameStore.StoreErrors.STORE_ERROR_INFORMATION)
+	end
+
 	-- At this point the purchase is assumed to be formatted correctly
 	local offerPrice = offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST and GameStore.getExpBoostPrice(player) or offer.price
 	local offerCoinType = offer.coinType
@@ -790,7 +796,7 @@ function Player.canBuyOffer(self, offer)
 				disabledReason = "You already have 3 slots released."
 			end
 		elseif offer.type == GameStore.OfferTypes.OFFER_TYPE_EXPBOOST then
-			if self:getStorageValue(GameStore.Storages.expBoostCount) == GameStore.ItemLimit.EXPBOOST then
+			if self:getStorageValue(GameStore.Storages.expBoostCount) >= GameStore.ItemLimit.EXPBOOST then
 				disabled = 1
 				disabledReason = "You can't buy XP Boost for today."
 			end

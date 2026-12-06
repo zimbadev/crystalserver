@@ -9708,6 +9708,12 @@ void Player::stowItem(const std::shared_ptr<Item> &item, uint32_t count, bool al
 			totalItemsToStow += stowableToAdd;
 		}
 	} else {
+		count = item->isStackable() ? std::min<uint32_t>(count, item->getItemCount()) : 1;
+		if (count == 0) {
+			sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+			return;
+		}
+
 		uint32_t stowableToAdd = std::min(count, maxItemsToStow - totalItemsToStow);
 		itemDict.emplace_back(item, stowableToAdd);
 		totalItemsToStow += stowableToAdd;
