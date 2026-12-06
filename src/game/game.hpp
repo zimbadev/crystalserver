@@ -971,7 +971,7 @@ private:
 	static constexpr int32_t LIGHT_LEVEL_NIGHT = 40;
 	static constexpr int32_t SUNSET = 1050;
 	static constexpr int32_t SUNRISE = 360;
-	static constexpr int32_t FORCED_DAY_LIGHT_HOUR = 9 * 60 + 35;   // 09:35 -> 575
+	static constexpr int32_t FORCED_DAY_LIGHT_HOUR = 9 * 60 + 35; // 09:35 -> 575
 	static constexpr int32_t FORCED_NIGHT_LIGHT_HOUR = 21 * 60 + 35; // 21:35 -> 1295
 
 	bool isDay = false;

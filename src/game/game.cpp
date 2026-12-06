@@ -9230,53 +9230,53 @@ void Game::broadcastLight(bool sendLight, bool notifyPeriodChange) {
 }
 
 void Game::checkLight() {
-    naturalLightHour += lightHourDelta;
-    if (naturalLightHour > LIGHT_DAY_LENGTH) {
-        naturalLightHour -= LIGHT_DAY_LENGTH;
-    }
+	naturalLightHour += lightHourDelta;
+	if (naturalLightHour > LIGHT_DAY_LENGTH) {
+		naturalLightHour -= LIGHT_DAY_LENGTH;
+	}
 
-    if (forcedLight != FORCED_LIGHT_NONE) {
-        applyForcedLight(true);
-        return;
-    }
+	if (forcedLight != FORCED_LIGHT_NONE) {
+		applyForcedLight(true);
+		return;
+	}
 
-    lightHour = naturalLightHour;
+	lightHour = naturalLightHour;
 
-    if (std::abs(lightHour - SUNRISE) < 2 * lightHourDelta) {
-        lightState = LIGHT_STATE_SUNRISE;
-    } else if (std::abs(lightHour - SUNSET) < 2 * lightHourDelta) {
-        lightState = LIGHT_STATE_SUNSET;
-    }
+	if (std::abs(lightHour - SUNRISE) < 2 * lightHourDelta) {
+		lightState = LIGHT_STATE_SUNRISE;
+	} else if (std::abs(lightHour - SUNSET) < 2 * lightHourDelta) {
+		lightState = LIGHT_STATE_SUNSET;
+	}
 
-    int32_t newLightLevel = lightLevel;
-    bool lightChange = false;
+	int32_t newLightLevel = lightLevel;
+	bool lightChange = false;
 
-    switch (lightState) {
-        case LIGHT_STATE_SUNRISE: {
-            newLightLevel += (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
-            lightChange = true;
-            break;
-        }
-        case LIGHT_STATE_SUNSET: {
-            newLightLevel -= (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
-            lightChange = true;
-            break;
-        }
-        default:
-            break;
-    }
+	switch (lightState) {
+		case LIGHT_STATE_SUNRISE: {
+			newLightLevel += (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
+			lightChange = true;
+			break;
+		}
+		case LIGHT_STATE_SUNSET: {
+			newLightLevel -= (LIGHT_LEVEL_DAY - LIGHT_LEVEL_NIGHT) / 30;
+			lightChange = true;
+			break;
+		}
+		default:
+			break;
+	}
 
-    if (newLightLevel <= LIGHT_LEVEL_NIGHT) {
-        lightLevel = LIGHT_LEVEL_NIGHT;
-        lightState = LIGHT_STATE_NIGHT;
-    } else if (newLightLevel >= LIGHT_LEVEL_DAY) {
-        lightLevel = LIGHT_LEVEL_DAY;
-        lightState = LIGHT_STATE_DAY;
-    } else {
-        lightLevel = newLightLevel;
-    }
+	if (newLightLevel <= LIGHT_LEVEL_NIGHT) {
+		lightLevel = LIGHT_LEVEL_NIGHT;
+		lightState = LIGHT_STATE_NIGHT;
+	} else if (newLightLevel >= LIGHT_LEVEL_DAY) {
+		lightLevel = LIGHT_LEVEL_DAY;
+		lightState = LIGHT_STATE_DAY;
+	} else {
+		lightLevel = newLightLevel;
+	}
 
-    broadcastLight(lightChange, true);
+	broadcastLight(lightChange, true);
 }
 
 ItemClassification* Game::getItemsClassification(uint8_t id, bool create) {
