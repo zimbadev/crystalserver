@@ -90,7 +90,7 @@ local function executeChain(player, min, max, effectData, grade)
 
 			local adjustedMin = math.floor(min * damageMultiplier + 0.5)
 			local adjustedMax = math.floor(max * damageMultiplier + 0.5)
-			doTargetCombatHealth(player, newCreature, effectData.combat, -adjustedMax, -adjustedMin, effectData.effect)
+			doTargetCombatHealth(player, newCreature, effectData.combat, adjustedMin, adjustedMax, effectData.effect, ORIGIN_SPELL, "Spiritual Outburst")
 			oldCreature = newCreature
 		end
 	end
@@ -102,9 +102,9 @@ local config = {
 	["physical"] = { effect = CONST_ME_WHITE_ENERGYSHOCK, combat = COMBAT_PHYSICALDAMAGE },
 }
 
-local function onGetFormulaValues(player, skill, weaponDamage, attackFactor, basePower)
-	local spellFactor = 2.5
-	local total = calculateMonkSpellDamage(player, skill, weaponDamage, basePower, spellFactor)
+local function onGetFormulaValues(player, skill, weaponDamage, attackFactor, basePower, harmonyMultiplier)
+	local spellFactor = 1.0
+	local total = calculateMonkSpellDamage(player, skill, weaponDamage, basePower, spellFactor) * (harmonyMultiplier or 1.0)
 
 	local minDamage = -total * 0.9
 	local maxDamage = -total * 1.1
@@ -140,33 +140,39 @@ function spell.onCastSpell(creature, var)
 	local weapon = creature:getSlotItem(CONST_SLOT_LEFT)
 	if weapon then
 		local itemType = weapon:getType()
-		weaponDamage = itemType:getAttack()
-		if itemType and itemType.getElementalBond then
-			local elementalBondType = itemType:getElementalBond():lower()
-			if elementalBondType then
-				effectData = config[elementalBondType]
+		if itemType then
+			weaponDamage = itemType:getAttack()
+			if itemType.getElementalBond then
+				local elementalBondType = itemType:getElementalBond():lower()
+				if elementalBondType and config[elementalBondType] then
+					effectData = config[elementalBondType]
+				end
 			end
 		end
 	end
 
-	local min, max = onGetFormulaValues(creature, creature:getSkillLevel(SKILL_FIRST), weaponDamage, 1.0, spell:getBasePower())
+	local harmonyPoints = creature:getHarmony()
+	local harmonyMultiplier = calculateMonkHarmonyMultiplier(creature, harmonyPoints)
+	local effectiveSkill = creature:getEffectiveSkillLevel(SKILL_FIST)
+	local basePower = spell:getBasePower()
+
+	local min, max = onGetFormulaValues(creature, effectiveSkill, weaponDamage, 1.0, basePower, harmonyMultiplier)
 	executeChain(creature, min, max, effectData, 0)
 
-	if creature:getHarmony() == 5 then
+	if harmonyPoints == 5 then
+		local playerId = creature:getId()
 		addEvent(function()
-			creatureArrayListChain(creature, maxTargets)
+			local player = Player(playerId)
+			if not player then
+				return
+			end
+			creatureArrayListChain(playerId, maxTargets)
 			if #creaturesArray > 0 then
-				local min, max = onGetFormulaValues(creature, creature:getSkillLevel(SKILL_FIRST), weaponDamage, 1.0, spell:getBasePower())
-				executeChain(creature, min, max, effectData, grade)
+				local echoMin, echoMax = onGetFormulaValues(player, player:getEffectiveSkillLevel(SKILL_FIST), weaponDamage, 1.0, basePower, harmonyMultiplier)
+				executeChain(player, echoMin, echoMax, effectData, grade)
 			end
 		end, 1500)
 	end
-	local cooldownByGrade = { 24, 20, 16 }
-	local cooldown = cooldownByGrade[grade]
-
-	local condition = Condition(CONDITION_SPELLCOOLDOWN, CONDITIONID_DEFAULT, 295)
-	condition:setTicks((cooldown * 1000) / configManager.getFloat(configKeys.RATE_SPELL_COOLDOWN))
-	creature:addCondition(condition)
 
 	return true
 end
@@ -181,6 +187,6 @@ spell:basePower(42)
 spell:harmony(true)
 spell:isPremium(true)
 spell:groupCooldown(2 * 1000)
-spell:cooldown(60 * 1000)
+spell:cooldown(24 * 1000)
 spell:vocation("monk;true", "exalted monk;true")
 spell:register()

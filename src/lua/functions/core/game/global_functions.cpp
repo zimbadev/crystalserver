@@ -20,6 +20,7 @@
 #include "config/configmanager.hpp"
 #include "creatures/creature.hpp"
 #include "creatures/combat/condition.hpp"
+#include "creatures/combat/spells.hpp"
 #include "creatures/interactions/chat.hpp"
 #include "creatures/players/wheel/player_wheel.hpp"
 #include "creatures/players/player.hpp"
@@ -379,11 +380,14 @@ int GlobalFunctions::luaDoTargetCombatHealth(lua_State* L) {
 	damage.primary.type = combatType;
 	damage.primary.value = normal_random(Lua::getNumber<int32_t>(L, 4), Lua::getNumber<int32_t>(L, 5));
 
-	damage.instantSpellName = Lua::getString(L, 9);
-	damage.runeSpellName = Lua::getString(L, 10);
+	damage.instantSpellName = Lua::getString(L, 8);
+	damage.runeSpellName = Lua::getString(L, 9);
 	if (creature) {
 		if (const auto &player = creature->getPlayer()) {
-			player->wheel()->getCombatDataSpell(damage);
+			const auto &wheelSpell = player->wheel()->getCombatDataSpell(damage);
+			if (wheelSpell && wheelSpell->isInstant()) {
+				wheelSpell->getCombatDataAugment(player, damage);
+			}
 		}
 	}
 

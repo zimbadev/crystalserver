@@ -619,6 +619,30 @@ function calculateMonkSpellDamage(player, attackSkill, weaponDamage, basePower, 
 	return total
 end
 
+function calculateMonkHarmonyMultiplier(player, harmonyPoints)
+	harmonyPoints = harmonyPoints or player:getHarmony()
+	if not harmonyPoints or harmonyPoints <= 0 or harmonyPoints > 5 then
+		return 1.0
+	end
+
+	local baseHarmonyBonusPercent = 7.0 + (0.005 * player:getLevel())
+	if player:getVirtue() == VIRTUE_HARMONY then
+		baseHarmonyBonusPercent = baseHarmonyBonusPercent * (player:isSerene() and 2.0 or 1.5)
+	end
+
+	local stage = player:revelationStageWOD("Ascetic") or 0
+	if stage >= 3 then
+		baseHarmonyBonusPercent = baseHarmonyBonusPercent + 3.0
+	elseif stage >= 2 then
+		baseHarmonyBonusPercent = baseHarmonyBonusPercent + 2.0
+	elseif stage >= 1 then
+		baseHarmonyBonusPercent = baseHarmonyBonusPercent + 1.0
+	end
+
+	local totalBonusPercent = baseHarmonyBonusPercent * (2 ^ (harmonyPoints - 1))
+	return 1.0 + (totalBonusPercent / 100.0)
+end
+
 function calculateKnightHealing(player, magicLevel, basePower, mlMin, mlMax, shieldCoeff, levelMultiplier)
 	levelMultiplier = levelMultiplier or 1
 	local shielding = player:getEffectiveSkillLevel(SKILL_SHIELD) or 0
