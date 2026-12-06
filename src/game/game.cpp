@@ -5300,7 +5300,8 @@ void Game::playerSeekInContainer(uint32_t playerId, uint8_t containerId, uint16_
 	}
 
 	if (container->isStoreInbox()) {
-		auto enumName = magic_enum::enum_name(static_cast<ContainerCategory_t>(containerCategory)).data();
+		const auto category = magic_enum::enum_cast<ContainerCategory_t>(containerCategory).value_or(ContainerCategory_t::All);
+		const std::string enumName(magic_enum::enum_name(category));
 		container->setAttribute(ItemAttribute_t::STORE_INBOX_CATEGORY, enumName);
 		g_logger().debug("Setting new container with store inbox category name {}", enumName);
 	}
