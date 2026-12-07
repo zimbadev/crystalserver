@@ -192,7 +192,7 @@ ChestUnique = {
 	},
 	-- Pits Of Inferno
 	-- Arbalest
-	[5060] = {
+	[5089] = {
 		itemId = 2472,
 		itemPos = { x = 553, y = 77, z = 11 },
 		reward = { { 5803, 1 } },
@@ -220,28 +220,28 @@ ChestUnique = {
 		storage = 5163,
 	},
 	-- Stuffed Dragon
-	[5064] = {
+	[5090] = {
 		itemId = 2472,
 		itemPos = { x = 559, y = 80, z = 11 },
 		reward = { { 5791, 1 } },
 		storage = 5064,
 	},
 	-- Frozen Starlight
-	[5065] = {
+	[5091] = {
 		itemId = 2472,
 		itemPos = { x = 564, y = 80, z = 11 },
 		reward = { { 3249, 1 } },
 		storage = 5065,
 	},
 	-- 100 Platinum Coin
-	[5066] = {
+	[5092] = {
 		itemId = 2472,
 		itemPos = { x = 569, y = 80, z = 11 },
 		reward = { { 3035, 100 } },
 		storage = 5066,
 	},
 	-- Backpack Of Holding and stuff
-	[5067] = {
+	[5093] = {
 		itemId = 2472,
 		itemPos = { x = 571, y = 80, z = 11 },
 		container = 3253,
