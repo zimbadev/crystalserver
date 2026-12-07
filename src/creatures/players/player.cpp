@@ -13433,7 +13433,7 @@ void Player::modifyWeaponProficiencySlot(const uint16_t itemId, const uint8_t pr
 	removeForgeDusts(cost);
 	// Rank 0 is the catalogue's base magnitude; Refine raises it up to rank 10.
 	proficiency.modifiedSlots.push_back({ storedLevel, storedPosition, rolled.front(), 0 });
-	applyEquippedWeaponProficiency(itemId);
+	applyWeaponProficiencyIfEquipped(itemId);
 	sendWeaponProficiencyInfo(itemId);
 }
 
@@ -13475,7 +13475,7 @@ void Player::refineWeaponProficiencySlot(const uint16_t itemId, const uint8_t pr
 	}
 	removeForgeDusts(refineCost);
 	++slot->value;
-	applyEquippedWeaponProficiency(itemId);
+	applyWeaponProficiencyIfEquipped(itemId);
 	sendWeaponProficiencyInfo(itemId);
 }
 
@@ -13515,7 +13515,7 @@ void Player::maximiseWeaponProficiencySlot(const uint16_t itemId, const uint8_t 
 		return;
 	}
 	slot->value = MAX_RANK;
-	applyEquippedWeaponProficiency(itemId);
+	applyWeaponProficiencyIfEquipped(itemId);
 	sendWeaponProficiencyInfo(itemId);
 	sendResourceBalance(RESOURCE_LUNAR_ASCENSION_ORBS, getItemTypeCount(ITEM_LUNAR_ASCENSION_ORB));
 }
@@ -13541,7 +13541,7 @@ void Player::clearWeaponProficiencySlot(const uint16_t itemId, const uint8_t pro
 		sendTextMessage(MESSAGE_FAILURE, "That slot has not been modified.");
 		return;
 	}
-	applyEquippedWeaponProficiency(itemId);
+	applyWeaponProficiencyIfEquipped(itemId);
 	sendWeaponProficiencyInfo(itemId);
 }
 
@@ -13613,7 +13613,7 @@ void Player::pickReshapeWeaponProficiencyOffer(const uint16_t itemId, const uint
 	proficiency.pendingReshapeOffers.clear();
 	proficiency.pendingReshapeLevel = 0;
 	proficiency.pendingReshapePosition = 0;
-	applyEquippedWeaponProficiency(itemId);
+	applyWeaponProficiencyIfEquipped(itemId);
 	sendWeaponProficiencyInfo(itemId);
 }
 
@@ -13624,6 +13624,55 @@ void Player::resetAllWeaponProficiencyPerks(const uint16_t itemId) {
 	}
 
 	it->second.activePerks.clear();
+}
+
+bool Player::isWeaponProficiencyItemEquipped(const uint16_t itemId) const {
+	for (const auto slot : { CONST_SLOT_LEFT, CONST_SLOT_RIGHT }) {
+		const auto &item = getInventoryItem(slot);
+		if (item && item->getID() == itemId) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void Player::applyWeaponProficiencyIfEquipped(const uint16_t itemId) {
+	if (isWeaponProficiencyItemEquipped(itemId)) {
+		applyEquippedWeaponProficiency(itemId);
+	}
+}
+
+void Player::setWeaponProficiencyActivePerks(const uint16_t itemId, const std::vector<std::pair<uint8_t, uint8_t>> &perks) {
+	// Never create a proficiency entry from a client request
+	auto it = weaponProficiencies.find(itemId);
+	if (it == weaponProficiencies.end() || !Item::items[itemId].proficiencyId) {
+		return;
+	}
+
+	const WeaponProficiencyStruct* proficiencyData = g_proficiencies().getProficiencyByItemId(itemId);
+	if (!proficiencyData) {
+		return;
+	}
+
+	std::vector<WeaponProficiencyPerk> activePerks;
+	activePerks.reserve(perks.size());
+	for (const auto &[level, position] : perks) {
+		// Wire values are 0-based, the tree and the stored perks are 1-based
+		if (level >= proficiencyData->proficiencyDataLevel.size() || position >= proficiencyData->proficiencyDataLevel[level].proficiencyDataPerks.size()) {
+			return;
+		}
+		const auto storedLevel = static_cast<uint8_t>(level + 1);
+		const bool levelTaken = std::ranges::any_of(activePerks, [storedLevel](const WeaponProficiencyPerk &perk) {
+			return perk.proficiencyLevel == storedLevel;
+		});
+		if (levelTaken) {
+			return;
+		}
+		activePerks.push_back({ storedLevel, static_cast<uint8_t>(position + 1) });
+	}
+
+	it->second.activePerks = std::move(activePerks);
+	applyWeaponProficiencyIfEquipped(itemId);
 }
 
 void Player::applyEquippedWeaponProficiency(const uint16_t itemId) {
