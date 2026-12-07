@@ -3807,10 +3807,10 @@ void ProtocolGame::sendResourceBalance(Resource_t resourceType) {
 			value = player->getItemTypeCount(player->getVocation()->getWheelGemId(WheelGemQuality_t::Greater));
 			break;
 		case RESOURCE_LESSER_FRAGMENT:
-			value = player->getItemTypeCount(ITEM_LESSER_FRAGMENT);
+			value = player->getItemTypeCount(ITEM_LESSER_FRAGMENT) + player->getStashItemCount(ITEM_LESSER_FRAGMENT);
 			break;
 		case RESOURCE_GREATER_FRAGMENT:
-			value = player->getItemTypeCount(ITEM_GREATER_FRAGMENT);
+			value = player->getItemTypeCount(ITEM_GREATER_FRAGMENT) + player->getStashItemCount(ITEM_GREATER_FRAGMENT);
 			break;
 		case RESOURCE_BOUNTY_POINTS:
 			value = player->getBountyPoints();
