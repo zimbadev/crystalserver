@@ -588,6 +588,13 @@ public:
 		return lightHour;
 	}
 
+	void setForcedLight(ForcedLight_t mode);
+	ForcedLight_t getForcedLight() const {
+		return forcedLight;
+	}
+
+	void setWorldTime(int32_t minutes);
+
 	void loadItemsPrice();
 
 	void loadMotdNum();
@@ -964,6 +971,8 @@ private:
 	static constexpr int32_t LIGHT_LEVEL_NIGHT = 40;
 	static constexpr int32_t SUNSET = 1050;
 	static constexpr int32_t SUNRISE = 360;
+	static constexpr int32_t FORCED_DAY_LIGHT_HOUR = 9 * 60 + 35; // 09:35 -> 575
+	static constexpr int32_t FORCED_NIGHT_LIGHT_HOUR = 21 * 60 + 35; // 21:35 -> 1295
 
 	bool isDay = false;
 	bool browseField = false;
@@ -974,6 +983,13 @@ private:
 	LightState_t currentLightState = lightState;
 	uint8_t lightLevel = LIGHT_LEVEL_DAY;
 	int32_t lightHour = SUNRISE + (SUNSET - SUNRISE) / 2;
+	int32_t naturalLightHour = lightHour;
+
+	void applyForcedLight(bool notifyPeriodChange);
+	void syncLightToNaturalTime();
+	void broadcastLight(bool sendLight, bool notifyPeriodChange);
+
+	ForcedLight_t forcedLight = FORCED_LIGHT_NONE;
 	// (1440 total light of tibian day)/(3600 real seconds each tibian day) * 10 seconds event interval
 	int32_t lightHourDelta = (LIGHT_DAY_LENGTH * (EVENT_LIGHTINTERVAL_MS / 1000)) / DAY_LENGTH_SECONDS;
 

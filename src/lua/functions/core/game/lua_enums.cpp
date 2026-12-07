@@ -164,6 +164,10 @@ void LuaEnums::initOthersEnums(lua_State* L) {
 	registerEnum(L, LIGHT_STATE_SUNSET);
 	registerEnum(L, LIGHT_STATE_SUNRISE);
 
+	registerEnum(L, FORCED_LIGHT_NONE);
+	registerEnum(L, FORCED_LIGHT_DAY);
+	registerEnum(L, FORCED_LIGHT_NIGHT);
+
 	registerEnum(L, IMMOVABLE_ACTION_ID);
 
 	registerEnum(L, MAX_LOOTCHANCE);
