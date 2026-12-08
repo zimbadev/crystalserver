@@ -1,197 +1,197 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <raids>
 	<!-- Ab'Dendriel -->
-	<raid name="abdendriel.badgers" file="abdendriel/badgers.xml" interval2="1440" margin="180" />
-	<raid name="abdendriel.bearsandwasps" file="abdendriel/bears_and_wasps.xml" interval2="1440" margin="180" />
-	<raid name="abdendriel.chayenne" file="abdendriel/chayenne.xml" interval2="1440" margin="720" />
-	<raid name="abdendriel.dragons" file="abdendriel/dragons.xml" interval2="1440" margin="180" />
-	<raid name="abdendriel.rotwormqueen" file="abdendriel/rotworm_queen.xml" interval2="1440" margin="180" />	
-	<raid name="abdendriel.theevileye" file="abdendriel/the_evil_eye.xml" interval2="1440" margin="180" />
-	<raid name="abdendriel.warwolves" file="abdendriel/warwolves.xml" interval2="1440" margin="180" />
-	<raid name="abdendriel.whitedeers" file="abdendriel/white_deers.xml" interval2="1440" margin="180" />
-	<raid name="abdendriel.zevelonduskbringer" file="abdendriel/zevelon_duskbringer.xml" interval2="1440" margin="360" />
+	<raid name="abdendriel.badgers" file="abdendriel/badgers.xml" interval2="1440" margin="210" />
+	<raid name="abdendriel.bearsandwasps" file="abdendriel/bears_and_wasps.xml" interval2="1440" margin="210" />
+	<raid name="abdendriel.chayenne" file="abdendriel/chayenne.xml" interval2="4320" margin="210" />
+	<raid name="abdendriel.dragons" file="abdendriel/dragons.xml" interval2="1440" margin="210" />
+	<raid name="abdendriel.rotwormqueen" file="abdendriel/rotworm_queen.xml" interval2="11520" margin="210" />
+	<raid name="abdendriel.theevileye" file="abdendriel/the_evil_eye.xml" interval2="2880" margin="210" />
+	<raid name="abdendriel.warwolves" file="abdendriel/warwolves.xml" interval2="1440" margin="210" />
+	<raid name="abdendriel.whitedeers" file="abdendriel/white_deers.xml" interval2="1440" margin="210" />
+	<raid name="abdendriel.zevelonduskbringer" file="abdendriel/zevelon_duskbringer.xml" interval2="5760" margin="210" />
 
 	<!-- Ankrahmun -->
-	<raid name="ankrahmun.bonebeasts" file="ankrahmun/bone_beasts.xml" interval2="1440" margin="180" />
-	<raid name="ankrahmun.cobras" file="ankrahmun/cobras.xml" interval2="1440" margin="180" />
-	<raid name="ankrahmun.gargoyles" file="ankrahmun/gargoyles.xml" interval2="1440" margin="180" />
-	<raid name="ankrahmun.nomads" file="ankrahmun/nomads.xml" interval2="1440" margin="180" />
-	<raid name="ankrahmun.scarabs" file="ankrahmun/scarabs.xml" interval2="1440" margin="180" />
-	<raid name="ankrahmun.terramites" file="ankrahmun/terramites.xml" interval2="1440" margin="180" />
+	<raid name="ankrahmun.bonebeasts" file="ankrahmun/bone_beasts.xml" interval2="1440" margin="210" />
+	<raid name="ankrahmun.cobras" file="ankrahmun/cobras.xml" interval2="1440" margin="210" />
+	<raid name="ankrahmun.gargoyles" file="ankrahmun/gargoyles.xml" interval2="1440" margin="210" />
+	<raid name="ankrahmun.nomads" file="ankrahmun/nomads.xml" interval2="1440" margin="210" />
+	<raid name="ankrahmun.scarabs" file="ankrahmun/scarabs.xml" interval2="1440" margin="210" />
+	<raid name="ankrahmun.terramites" file="ankrahmun/terramites.xml" interval2="1440" margin="210" />
 
 	<!-- Carlin -->
-	<raid name="carlin.amazons" file="carlin/amazons.xml" interval2="1440" margin="180" />
-	<raid name="carlin.femorhillsorcs" file="carlin/femor_hills_orcs.xml" interval2="1440" margin="720" />
-	<raid name="carlin.hunterandwildwarrior" file="carlin/hunter_and_wild_warrior.xml" interval2="1440" margin="180" />
-	<raid name="carlin.lesserundeads" file="carlin/lesser_undeads.xml" interval2="1440" margin="180" />
-	<raid name="carlin.orcs" file="carlin/orcs.xml" interval2="1440" margin="180" />
-	<raid name="carlin.trolls" file="carlin/trolls.xml" interval2="1440" margin="180" />
-	<raid name="carlin.undeads" file="carlin/undeads.xml" interval2="1440" margin="360" />
-	<raid name="carlin.williwasp" file="carlin/willi_wasp.xml" interval2="1440" margin="180" />
-	<raid name="carlin.yeti" file="carlin/yeti.xml" interval2="1440" margin="360" />
-	<raid name="carlin.zarabustor" file="carlin/zarabustor.xml" interval2="1440" margin="360" />
+	<raid name="carlin.amazons" file="carlin/amazons.xml" interval2="1440" margin="210" />
+	<raid name="carlin.femorhillsorcs" file="carlin/femor_hills_orcs.xml" interval2="2880" margin="210" />
+	<raid name="carlin.hunterandwildwarrior" file="carlin/hunter_and_wild_warrior.xml" interval2="1440" margin="210" />
+	<raid name="carlin.lesserundeads" file="carlin/lesser_undeads.xml" interval2="1440" margin="210" />
+	<raid name="carlin.orcs" file="carlin/orcs.xml" interval2="1440" margin="210" />
+	<raid name="carlin.trolls" file="carlin/trolls.xml" interval2="1440" margin="210" />
+	<raid name="carlin.undeads" file="carlin/undeads.xml" interval2="1440" margin="210" />
+	<raid name="carlin.williwasp" file="carlin/willi_wasp.xml" interval2="2880" margin="210" />
+	<raid name="carlin.yeti" file="carlin/yeti.xml" interval2="4320" margin="210" />
+	<raid name="carlin.zarabustor" file="carlin/zarabustor.xml" interval2="2880" margin="210" />
 
 	<!-- Darashia -->
-	<raid name="darashia.arachirtheancientone" file="darashia/arachir_the_ancient_one.xml" interval2="1440" margin="180" />
-	<raid name="darashia.captainjones" file="darashia/captain_jones.xml" interval2="1440" margin="360" />
-	<raid name="darashia.gravelordoshuran" file="darashia/gravelord_oshuran.xml" interval2="1440" margin="360" />
-	<raid name="darashia.minotaurs" file="darashia/minotaurs.xml" interval2="1440" margin="180" />
-	<raid name="darashia.necropharus" file="darashia/necropharus.xml" interval2="1440" margin="360" />
-	<raid name="darashia.pirates" file="darashia/pirates.xml" interval2="1440" margin="180" />
-	<raid name="darashia.priestesses" file="darashia/priestesses.xml" interval2="1440" margin="180" />
-	<raid name="darashia.rotwormqueen" file="darashia/rotworm_queen.xml" interval2="1440" margin="180" />
-	<raid name="darashia.thepalecount" file="darashia/the_pale_count.xml" interval2="1440" margin="360" />
-	<raid name="darashia.tyrn" file="darashia/tyrn.xml" interval2="1440" margin="180" />
-	<raid name="darashia.undeads" file="darashia/undeads.xml" interval2="1440" margin="180" />
-	<raid name="darashia.whitepale" file="darashia/white_pale.xml" interval2="1440" margin="360" />
-	<raid name="darashia.zomba" file="darashia/zomba.xml" interval2="1440" margin="180" />
+	<raid name="darashia.arachirtheancientone" file="darashia/arachir_the_ancient_one.xml" interval2="2880" margin="210" />
+	<raid name="darashia.captainjones" file="darashia/captain_jones.xml" interval2="2880" margin="210" />
+	<raid name="darashia.gravelordoshuran" file="darashia/gravelord_oshuran.xml" interval2="2880" margin="210" />
+	<raid name="darashia.minotaurs" file="darashia/minotaurs.xml" interval2="1440" margin="210" />
+	<raid name="darashia.necropharus" file="darashia/necropharus.xml" interval2="4320" margin="210" />
+	<raid name="darashia.pirates" file="darashia/pirates.xml" interval2="1440" margin="210" />
+	<raid name="darashia.priestesses" file="darashia/priestesses.xml" interval2="1440" margin="210" />
+	<raid name="darashia.rotwormqueen" file="darashia/rotworm_queen.xml" interval2="11520" margin="210" />
+	<raid name="darashia.thepalecount" file="darashia/the_pale_count.xml" interval2="4320" margin="210" />
+	<raid name="darashia.tyrn" file="darashia/tyrn.xml" interval2="5760" margin="210" />
+	<raid name="darashia.undeads" file="darashia/undeads.xml" interval2="1440" margin="210" />
+	<raid name="darashia.whitepale" file="darashia/white_pale.xml" interval2="2880" margin="210" />
+	<raid name="darashia.zomba" file="darashia/zomba.xml" interval2="2880" margin="210" />
 
 	<!-- Edron -->
-	<raid name="edron.bigbosstrolliver" file="edron/big_boss_trolliver.xml" interval2="1440" margin="360" />
-	<raid name="edron.feroxa" file="edron/feroxa.xml" interval2="1440" margin="720" />
-	<raid name="edron.goblins" file="edron/goblins.xml" interval2="1440" margin="180" />
-	<raid name="edron.madmage" file="edron/mad_mage.xml" interval2="1440" margin="180"/>
-	<raid name="edron.orcs" file="edron/orcs.xml" interval2="1440" margin="180" />
-	<raid name="edron.orshabaal" file="edron/orshabaal.xml" interval2="1440" margin="360" />
-	<raid name="edron.rotwormqueen" file="edron/rotworm_queen.xml" interval2="1440" margin="180" />
-	<raid name="edron.shlorg" file="edron/weakened_shlorg.xml" interval2="1440" margin="360" />
-	<raid name="edron.sirvalorcrest" file="edron/sir_valorcrest.xml" interval2="1440" margin="360" />
-	<raid name="edron.thebigbadone" file="edron/the_big_bad_one.xml" interval2="1440" margin="360" />
-	<raid name="edron.warlock" file="edron/warlock.xml" interval2="1440" margin="180" />
+	<raid name="edron.bigbosstrolliver" file="edron/big_boss_trolliver.xml" interval2="2880" margin="210" />
+	<raid name="edron.feroxa" file="edron/feroxa.xml" interval2="4320" margin="210" />
+	<raid name="edron.goblins" file="edron/goblins.xml" interval2="1440" margin="210" />
+	<raid name="edron.madmage" file="edron/mad_mage.xml" interval2="2880" margin="210" />
+	<raid name="edron.orcs" file="edron/orcs.xml" interval2="1440" margin="210" />
+	<raid name="edron.orshabaal" file="edron/orshabaal.xml" interval2="5760" margin="210" />
+	<raid name="edron.rotwormqueen" file="edron/rotworm_queen.xml" interval2="11520" margin="210" />
+	<raid name="edron.shlorg" file="edron/weakened_shlorg.xml" interval2="2880" margin="210" />
+	<raid name="edron.sirvalorcrest" file="edron/sir_valorcrest.xml" interval2="2880" margin="210" />
+	<raid name="edron.thebigbadone" file="edron/the_big_bad_one.xml" interval2="2880" margin="210" />
+	<raid name="edron.warlock" file="edron/warlock.xml" interval2="1440" margin="210" />
 
 	<!-- Farmine -->
-	<raid name="farmine.battlemasterzunzu" file="farmine/battlemaster_zunzu.xml" interval2="1440" margin="360" />
-	<raid name="farmine.beetles" file="farmine/beetles.xml" interval2="1440" margin="180" />
-	<raid name="farmine.blightfather" file="farmine/the_blightfather.xml" interval2="1440" margin="360" />
-	<raid name="farmine.draptor" file="farmine/draptor.xml" interval2="1440" margin="360" />
-	<raid name="farmine.dreadmaw" file="farmine/dreadmaw.xml" interval2="1440" margin="360" />
-	<raid name="farmine.fleabringer1" file="farmine/fleabringer1.xml" interval2="1440" margin="360" />
-	<raid name="farmine.fleabringer2" file="farmine/fleabringer2.xml" interval2="1440" margin="360" />
-	<raid name="farmine.fleabringer3" file="farmine/fleabringer3.xml" interval2="1440" margin="360" />
-	<raid name="farmine.gnarlhounds" file="farmine/gnarlhounds.xml" interval2="1440" margin="180" />
-	<raid name="farmine.jailer" file="farmine/jailer.xml" interval2="1440" margin="360" />
-	<raid name="farmine.zevelonduskbringer" file="farmine/zevelon_duskbringer.xml" interval2="1440" margin="360" />
-	<raid name="farmine.zulazzathecorruptor" file="farmine/zulazza_the_corruptor.xml" interval2="1440" margin="360" />
+	<raid name="farmine.battlemasterzunzu" file="farmine/battlemaster_zunzu.xml" interval2="2880" margin="210" />
+	<raid name="farmine.beetles" file="farmine/beetles.xml" interval2="1440" margin="210" />
+	<raid name="farmine.blightfather" file="farmine/the_blightfather.xml" interval2="2880" margin="210" />
+	<raid name="farmine.draptor" file="farmine/draptor.xml" interval2="4320" margin="210" />
+	<raid name="farmine.dreadmaw" file="farmine/dreadmaw.xml" interval2="2880" margin="210" />
+	<raid name="farmine.fleabringer1" file="farmine/fleabringer1.xml" interval2="8640" margin="210" />
+	<raid name="farmine.fleabringer2" file="farmine/fleabringer2.xml" interval2="8640" margin="210" />
+	<raid name="farmine.fleabringer3" file="farmine/fleabringer3.xml" interval2="8640" margin="210" />
+	<raid name="farmine.gnarlhounds" file="farmine/gnarlhounds.xml" interval2="1440" margin="210" />
+	<raid name="farmine.jailer" file="farmine/jailer.xml" interval2="2880" margin="210" />
+	<raid name="farmine.zevelonduskbringer" file="farmine/zevelon_duskbringer.xml" interval2="5760" margin="210" />
+	<raid name="farmine.zulazzathecorruptor" file="farmine/zulazza_the_corruptor.xml" interval2="5760" margin="210" />
 
 	<!-- Feyrist -->
-	<raid name="feyrist.raxias" file="feyrist/raxias.xml" interval2="1440" margin="360" />
+	<raid name="feyrist.raxias" file="feyrist/raxias.xml" interval2="2880" margin="210" />
 
 	<!-- Fury Gate -->
-	<raid name="furyfate.furyosa" file="fury_gate/furyosa.xml" interval2="1440" margin="360" />
+	<raid name="furyfate.furyosa" file="fury_gate/furyosa.xml" interval2="4320" margin="210" />
 
 	<!-- Kazordoon -->
-	<raid name="kazordoon.foremankneebiter" file="kazordoon/foreman_kneebiter.xml" interval2="1440" margin="360" />
-	<raid name="kazordoon.goblins" file="kazordoon/goblins.xml" interval2="1440" margin="180" />
-	<raid name="kazordoon.thehornedfox" file="kazordoon/the_horned_fox.xml" interval2="1440" margin="360" />
+	<raid name="kazordoon.foremankneebiter" file="kazordoon/foreman_kneebiter.xml" interval2="2880" margin="210" />
+	<raid name="kazordoon.goblins" file="kazordoon/goblins.xml" interval2="1440" margin="210" />
+	<raid name="kazordoon.thehornedfox" file="kazordoon/the_horned_fox.xml" interval2="4320" margin="210" />
 
 	<!-- Liberty Bay -->
-	<raid name="libertybay.crustaceagigantica1" file="liberty_bay/crustacea_gigantica1.xml" interval2="1440" margin="360" />
-	<raid name="libertybay.crustaceagigantica2" file="liberty_bay/crustacea_gigantica2.xml" interval2="1440" margin="360" />
-	<raid name="libertybay.crustaceagigantica3" file="liberty_bay/crustacea_gigantica3.xml" interval2="1440" margin="360" />
-	<raid name="libertybay.diblisthefair" file="liberty_bay/diblis_the_fair.xml" interval2="1440" margin="360" />
-	<raid name="libertybay.ferumbras" file="liberty_bay/ferumbras.xml" interval2="1440" margin="720" />
-	<raid name="libertybay.grandfathertridian" file="liberty_bay/grandfather_tridian.xml" interval2="1440" margin="360" />
-	<raid name="libertybay.morgaroth" file="liberty_bay/morgaroth.xml" interval2="1440" margin="360" />
-	<raid name="libertybay.pirates" file="liberty_bay/pirates.xml" interval2="1440" margin="180" />
-	<raid name="libertybay.quaras" file="liberty_bay/quaras.xml" interval2="1440" margin="180" />
-	<raid name="libertybay.rotwormqueen" file="liberty_bay/rotworm_queen.xml" interval2="1440" margin="180" />
-	<raid name="libertybay.tigers" file="liberty_bay/tigers.xml" interval2="1440" margin="180" />
-	<raid name="libertybay.tortoises" file="liberty_bay/tortoises.xml" interval2="1440" margin="180" />
-	<raid name="libertybay.tyrn" file="liberty_bay/tyrn.xml" interval2="1440" margin="360" />	
-	<raid name="libertybay.undeadcavebear" file="liberty_bay/undead_cavebear.xml" interval2="1440" margin="360" />
+	<raid name="libertybay.crustaceagigantica1" file="liberty_bay/crustacea_gigantica1.xml" interval2="21600" margin="210" />
+	<raid name="libertybay.crustaceagigantica2" file="liberty_bay/crustacea_gigantica2.xml" interval2="21600" margin="210" />
+	<raid name="libertybay.crustaceagigantica3" file="liberty_bay/crustacea_gigantica3.xml" interval2="21600" margin="210" />
+	<raid name="libertybay.diblisthefair" file="liberty_bay/diblis_the_fair.xml" interval2="2880" margin="210" />
+	<raid name="libertybay.ferumbras" file="liberty_bay/ferumbras.xml" interval2="5760" margin="210" />
+	<raid name="libertybay.grandfathertridian" file="liberty_bay/grandfather_tridian.xml" interval2="2880" margin="210" />
+	<raid name="libertybay.morgaroth" file="liberty_bay/morgaroth.xml" interval2="5760" margin="210" />
+	<raid name="libertybay.pirates" file="liberty_bay/pirates.xml" interval2="1440" margin="210" />
+	<raid name="libertybay.quaras" file="liberty_bay/quaras.xml" interval2="1440" margin="210" />
+	<raid name="libertybay.rotwormqueen" file="liberty_bay/rotworm_queen.xml" interval2="11520" margin="210" />
+	<raid name="libertybay.tigers" file="liberty_bay/tigers.xml" interval2="1440" margin="210" />
+	<raid name="libertybay.tortoises" file="liberty_bay/tortoises.xml" interval2="1440" margin="210" />
+	<raid name="libertybay.tyrn" file="liberty_bay/tyrn.xml" interval2="5760" margin="210" />
+	<raid name="libertybay.undeadcavebear" file="liberty_bay/undead_cavebear.xml" interval2="4320" margin="210" />
 
 	<!-- Oramond -->
-	<raid name="oramond.crustaceagigantica1" file="oramond/crustacea_gigantica1.xml" interval2="1440" margin="360" />
-	<raid name="oramond.crustaceagigantica2" file="oramond/crustacea_gigantica2.xml" interval2="1440" margin="360" />
-	<raid name="oramond.gloothbomb" file="oramond/glooth_bomb.xml" interval2="1440" margin="360" />
-	<raid name="oramond.ravenger" file="oramond/the_ravenger.xml" interval2="1440" margin="180" />
-	<raid name="oramond.walkers" file="oramond/walkers.xml" interval2="1440" margin="360" />
-	
+	<raid name="oramond.crustaceagigantica1" file="oramond/crustacea_gigantica1.xml" interval2="21600" margin="210" />
+	<raid name="oramond.crustaceagigantica2" file="oramond/crustacea_gigantica2.xml" interval2="21600" margin="210" />
+	<raid name="oramond.gloothbomb" file="oramond/glooth_bomb.xml" interval2="2880" margin="210" />
+	<raid name="oramond.ravenger" file="oramond/the_ravenger.xml" interval2="2880" margin="210" />
+	<raid name="oramond.walkers" file="oramond/walkers.xml" interval2="1440" margin="210" />
+
 	<!-- Port Hope -->
-	<raid name="porthope.gorga" file="port_hope/gorga.xml" interval2="1440" margin="360" />
-	<raid name="porthope.hairmanthehuge" file="port_hope/hairman_the_huge.xml" interval2="1440" margin="360" />
-	<raid name="porthope.hightemplarcobrass" file="port_hope/high_templar_cobrass.xml" interval2="1440" margin="180" />
-	<raid name="porthope.kongras" file="port_hope/kongras.xml" interval2="1440" margin="180" />
-	<raid name="porthope.lizards" file="port_hope/lizards.xml" interval2="1440" margin="180" />
-	<raid name="porthope.midnightpanther1" file="port_hope/midnight_panther1.xml" interval2="1440" margin="360" />
-	<raid name="porthope.midnightpanther2" file="port_hope/midnight_panther2.xml" interval2="1440" margin="360" />
-	<raid name="porthope.midnightpanther3" file="port_hope/midnight_panther3.xml" interval2="1440" margin="360" />	
-	<raid name="porthope.serpentspawns" file="port_hope/serpent_spawns.xml" interval2="1440" margin="180" />
-	<raid name="porthope.smugglerbaronsilvertoe" file="port_hope/smuggler_baron_silvertoe.xml" interval2="1440" margin="360" />
-	<raid name="porthope.stampede" file="port_hope/stampede.xml" interval2="1440" margin="360" />
-	<raid name="porthope.terrorbirds" file="port_hope/terror_birds.xml" interval2="1440" margin="180" />
-	<raid name="porthope.thewelter" file="port_hope/the_welter.xml" interval2="1440" margin="360" />
-	<raid name="porthope.tiquandasrevenge1" file="port_hope/tiquandas_revenge1.xml" interval2="1440" margin="180" />
-	<raid name="porthope.tiquandasrevenge2" file="port_hope/tiquandas_revenge2.xml" interval2="1440" margin="180" />
-	<raid name="porthope.tiquandasrevenge3" file="port_hope/tiquandas_revenge3.xml" interval2="1440" margin="180" />
+	<raid name="porthope.gorga" file="port_hope/gorga.xml" interval2="2880" margin="210" />
+	<raid name="porthope.hairmanthehuge" file="port_hope/hairman_the_huge.xml" interval2="2880" margin="210" />
+	<raid name="porthope.hightemplarcobrass" file="port_hope/high_templar_cobrass.xml" interval2="2880" margin="210" />
+	<raid name="porthope.kongras" file="port_hope/kongras.xml" interval2="1440" margin="210" />
+	<raid name="porthope.lizards" file="port_hope/lizards.xml" interval2="1440" margin="210" />
+	<raid name="porthope.midnightpanther1" file="port_hope/midnight_panther1.xml" interval2="12960" margin="210" />
+	<raid name="porthope.midnightpanther2" file="port_hope/midnight_panther2.xml" interval2="12960" margin="210" />
+	<raid name="porthope.midnightpanther3" file="port_hope/midnight_panther3.xml" interval2="12960" margin="210" />
+	<raid name="porthope.serpentspawns" file="port_hope/serpent_spawns.xml" interval2="1440" margin="210" />
+	<raid name="porthope.smugglerbaronsilvertoe" file="port_hope/smuggler_baron_silvertoe.xml" interval2="2880" margin="210" />
+	<raid name="porthope.stampede" file="port_hope/stampede.xml" interval2="1440" margin="210" />
+	<raid name="porthope.terrorbirds" file="port_hope/terror_birds.xml" interval2="1440" margin="210" />
+	<raid name="porthope.thewelter" file="port_hope/the_welter.xml" interval2="2880" margin="210" />
+	<raid name="porthope.tiquandasrevenge1" file="port_hope/tiquandas_revenge1.xml" interval2="12960" margin="210" />
+	<raid name="porthope.tiquandasrevenge2" file="port_hope/tiquandas_revenge2.xml" interval2="12960" margin="210" />
+	<raid name="porthope.tiquandasrevenge3" file="port_hope/tiquandas_revenge3.xml" interval2="12960" margin="210" />
 
 	<!-- Rookgaard -->
-	<raid name="rookgaard.apprenticesheng" file="rookgaard/apprentice_sheng.xml" interval2="1440" margin="360" />
-	<raid name="rookgaard.munster" file="rookgaard/munster.xml" interval2="1440" margin="360" />
-	<raid name="rookgaard.rats" file="rookgaard/rats.xml" interval2="1440" margin="360" />
-	<raid name="rookgaard.rottietherotworm1" file="rookgaard/rottie_the_rotworm1.xml" interval2="1440" margin="360" />
-	<raid name="rookgaard.rottietherotworm2" file="rookgaard/rottie_the_rotworm2.xml" interval2="1440" margin="360" />
-	<raid name="rookgaard.teleskor" file="rookgaard/teleskor.xml" interval2="1440" margin="360" />
+	<raid name="rookgaard.apprenticesheng" file="rookgaard/apprentice_sheng.xml" interval2="2880" margin="210" />
+	<raid name="rookgaard.munster" file="rookgaard/munster.xml" interval2="2880" margin="210" />
+	<raid name="rookgaard.rats" file="rookgaard/rats.xml" interval2="1440" margin="210" />
+	<raid name="rookgaard.rottietherotworm1" file="rookgaard/rottie_the_rotworm1.xml" interval2="5760" margin="210" />
+	<raid name="rookgaard.rottietherotworm2" file="rookgaard/rottie_the_rotworm2.xml" interval2="5760" margin="210" />
+	<raid name="rookgaard.teleskor" file="rookgaard/teleskor.xml" interval2="2880" margin="210" />
 
 	<!-- Roshamuul -->
-	<raid name="roshamuul.gaz'haragoth" file="roshamuul/gaz_haragoth.xml" interval2="1440" margin="720" />
-	<raid name="roshamuul.mawhawk" file="roshamuul/mawhawk.xml" interval2="1440" margin="360" />
-	<raid name="roshamuul.omrafir" file="roshamuul/omrafir.xml" interval2="1440" margin="360" />
+	<raid name="roshamuul.gaz'haragoth" file="roshamuul/gaz_haragoth.xml" interval2="5760" margin="210" />
+	<raid name="roshamuul.mawhawk" file="roshamuul/mawhawk.xml" interval2="4320" margin="210" />
+	<raid name="roshamuul.omrafir" file="roshamuul/omrafir.xml" interval2="5760" margin="210" />
 
 	<!-- Svargrond -->
-	<raid name="svargrond.barbaria" file="svargrond/barbaria.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.barbariansbittermor" file="svargrond/barbarians_bittermor.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.barbarianssvargrond1" file="svargrond/barbarians_svargrond1.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.barbarianssvargrond2" file="svargrond/barbarians_svargrond2.xml" interval2="1440" margin="180" />
-	<raid name="svargrond.direpenguin1" file="svargrond/dire_penguin1.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin2" file="svargrond/dire_penguin2.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin3" file="svargrond/dire_penguin3.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin4" file="svargrond/dire_penguin4.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin5" file="svargrond/dire_penguin5.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin6" file="svargrond/dire_penguin6.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin7" file="svargrond/dire_penguin7.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin8" file="svargrond/dire_penguin8.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin9" file="svargrond/dire_penguin9.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.direpenguin10" file="svargrond/dire_penguin10.xml" interval2="1440" margin="720" />
-	<raid name="svargrond.ghazbaran" file="svargrond/ghazbaran.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.hirintror" file="svargrond/hirintror.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.icegolems" file="svargrond/ice_golems.xml" interval2="1440" margin="180" />
-	<raid name="svargrond.maninthecave" file="svargrond/man_in_the_cave.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.ocyakao" file="svargrond/ocyakao.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.yakchal" file="svargrond/yakchal.xml" interval2="1440" margin="360" />
-	<raid name="svargrond.zushuka" file="svargrond/zushuka.xml" interval2="1440" margin="360"/>
+	<raid name="svargrond.barbaria" file="svargrond/barbaria.xml" interval2="2880" margin="210" />
+	<raid name="svargrond.barbariansbittermor" file="svargrond/barbarians_bittermor.xml" interval2="1440" margin="210" />
+	<raid name="svargrond.barbarianssvargrond1" file="svargrond/barbarians_svargrond1.xml" interval2="2880" margin="210" />
+	<raid name="svargrond.barbarianssvargrond2" file="svargrond/barbarians_svargrond2.xml" interval2="2880" margin="210" />
+	<raid name="svargrond.direpenguin1" file="svargrond/dire_penguin1.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin2" file="svargrond/dire_penguin2.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin3" file="svargrond/dire_penguin3.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin4" file="svargrond/dire_penguin4.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin5" file="svargrond/dire_penguin5.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin6" file="svargrond/dire_penguin6.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin7" file="svargrond/dire_penguin7.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin8" file="svargrond/dire_penguin8.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin9" file="svargrond/dire_penguin9.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.direpenguin10" file="svargrond/dire_penguin10.xml" interval2="28800" margin="210" />
+	<raid name="svargrond.ghazbaran" file="svargrond/ghazbaran.xml" interval2="5760" margin="210" />
+	<raid name="svargrond.hirintror" file="svargrond/hirintror.xml" interval2="2880" margin="210" />
+	<raid name="svargrond.icegolems" file="svargrond/ice_golems.xml" interval2="1440" margin="210" />
+	<raid name="svargrond.maninthecave" file="svargrond/man_in_the_cave.xml" interval2="2880" margin="210" />
+	<raid name="svargrond.ocyakao" file="svargrond/ocyakao.xml" interval2="2880" margin="210" />
+	<raid name="svargrond.yakchal" file="svargrond/yakchal.xml" interval2="2880" margin="210" />
+	<raid name="svargrond.zushuka" file="svargrond/zushuka.xml" interval2="4320" margin="210" />
 
 	<!-- Thais -->
-	<raid name="thais.cyclops" file="thais/cyclops.xml" interval2="1440" margin="180" />
-	<raid name="thais.demodras" file="thais/demodras.xml" interval2="1440" margin="360" />
-	<raid name="thais.grorlam" file="thais/grorlam.xml" interval2="1440" margin="360" />
-	<raid name="thais.murius" file="thais/general_murius.xml" interval2="1440" margin="360" />
-	<raid name="thais.orcs" file="thais/orcs.xml" interval2="1440" margin="720" />
-	<raid name="thais.rats" file="thais/rats.xml" interval2="1440" margin="720" />	
-	<raid name="thais.thefrogprince" file="thais/the_frog_prince.xml" interval2="1440" margin="360" />
+	<raid name="thais.cyclops" file="thais/cyclops.xml" interval2="1440" margin="210" />
+	<raid name="thais.demodras" file="thais/demodras.xml" interval2="12960" margin="210" />
+	<raid name="thais.grorlam" file="thais/grorlam.xml" interval2="2880" margin="210" />
+	<raid name="thais.murius" file="thais/general_murius.xml" interval2="2880" margin="210" />
+	<raid name="thais.orcs" file="thais/orcs.xml" interval2="2880" margin="210" />
+	<raid name="thais.rats" file="thais/rats.xml" interval2="1440" margin="210" />
+	<raid name="thais.thefrogprince" file="thais/the_frog_prince.xml" interval2="2880" margin="210" />
 
 	<!-- Venore -->
-	<raid name="venore.countesssorrow" file="venore/countess_sorrow.xml" interval2="1440" margin="360" />
-	<raid name="venore.demodras1" file="venore/demodras1.xml" interval2="1440" margin="360" />
-	<raid name="venore.demodras2" file="venore/demodras2.xml" interval2="1440" margin="360" />
-	<raid name="venore.dharalion" file="venore/dharalion.xml" interval2="1440" margin="360" />
-	<raid name="venore.dracola" file="venore/dracola.xml" interval2="1440" margin="360" />
-	<raid name="venore.elves" file="venore/elves.xml" interval2="1440" margin="180" />
-	<raid name="venore.fernfang" file="venore/fernfang.xml" interval2="1440" margin="360" />
-	<raid name="venore.feverishcitizens" file="venore/feverish_citizens.xml" interval2="1440" margin="180" />
-	<raid name="venore.hunters" file="venore/hunters.xml" interval2="1440" margin="180" />
-	<raid name="venore.massacre" file="venore/massacre.xml" interval2="1440" margin="360" />
-	<raid name="venore.mrpunish" file="venore/mr_punish.xml" interval2="1440" margin="360" />
-	<raid name="venore.orcsambackpack" file="venore/orc_sam_backpack.xml" interval2="1440" margin="720" />
-	<raid name="venore.rukorzad" file="venore/rukor_zad.xml" interval2="1440" margin="360" />	
-	<raid name="venore.thehandmaiden" file="venore/the_handmaiden.xml" interval2="1440" margin="360" />
-	<raid name="venore.theimperor" file="venore/the_imperor.xml" interval2="1440" margin="360" />
-	<raid name="venore.theplasmother" file="venore/the_plasmother.xml" interval2="1440" margin="360" />
-	<raid name="venore.undeadarmy" file="venore/undead_army.xml" interval2="1440" margin="180" />
-	<raid name="venore.waterbuffaloes" file="venore/water_buffaloes.xml" interval2="1440" margin="180" />
-	<raid name="venore.xenia" file="venore/xenia.xml" interval2="1440" margin="360" />
-	<raid name="venore.yagathecrone" file="venore/yaga_the_crone.xml" interval2="1440" margin="360" />
+	<raid name="venore.countesssorrow" file="venore/countess_sorrow.xml" interval2="4320" margin="210" />
+	<raid name="venore.demodras1" file="venore/demodras1.xml" interval2="12960" margin="210" />
+	<raid name="venore.demodras2" file="venore/demodras2.xml" interval2="12960" margin="210" />
+	<raid name="venore.dharalion" file="venore/dharalion.xml" interval2="2880" margin="210" />
+	<raid name="venore.dracola" file="venore/dracola.xml" interval2="4320" margin="210" />
+	<raid name="venore.elves" file="venore/elves.xml" interval2="1440" margin="210" />
+	<raid name="venore.fernfang" file="venore/fernfang.xml" interval2="2880" margin="210" />
+	<raid name="venore.feverishcitizens" file="venore/feverish_citizens.xml" interval2="1440" margin="210" />
+	<raid name="venore.hunters" file="venore/hunters.xml" interval2="1440" margin="210" />
+	<raid name="venore.massacre" file="venore/massacre.xml" interval2="4320" margin="210" />
+	<raid name="venore.mrpunish" file="venore/mr_punish.xml" interval2="4320" margin="210" />
+	<raid name="venore.orcsambackpack" file="venore/orc_sam_backpack.xml" interval2="4320" margin="210" />
+	<raid name="venore.rukorzad" file="venore/rukor_zad.xml" interval2="2880" margin="210" />
+	<raid name="venore.thehandmaiden" file="venore/the_handmaiden.xml" interval2="4320" margin="210" />
+	<raid name="venore.theimperor" file="venore/the_imperor.xml" interval2="4320" margin="210" />
+	<raid name="venore.theplasmother" file="venore/the_plasmother.xml" interval2="4320" margin="210" />
+	<raid name="venore.undeadarmy" file="venore/undead_army.xml" interval2="1440" margin="210" />
+	<raid name="venore.waterbuffaloes" file="venore/water_buffaloes.xml" interval2="1440" margin="210" />
+	<raid name="venore.xenia" file="venore/xenia.xml" interval2="2880" margin="210" />
+	<raid name="venore.yagathecrone" file="venore/yaga_the_crone.xml" interval2="2880" margin="210" />
 
 	<!-- Yalahar -->
-	<raid name="yalahar.vampires" file="yalahar/vampires.xml" interval2="1440" margin="360" />
+	<raid name="yalahar.vampires" file="yalahar/vampires.xml" interval2="1440" margin="210" />
 </raids>
