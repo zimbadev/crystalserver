@@ -187,6 +187,9 @@ CustomDoorTable = {
 	{ closedDoor = 49685, openDoor = 49688 },
 	{ closedDoor = 49686, openDoor = 49689 },
 	{ closedDoor = 49687, openDoor = 49689 },
+	-- 15.30 DOORS
+	{ closedDoor = 54613, openDoor = 54615 },
+	{ closedDoor = 54614, openDoor = 54616 },
 }
 
 -- These are the doors for missions, they need access from some mission (storage) to be able to enter. Put the storage value in the action id of the door and it will open only to the player who has the storage value.
