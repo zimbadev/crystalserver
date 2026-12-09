@@ -256,7 +256,7 @@ function onUseKnife(player, item, fromPosition, target, toPosition, isHotkey)
 			player:say("You cut a leaf from a branch and put it in the almanach. It smells strangely sweet and awfully bitter at the same time.", TALKTYPE_MONSTER_SAY)
 			player:setStorageValue(Storage.Quest.U8_6.AnInterestInBotany.Questline, 3)
 			return true
-		elseif target.itemid == 8181 and player:getStorageValue(789100) <= 1 then
+		elseif target.itemid == 8181 and player:getStorageValue(789100) < 1 then
 			player:say("You got Neutral matter.", TALKTYPE_MONSTER_SAY)
 			player:addItem(954, 1)
 			player:setStorageValue(789100, 1)
