@@ -740,6 +740,25 @@ vipKeepHouse = false
 rewardChestCollectEnabled = true
 rewardChestMaxCollectItems = 200
 
+-- Echo Raids / Echo Warden
+-- NOTE: echoWardenAllowAllBestiary = false restricts triggers to 1-2 star bestiary monsters; true allows all bestiary monsters (0-5 stars)
+-- NOTE: echoWardenPortalTtlMs = portal self-removes after this many ms (default: 30 minutes)
+-- NOTE: echoWardenPortalDelayMs = delay in ms after a kill before the portal appears
+-- NOTE: echoWardenSpawnChanceNum / echoWardenSpawnChanceDen = portal spawn chance (100 / 200000 = 0.05%); set Num = 0 to disable
+-- NOTE: echoWardenUseCppAtk = use C++ Monster:applyEchoWarden for HP and attack scaling
+echoWardenAllowAllBestiary = false
+echoWardenPortalTtlMs = 30 * 60 * 1000
+echoWardenPortalDelayMs = 30000
+echoWardenSpawnChanceNum = 100
+echoWardenSpawnChanceDen = 200000
+echoWardenHpMult = 4.0
+echoWardenAtkMult = 1.5
+echoWardenUseCppAtk = true
+echoWardenAuraRange = 5
+echoWardenAuraMs = 2000
+echoWardenScatterRadius = 3
+echoWardenSpawnStepMs = 400
+
 -- Metrics
 --- Prometheus
 metricsEnablePrometheus = false

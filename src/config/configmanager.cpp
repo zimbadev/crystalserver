@@ -107,6 +107,8 @@ bool ConfigManager::load() {
 	loadBoolConfig(L, CYCLOPEDIA_HOUSE_AUCTION, "toggleCyclopediaHouseAuction", true);
 	loadBoolConfig(L, DISABLE_MONSTER_ARMOR, "disableMonsterArmor", false);
 	loadBoolConfig(L, DISCORD_SEND_FOOTER, "discordSendFooter", true);
+	loadBoolConfig(L, ECHO_WARDEN_ALLOW_ALL_BESTIARY, "echoWardenAllowAllBestiary", false);
+	loadBoolConfig(L, ECHO_WARDEN_USE_CPP_ATK, "echoWardenUseCppAtk", true);
 	loadBoolConfig(L, EMOTE_SPELLS, "emoteSpells", false);
 	loadBoolConfig(L, ENABLE_MARKET, "enableMarket", true);
 	loadBoolConfig(L, ENABLE_OFFLINE_TRAINING, "enableOfflineTraining", true);
@@ -215,6 +217,8 @@ bool ConfigManager::load() {
 	loadFloatConfig(L, COMBAT_CHAIN_SKILL_FORMULA_SWORD, "combatChainSkillFormulaSword", 1.1);
 	loadFloatConfig(L, COMBAT_CHAIN_SKILL_FORMULA_MISSILE, "combatChainSkillFormulaMissile", 0.9);
 	loadFloatConfig(L, COMBAT_CHAIN_SKILL_FORMULA_WANDS_AND_RODS, "combatChainSkillFormulaWandsAndRods", 1.0);
+	loadFloatConfig(L, ECHO_WARDEN_ATK_MULT, "echoWardenAtkMult", 1.5f);
+	loadFloatConfig(L, ECHO_WARDEN_HP_MULT, "echoWardenHpMult", 4.0f);
 	loadFloatConfig(L, FORGE_AMOUNT_MULTIPLIER, "forgeAmountMultiplier", 3.0);
 	loadFloatConfig(L, HAZARD_EXP_BONUS_MULTIPLIER, "hazardExpBonusMultiplier", 2.0);
 	loadFloatConfig(L, LOYALTY_BONUS_PERCENTAGE_MULTIPLIER, "loyaltyBonusPercentageMultiplier", 1.0);
@@ -295,6 +299,14 @@ bool ConfigManager::load() {
 	loadIntConfig(L, DEFAULT_DESPAWNRANGE, "deSpawnRange", 2);
 	loadIntConfig(L, DEFAULT_RESPAWN_TIME, "defaultRespawnTime", 60);
 	loadIntConfig(L, DISCORD_WEBHOOK_DELAY_MS, "discordWebhookDelayMs", Webhook::DEFAULT_DELAY_MS);
+	loadIntConfig(L, ECHO_WARDEN_AURA_MS, "echoWardenAuraMs", 2000);
+	loadIntConfig(L, ECHO_WARDEN_AURA_RANGE, "echoWardenAuraRange", 5);
+	loadIntConfig(L, ECHO_WARDEN_PORTAL_DELAY_MS, "echoWardenPortalDelayMs", 30000);
+	loadIntConfig(L, ECHO_WARDEN_PORTAL_TTL_MS, "echoWardenPortalTtlMs", 30 * 60 * 1000);
+	loadIntConfig(L, ECHO_WARDEN_SCATTER_RADIUS, "echoWardenScatterRadius", 3);
+	loadIntConfig(L, ECHO_WARDEN_SPAWN_CHANCE_DEN, "echoWardenSpawnChanceDen", 200000);
+	loadIntConfig(L, ECHO_WARDEN_SPAWN_CHANCE_NUM, "echoWardenSpawnChanceNum", 100);
+	loadIntConfig(L, ECHO_WARDEN_SPAWN_STEP_MS, "echoWardenSpawnStepMs", 400);
 	loadIntConfig(L, EX_ACTIONS_DELAY_INTERVAL, "timeBetweenExActions", 1000);
 	loadIntConfig(L, EXPERIENCE_SHARE_ACTIVITY, "experienceShareActivity", 2 * 60 * 1000);
 	loadIntConfig(L, EXP_FROM_PLAYERS_LEVEL_RANGE, "expFromPlayersLevelRange", 75);

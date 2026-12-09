@@ -22,6 +22,7 @@ function echoPortal.onStepIn(creature, item, position, fromPosition)
 	item:remove()
 	center:sendMagicEffect(CONST_ME_AGONY)
 
+	EchoWarden.onRaidTriggered(player)
 	EchoWarden.runRaid(kind, center)
 	return true
 end

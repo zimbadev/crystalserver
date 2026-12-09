@@ -4,7 +4,8 @@
 --     appearing PORTAL_DELAY_MS (30s) AFTER the kill (not instantly).
 -- (b) on tagged Echo Warden death -> first-kill charm reward per damager
 -- Echo-raid-spawned creatures (STORAGE_IS_SPAWNED == 1) never re-trigger.
--- Registered to all 1-2 star monsters via GlobalEvent onStartup.
+-- Registered via GlobalEvent onStartup: 1-2 star monsters by default, or
+-- 0-5 stars when echoWardenAllowAllBestiary = true in config.lua.
 -- ============================================================================
 
 local echoWardenTrigger = CreatureEvent("EchoWardenTrigger")
@@ -75,31 +76,38 @@ function echoWardenTrigger.onDeath(creature, corpse, killer, mostDamageKiller, l
 	if creature.getForgeStack and creature:getForgeStack() > 0 then
 		return true
 	end
+	local allowAll = EchoWarden.allowAllBestiary()
+	local minStars = allowAll and 0 or 1
+	local maxStars = allowAll and 5 or 2
 	local stars = mType:BestiaryStars() or 0
-	if stars < 1 or stars > 2 then -- SOLO common/uncommon (1-2 estrellas) disparan Echo Raids (como Tibia RL)
+	if stars < minStars or stars > maxStars then
 		return true
 	end
 
 	-- (a) portal spawn roll
-	if math.random(1, EchoWarden.SPAWN_CHANCE_DEN) > EchoWarden.SPAWN_CHANCE_NUM then
+	local chanceNum, chanceDen = EchoWarden.getSpawnChance()
+	if chanceNum <= 0 or chanceDen <= 0 or math.random(1, chanceDen) > chanceNum then
 		return true
 	end
 
 	local kindName = creature:getName()
 	local pos = creature:getPosition()
-	addEvent(EchoWarden.spawnPortal, EchoWarden.PORTAL_DELAY_MS, pos.x, pos.y, pos.z, kindName)
+	addEvent(EchoWarden.spawnPortal, EchoWarden.getPortalDelayMs(), pos.x, pos.y, pos.z, kindName)
 
 	return true
 end
 
 echoWardenTrigger:register()
 
--- Register the death event to ALL common/uncommon monsters at boot.
+-- Register the death event at boot (0-5 stars when echoWardenAllowAllBestiary is enabled, 1-2 stars otherwise).
 local echoWardenStartup = GlobalEvent("EchoWardenTriggerStartup")
 
 function echoWardenStartup.onStartup()
+	local allowAll = EchoWarden.allowAllBestiary()
+	local minStars = allowAll and 0 or 1
+	local maxStars = allowAll and 5 or 2
 	local count = 0
-	for stars = 1, 2 do -- SOLO common/uncommon (1-2 estrellas), como Tibia RL
+	for stars = minStars, maxStars do
 		local monsters = Game.getMonstersByBestiaryStars(stars)
 		if monsters then
 			for _, mType in ipairs(monsters) do
@@ -110,7 +118,7 @@ function echoWardenStartup.onStartup()
 			end
 		end
 	end
-	logger.info("[EchoWarden] Registered death trigger to {} monsters (common/uncommon 1-2)", count)
+	logger.info("[EchoWarden] Registered death trigger to {} monsters (bestiary stars {}-{})", count, minStars, maxStars)
 	return true
 end
 
