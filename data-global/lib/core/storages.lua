@@ -3068,6 +3068,7 @@ Storage = {
 			RottenBlood = {
 				AccessDoor = 47952,
 				PutrefactoryTask = 47956,
+				PutrefactoryExhaust = { 47957, 47958, 47959, 47960, 47961, 47962 },
 			},
 		},
 		U14_10 = { -- update 14.10 - Reserved Storages 47971 - 47975 reserved to 3 miniBosses (47976, 47977, 47978)

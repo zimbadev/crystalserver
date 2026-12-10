@@ -167,7 +167,7 @@ local putrefactoryClickConfig = {
 	cooldown = 20,
 
 	storageKey = Storage.Quest.U13_20.RottenBlood.PutrefactoryTask,
-	exhaustStorageBase = Storage.Quest.U13_20.RottenBlood.PutrefactoryTask + 100,
+	exhaustStorages = Storage.Quest.U13_20.RottenBlood.PutrefactoryExhaust,
 
 	effect = 241,
 }
@@ -189,7 +189,7 @@ function putrefactoryClick.onUse(player, item, fromPosition, target, toPosition,
 		return false
 	end
 
-	local exhaustStorage = putrefactoryClickConfig.exhaustStorageBase + posIndex
+	local exhaustStorage = putrefactoryClickConfig.exhaustStorages[posIndex]
 
 	local now = os.time()
 	local exhaust = player:getStorageValue(exhaustStorage)
