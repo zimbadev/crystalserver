@@ -881,7 +881,7 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 
 		// Proficiency Perk: lifeGainOnHit
 		const uint8_t addLifeGainOnHit = proficiencyPerk.lifeGainOnHit;
-		if (addLifeGainOnHit > 0) {
+		if (addLifeGainOnHit > 0 && attackerPlayer->getHealth() < attackerPlayer->getMaxHealth()) {
 			CombatDamage proficiencyLifeOnHit;
 			proficiencyLifeOnHit.primary.value = addLifeGainOnHit;
 			proficiencyLifeOnHit.primary.type = COMBAT_HEALING;
@@ -892,7 +892,7 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 
 		// Proficiency Perk: manaGainOnHit
 		const uint8_t addManaGainOnHit = proficiencyPerk.manaGainOnHit;
-		if (addManaGainOnHit > 0) {
+		if (addManaGainOnHit > 0 && attackerPlayer->getMana() < attackerPlayer->getMaxMana()) {
 			CombatDamage proficiencyManaOnHit;
 			proficiencyManaOnHit.primary.value = addManaGainOnHit;
 			proficiencyManaOnHit.origin = ORIGIN_NONE;
@@ -1251,11 +1251,7 @@ void Combat::combatTileEffects(const CreatureVector &spectators, const std::shar
 		Game::addMagicEffect(spectators, tile->getPosition(), params.impactEffect, caster);
 	}
 
-	if (params.soundImpactEffect != SoundEffect_t::SILENCE) {
-		g_game().sendDoubleSoundEffect(tile->getPosition(), params.soundCastEffect, params.soundImpactEffect, caster);
-	} else if (params.soundCastEffect != SoundEffect_t::SILENCE) {
-		g_game().sendSingleSoundEffect(tile->getPosition(), params.soundCastEffect, caster);
-	}
+	// Sound is intentionally NOT sent per tile here (postCombatEffects() already plays it once).
 }
 
 void Combat::postCombatEffects(const std::shared_ptr<Creature> &caster, const Position &origin, const Position &pos, const CombatParams &params) {
