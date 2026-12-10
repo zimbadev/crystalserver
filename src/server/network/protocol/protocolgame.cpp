@@ -12081,18 +12081,17 @@ void ProtocolGame::parseWeaponProficiency(NetworkMessage &msg) {
 	} else if (type == WEAPON_PROFICIENCY_APPLY_PERKS) {
 		const uint16_t itemId = msg.get<uint16_t>();
 
-		auto &proficiency = player->weaponProficiencies[itemId];
-		proficiency.activePerks.clear();
-
 		const uint8_t sizeActivePerksList = msg.getByte();
-		for (uint8_t i = 0; i < sizeActivePerksList; i++) {
+
+		std::vector<std::pair<uint8_t, uint8_t>> perks;
+		perks.reserve(sizeActivePerksList);
+		for (uint8_t i = 0; i < sizeActivePerksList && msg.canRead(2); i++) {
 			const uint8_t proficiencyLevel = msg.getByte();
 			const uint8_t perkPosition = msg.getByte();
-
-			proficiency.activePerks.push_back({ static_cast<uint8_t>(proficiencyLevel + 1), static_cast<uint8_t>(perkPosition + 1) });
+			perks.emplace_back(proficiencyLevel, perkPosition);
 		}
 
-		player->applyEquippedWeaponProficiency(itemId);
+		player->setWeaponProficiencyActivePerks(itemId, perks);
 
 	} else if (type == WEAPON_PROFICIENCY_MODIFY_SLOT) {
 		const uint16_t itemId = msg.get<uint16_t>();

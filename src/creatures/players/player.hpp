@@ -1183,6 +1183,9 @@ public:
 	void sendCyclopediaMapSetDiscoveryArea(uint16_t subAreaId, bool active, uint8_t poiTarget, const std::vector<std::pair<Position, uint8_t>> &points) const;
 	void resetAllWeaponProficiencyPerks(const uint16_t itemId);
 	void applyEquippedWeaponProficiency(const uint16_t itemId);
+	bool isWeaponProficiencyItemEquipped(const uint16_t itemId) const;
+	void applyWeaponProficiencyIfEquipped(const uint16_t itemId);
+	void setWeaponProficiencyActivePerks(const uint16_t itemId, const std::vector<std::pair<uint8_t, uint8_t>> &perks);
 	void removeEquippedWeaponProficiency(const uint16_t itemId);
 	void sendWeaponProficiencyExperience(const uint16_t itemId, const uint32_t addProficiencyExperience);
 	// 15.25 (sommerrelease26) SHAPE handlers + helpers (see CLIENT_15.25_e2a4a1_PORT.md §7.5 / §8).
