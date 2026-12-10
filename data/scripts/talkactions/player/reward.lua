@@ -25,9 +25,18 @@ local function sendExerciseRewardModal(player)
 					return true
 				end
 
+				if player:getStorageValue(config.storage) > 0 then
+					player:sendTextMessage(MESSAGE_LOOK, "You already received your exercise weapon reward!")
+					return true
+				end
+
 				local inbox = player:getStoreInbox()
+				if not inbox then
+					player:sendTextMessage(MESSAGE_LOOK, "You need to have capacity and empty slots to receive.")
+					return true
+				end
 				local inboxItems = inbox:getItems()
-				if inbox and #inboxItems < inbox:getMaxCapacity() and player:getFreeCapacity() >= iType:getWeight() then
+				if #inboxItems < inbox:getMaxCapacity() and player:getFreeCapacity() >= iType:getWeight() then
 					local item = inbox:addItem(it.id, it.charges)
 					if item then
 						item:setActionId(IMMOVABLE_ACTION_ID)
