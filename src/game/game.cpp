@@ -5466,7 +5466,7 @@ void Game::playerRequestTrade(uint32_t playerId, const Position &pos, uint8_t st
 		return;
 	}
 
-	if (!g_callbacks().checkCallback(EventCallback_t::playerOnTradeRequest, &EventCallback::playerOnTradeRequest, player, tradePartner, tradeItem)) {
+	if (!g_callbacks().checkCallback<EventCallback_t::playerOnTradeRequest>(player, tradePartner, tradeItem)) {
 		return;
 	}
 
