@@ -46,6 +46,10 @@
 #include "server/network/webhook/webhook.hpp"
 #include "creatures/players/vocations/vocation.hpp"
 
+#ifdef FEATURE_EXTENSIONS
+	#include "extensions/extensions.hpp"
+#endif
+
 CrystalServer::CrystalServer(
 	Logger &logger,
 	RSA &rsa,
@@ -88,10 +92,24 @@ int CrystalServer::run() {
 #endif
 				rsa.start();
 				initializeDatabase();
+#ifdef FEATURE_EXTENSIONS
+				try {
+					loadExtensions(g_extensions());
+				} catch (const std::exception &err) {
+					throw FailedToInitializeCrystalServer(fmt::format("[extensions] an extension entry point threw: {}", err.what()));
+				}
+#endif
 				loadModules();
 				g_game().worlds().load();
 				loadThisWorld();
 				loadMaps();
+#ifdef FEATURE_EXTENSIONS
+				try {
+					g_extensions().runStartup();
+				} catch (const std::exception &err) {
+					throw FailedToInitializeCrystalServer(fmt::format("[extensions] startup failed: {}", err.what()));
+				}
+#endif
 
 				logger.info("Initializing gamestate...");
 				g_game().setGameState(GAME_STATE_INIT);
@@ -129,6 +147,11 @@ int CrystalServer::run() {
 
 				loaderStatus = LoaderStatus::LOADED;
 			} catch (FailedToInitializeCrystalServer &err) {
+#ifdef FEATURE_EXTENSIONS
+				// Still on the dispatcher thread: run the onShutdown callbacks here, before the main thread
+			    // starts tearing the server down (runShutdown() is idempotent).
+				g_extensions().runShutdown();
+#endif
 				loaderStatus = LoaderStatus::FAILED;
 				logger.error(err.what());
 
@@ -349,6 +372,13 @@ void CrystalServer::loadModules() {
 	if (!g_luaEnvironment().getLuaState()) {
 		g_luaEnvironment().initState();
 	}
+#ifdef FEATURE_EXTENSIONS
+	try {
+		g_extensions().runLuaInit(g_luaEnvironment().getLuaState());
+	} catch (const std::exception &err) {
+		throw FailedToInitializeCrystalServer(fmt::format("[extensions] onLuaInit threw: {}", err.what()));
+	}
+#endif
 
 	auto coreFolder = g_configManager().getString(CORE_DIRECTORY);
 	// Load appearances.dat first
@@ -387,6 +417,9 @@ void CrystalServer::loadModules() {
 	// Load monsters
 	modulesLoadHelper(g_scripts().loadScripts(datapackFolder + "/monster", false, false), datapackFolder + "/monster");
 	modulesLoadHelper((g_npcs().load(false, true)), "npc");
+#ifdef FEATURE_EXTENSIONS
+	modulesLoadHelper(g_extensions().loadScripts(false), "extensions scripts");
+#endif
 
 	g_game().loadBoostedCreature();
 	g_ioBosstiary().loadBoostedBoss();

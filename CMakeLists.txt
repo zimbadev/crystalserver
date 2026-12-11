@@ -62,6 +62,7 @@ option(OPTIONS_ENABLE_CCACHE "Enable ccache" OFF)
 option(OPTIONS_ENABLE_SCCACHE "Use sccache to speed up compilation process" OFF)
 option(OPTIONS_ENABLE_IPO "Check and Enable interprocedural optimization (IPO/LTO)" ON)
 option(FEATURE_METRICS "Enable metrics feature" OFF)
+option(FEATURE_EXTENSIONS "Enable extensions (extensions/<name>/src compiled into the server)" OFF)
 
 # *****************************************************************************
 # Options Code
@@ -71,6 +72,12 @@ if(FEATURE_METRICS)
     log_option_enabled("metrics")
 else ()
     log_option_disabled("metrics")
+endif ()
+
+if(FEATURE_EXTENSIONS)
+    log_option_enabled("extensions")
+else ()
+    log_option_disabled("extensions")
 endif ()
 
 # === CCACHE ===
