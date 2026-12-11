@@ -11,6 +11,8 @@ on:
       - "CMakePresets.json"
       - "cmake/**"
       - "vcpkg.json"
+      - "extensions/**"
+      - "tests/**"
   merge_group:
   push:
     paths:
@@ -19,6 +21,8 @@ on:
       - "CMakePresets.json"
       - "cmake/**"
       - "vcpkg.json"
+      - "extensions/**"
+      - "tests/**"
     branches:
       - main
 
@@ -38,7 +42,7 @@ jobs:
 
   job:
     if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
-    name: ${{ matrix.os }}-${{ matrix.buildtype }}
+    name: ${{ matrix.os }}-${{ matrix.buildtype }}${{ matrix.extensions == 'ON' && '-extensions' || '' }}
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -46,10 +50,16 @@ jobs:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
         buildtype: [linux-release, linux-debug]
+        extensions: ["OFF"]
         include:
           - os: ubuntu-22.04
             triplet: x64-linux
           - os: ubuntu-24.04
+            triplet: x64-linux
+          # One extra job: the extension system and extensions/ext-example compiled in, unit tests included.
+          - os: ubuntu-24.04
+            buildtype: linux-release
+            extensions: "ON"
             triplet: x64-linux
 
     steps:
@@ -107,9 +117,10 @@ jobs:
         with:
           configurePreset: ${{ matrix.buildtype }}
           buildPreset: ${{ matrix.buildtype }}
-          configurePresetAdditionalArgs: "['-DBUILD_TESTS=ON']"
+          configurePresetAdditionalArgs: "['-DBUILD_TESTS=ON', '-DFEATURE_EXTENSIONS=${{ matrix.extensions }}']"
 
       - name: Create and Upload Artifact
+        if: matrix.extensions != 'ON'
         uses: actions/upload-artifact@main
         with:
           name: crystalserver-${{ matrix.os }}-${{ matrix.buildtype }}-${{ github.sha }}
