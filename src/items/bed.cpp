@@ -77,7 +77,6 @@ void BedItem::serializeAttr(PropWriteStream &propWriteStream) const {
 		// FIXME: should be stored as 64-bit, but we need to retain backwards compatibility
 		propWriteStream.write<uint32_t>(static_cast<uint32_t>(sleepStart));
 	}
-
 	Item::serializeAttr(propWriteStream);
 }
 
@@ -228,10 +227,13 @@ void BedItem::wakeUp(const std::shared_ptr<Player> &player) {
 
 	if (sleeperGUID != 0) {
 		if (player == nullptr) {
-			auto regenPlayer = std::make_shared<Player>(nullptr);
-			if (IOLoginData::loadPlayerById(regenPlayer, sleeperGUID)) {
-				regeneratePlayer(regenPlayer);
-				g_saveManager().savePlayer(regenPlayer);
+			// if sleeper doesn't exists, just free bed without load attempts
+			if (!IOLoginData::getNameByGuid(sleeperGUID).empty()) {
+				auto regenPlayer = std::make_shared<Player>(nullptr);
+				if (IOLoginData::loadPlayerById(regenPlayer, sleeperGUID)) {
+					regeneratePlayer(regenPlayer);
+					g_saveManager().savePlayer(regenPlayer);
+				}
 			}
 		} else {
 			regeneratePlayer(player);
