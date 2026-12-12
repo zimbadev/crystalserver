@@ -82,7 +82,7 @@ monster.loot = {
 	{ name = "cyan crystal fragment", chance = 4380, maxCount = 4 },
 	{ name = "blue crystal shard", chance = 3080, maxCount = 4 },
 	{ name = "necromantic core", chance = 2270 },
-	{ name = "amber", chance = 1790 },
+	{ id = 32626, chance = 1790 }, -- amber
 	{ name = "cluster of crystallized death", chance = 970 },
 	{ name = "blue gem", chance = 810, maxCount = 4 },
 	{ name = "amber with a bug", chance = 650 },

@@ -83,7 +83,7 @@ monster.loot = {
 	{ name = "ritual tooth", chance = 41890 },
 	{ name = "diamond", chance = 2700, maxCount = 8 },
 	{ name = "amber with a bug", chance = 3380 },
-	{ name = "amber", chance = 7430 },
+	{ id = 32626, chance = 7430 }, -- amber
 	{ id = 23533, chance = 3380 }, --ring of red plasma
 	{ id = 23531, chance = 1350 }, --ring of green plasma
 	{ id = 23529, chance = 3380 }, --ring of blue plasma

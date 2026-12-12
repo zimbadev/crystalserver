@@ -84,7 +84,7 @@ monster.loot = {
 	{ name = "toe nails", chance = 2750 },
 	{ name = "cluster of crystallized death", chance = 1750 },
 	{ name = "blue gem", chance = 1460, maxCount = 4 },
-	{ name = "amber", chance = 1090 },
+	{ id = 32626, chance = 1090 }, -- amber
 	{ name = "amber staff", chance = 710 },
 	{ name = "amber with a bug", chance = 490 },
 	{ name = "amber with a dragonfly", chance = 180 },

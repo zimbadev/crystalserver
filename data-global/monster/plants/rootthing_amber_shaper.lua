@@ -86,7 +86,7 @@ monster.loot = {
 	{ name = "resin parasite", chance = 5980 },
 	{ name = "crystal coin", chance = 2560 },
 	{ name = "wooden spellbook", chance = 2560 },
-	{ name = "amber", chance = 1710 },
+	{ id = 32626, chance = 1710 }, -- amber
 	{ name = "amber staff", chance = 850 },
 	{ name = "jade hammer", chance = 850 },
 	{ name = "skull helmet", chance = 1310 },
