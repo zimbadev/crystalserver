@@ -26,7 +26,14 @@
 #include "items/containers/inbox/inbox.hpp"
 #include "lib/metrics/metrics.hpp"
 #include "utils/pugicast.hpp"
+#include "utils/tools.hpp"
 #include "creatures/players/player.hpp"
+
+namespace {
+	bool playerExistsInDatabase(uint32_t guid) {
+		return Database::getInstance().storeQuery(fmt::format("SELECT `id` FROM `players` WHERE `id` = {}", guid)) != nullptr;
+	}
+}
 
 House::House(uint32_t houseId) :
 	id(houseId) { }
@@ -44,10 +51,11 @@ void House::setNewOwnerGuid(int32_t newOwnerGuid, bool serverStartup) {
 		return;
 	}
 
-	std::string query = fmt::format("UPDATE `houses` SET `new_owner` = {} WHERE `id` = {} AND `world_id` = {}", newOwnerGuid, id, g_game().worlds().getCurrentWorld()->id);
+	std::ostringstream query;
+	query << "UPDATE `houses` SET `new_owner` = " << newOwnerGuid << " WHERE `id` = " << id;
 
 	Database &db = Database::getInstance();
-	db.executeQuery(query);
+	db.executeQuery(query.str());
 	if (!serverStartup) {
 		setNewOwnership();
 	}
@@ -82,6 +90,10 @@ bool House::tryTransferOwnership(const std::shared_ptr<Player> &player, bool ser
 	} else {
 		transferSuccess = transferToDepot();
 	}
+	if (!transferSuccess) {
+		g_logger().warn("[{}] failed to transfer items from house {} to depot", __FUNCTION__, id);
+		return false;
+	}
 
 	for (const auto &tile : houseTiles) {
 		if (const CreatureVector* creatures = tile->getCreatures()) {
@@ -97,28 +109,42 @@ bool House::tryTransferOwnership(const std::shared_ptr<Player> &player, bool ser
 	return transferSuccess;
 }
 
-void House::setOwner(uint32_t guid, bool updateDatabase /* = true*/, const std::shared_ptr<Player> &player /* = nullptr*/) {
-	const auto worldId = g_game().worlds().getCurrentWorld()->id;
-
-	if (updateDatabase && owner != guid) {
-		Database &db = Database::getInstance();
-
-		const std::string query = fmt::format(
-			"UPDATE `houses` SET `owner` = {}, `new_owner` = -1, `paid` = 0, `bidder` = 0, `bidder_name` = '', `highest_bid` = 0, `internal_bid` = 0, `bid_end_date` = 0, `state` = {} WHERE `id` = {} AND `world_id` = {}",
-			guid, guid > 0 ? 2 : 0, id, worldId
-		);
-		db.executeQuery(query);
+bool House::setOwner(uint32_t guid, bool updateDatabase /* = true*/, const std::shared_ptr<Player> &player /* = nullptr*/) {
+	if (isLoaded && owner == guid) {
+		return true;
 	}
 
-	if (isLoaded && owner == guid) {
-		return;
+	Database &db = Database::getInstance();
+	std::string newOwnerName;
+	uint32_t newOwnerAccountId = 0;
+	if (guid != 0) {
+		const std::string query = fmt::format("SELECT `name`, `account_id` FROM `players` WHERE `id` = {}", guid);
+		DBResult_ptr result = db.storeQuery(query);
+		if (!result) {
+			g_logger().warn("[{}] cannot assign house {} to missing player {}", __FUNCTION__, id, guid);
+			return false;
+		}
+
+		newOwnerName = result->getString("name");
+		if (newOwnerName.empty()) {
+			g_logger().warn("[{}] cannot assign house {} to player {} with an empty name", __FUNCTION__, id, guid);
+			return false;
+		}
+		newOwnerAccountId = result->getNumber<uint32_t>("account_id");
+	}
+
+	const uint32_t previousOwner = owner;
+	if (previousOwner != 0 && !tryTransferOwnership(player, false)) {
+		return false;
+	}
+
+	if (updateDatabase && previousOwner != guid) {
+		std::ostringstream query;
+		query << "UPDATE `houses` SET `owner` = " << guid << ", `new_owner` = -1, `paid` = 0, `bidder` = 0, `bidder_name` = '', `highest_bid` = 0, `internal_bid` = 0, `bid_end_date` = 0, `state` = " << (guid > 0 ? 2 : 0) << " WHERE `id` = " << id;
+		db.executeQuery(query.str());
 	}
 
 	isLoaded = true;
-
-	if (owner != 0) {
-		tryTransferOwnership(player, false);
-	}
 
 	if (guid != 0) {
 		std::string strRentPeriod = asLowerCaseString(g_configManager().getString(HOUSE_RENT_PERIOD));
@@ -143,35 +169,30 @@ void House::setOwner(uint32_t guid, bool updateDatabase /* = true*/, const std::
 	rentWarnings = 0;
 
 	if (guid != 0) {
-		Database &db = Database::getInstance();
-		std::string query = fmt::format("SELECT `name`, `account_id` FROM `players` WHERE `id` = {} AND `world_id` = {}", guid, worldId);
-		DBResult_ptr result = db.storeQuery(query);
-		if (!result) {
-			return;
-		}
-
-		const std::string name = result->getString("name");
-		if (!name.empty()) {
-			owner = guid;
-			ownerName = name;
-			ownerAccountId = result->getNumber<uint32_t>("account_id");
-			m_state = CyclopediaHouseState::Rented;
-		}
+		owner = guid;
+		ownerName = std::move(newOwnerName);
+		ownerAccountId = newOwnerAccountId;
+		m_state = CyclopediaHouseState::Rented;
+	} else {
+		owner = 0;
+		ownerName.clear();
+		ownerAccountId = 0;
 	}
 
 	updateDoorDescription();
+	return true;
 }
 
 void House::updateDoorDescription() const {
 	std::ostringstream ss;
 	if (owner != 0) {
-		if (isGuildhall()) {
+	if (isGuildhall()) {
 			ss << "It belongs to guildhall '" << houseName << "'. " << ownerName << " owns this guildhall.";
 		} else {
 			ss << "It belongs to house '" << houseName << "'. " << ownerName << " owns this house.";
 		}
 	} else {
-		if (isGuildhall()) {
+	if (isGuildhall()) {
 			ss << "It belongs to guildhall '" << houseName << "'. Nobody owns this guildhall.";
 		} else {
 			ss << "It belongs to house '" << houseName << "'. Nobody owns this house.";
@@ -287,16 +308,46 @@ bool House::transferToDepot() const {
 
 	const auto &player = g_game().getPlayerByGUID(owner);
 	if (player) {
-		transferToDepot(player);
-	} else {
-		const auto tmpPlayer = std::make_shared<Player>(nullptr);
-		if (!IOLoginData::loadPlayerById(tmpPlayer, owner)) {
-			return false;
+		return transferToDepot(player);
+	}
+
+	if (!playerExistsInDatabase(owner)) {
+		g_logger().warn("[{}] owner {} of house {} no longer exists, deleting house items", __FUNCTION__, owner, id);
+		removeAllItems();
+		return true;
+	}
+
+	const auto tmpPlayer = std::make_shared<Player>(nullptr);
+	if (!IOLoginData::loadPlayerById(tmpPlayer, owner)) {
+		return false;
+	}
+
+	return transferToDepot(tmpPlayer);
+}
+
+void House::removeAllItems() const {
+	for (const auto &tile : houseTiles) {
+		const TileItemVector* items = tile->getItemList();
+		if (!items) {
+			continue;
 		}
 
-		transferToDepot(tmpPlayer);
+		ItemList toRemove;
+		for (const auto &item : *items) {
+			if (item->isWrapable() || item->isPickupable()) {
+				toRemove.push_back(item);
+			} else {
+				handleContainer(toRemove, item);
+			}
+		}
+
+		for (const auto &item : toRemove) {
+			const ReturnValue ret = g_game().internalRemoveItem(item);
+			if (ret != RETURNVALUE_NOERROR) {
+				g_logger().warn("[{}] failed to remove item '{}' from house {}: {}", __FUNCTION__, item->getName(), id, getReturnMessage(ret));
+			}
+		}
 	}
-	return true;
 }
 
 bool House::transferToDepot(const std::shared_ptr<Player> &player) const {
@@ -321,19 +372,39 @@ bool House::transferToDepot(const std::shared_ptr<Player> &player, const std::sh
 	}
 
 	ItemList moveItemList;
+	std::unordered_map<std::shared_ptr<Item>, std::shared_ptr<Cylinder>> originOf;
+	std::vector<std::shared_ptr<Container>> keepAlive;
+	std::unordered_set<std::shared_ptr<Item>> detached;
+
 	if (const TileItemVector* items = tile->getItemList()) {
 		for (const auto &item : *items) {
 			if (item->isWrapable()) {
+				if (item->isWrapContainer()) {
+					if (const auto &wrapContainer = item->getContainer()) {
+						keepAlive.push_back(wrapContainer);
+						for (const auto &containerItem : wrapContainer->getItemList()) {
+							originOf[containerItem] = wrapContainer;
+							detached.insert(containerItem);
+						}
+					}
+				}
 				handleWrapableItem(moveItemList, item, player, tile);
 			} else if (item->isPickupable()) {
 				moveItemList.push_back(item);
+				originOf[item] = tile;
 			} else {
 				handleContainer(moveItemList, item);
+				if (const auto &container = item->getContainer()) {
+					for (const auto &containerItem : container->getItemList()) {
+						originOf[containerItem] = container;
+					}
+				}
 			}
 		}
 	}
 
 	std::unordered_set<std::shared_ptr<Player>> playersToSave = { player };
+	bool transferSuccess = true;
 
 	for (const auto &item : moveItemList) {
 		std::shared_ptr<Player> targetPlayer = player;
@@ -345,17 +416,45 @@ bool House::transferToDepot(const std::shared_ptr<Player> &player, const std::sh
 				playersToSave.insert(targetPlayer);
 			} else {
 				g_logger().warn("[{}] owner of item '{}' (GUID: {}) not found, skipping transfer", __FUNCTION__, item->getName(), item->getOwnerId());
+				transferSuccess = false;
 				continue;
 			}
 		}
 
-		g_game().internalMoveItem(item->getParent(), targetPlayer->getInbox(), INDEX_WHEREEVER, item, item->getItemCount(), nullptr, FLAG_NOLIMIT);
+		if (!item->getParent() || detached.contains(item)) {
+			std::shared_ptr<Cylinder> from;
+			if (const auto it = originOf.find(item); it != originOf.end()) {
+				from = it->second;
+			} else if (tile->getThingIndex(item) != -1) {
+				from = tile;
+			}
+
+			if (!from || from->getThingIndex(item) == -1) {
+				g_logger().warn("[{}] house {} item '{}' (id {}) without parent and unknown origin", __FUNCTION__, id, item->getName(), item->getID());
+				transferSuccess = false;
+				continue;
+			}
+
+			from->removeThing(item, item->getItemCount());
+			const ReturnValue add = g_game().internalAddItem(targetPlayer->getInbox(), item, INDEX_WHEREEVER, FLAG_NOLIMIT);
+			if (add != RETURNVALUE_NOERROR) {
+				g_logger().warn("[{}] failed to add item '{}' to inbox of '{}': {}", __FUNCTION__, item->getName(), targetPlayer->getName(), getReturnMessage(add));
+				transferSuccess = false;
+			}
+			continue;
+		}
+
+		const ReturnValue result = g_game().internalMoveItem(item->getParent(), targetPlayer->getInbox(), INDEX_WHEREEVER, item, item->getItemCount(), nullptr, FLAG_NOLIMIT);
+		if (result != RETURNVALUE_NOERROR) {
+			g_logger().warn("[{}] failed to transfer item '{}' from house {} to player '{}' inbox: {}", __FUNCTION__, item->getName(), id, targetPlayer->getName(), getReturnMessage(result));
+			transferSuccess = false;
+		}
 	}
 	for (const auto &playerToSave : playersToSave) {
 		g_saveManager().savePlayer(playerToSave);
 	}
 
-	return true;
+	return transferSuccess;
 }
 
 bool House::hasItemOnTile() const {
@@ -607,14 +706,17 @@ void HouseTransferItem::onTradeEvent(TradeEvents_t event, const std::shared_ptr<
 			auto ownershipTransferMessage = " The ownership will be transferred upon server restart.";
 			const auto boughtMessage = fmt::format("You have successfully bought the house.{}", isTransferOnRestart ? ownershipTransferMessage : "");
 			const auto soldMessage = fmt::format("You have successfully sold your house.{}", isTransferOnRestart ? ownershipTransferMessage : "");
-
-			owner->sendTextMessage(MESSAGE_EVENT_ADVANCE, boughtMessage);
-
 			const auto oldOwner = g_game().getPlayerByGUID(house->getOwner());
-			if (oldOwner) {
-				oldOwner->sendTextMessage(MESSAGE_EVENT_ADVANCE, soldMessage);
+
+			if (house->executeTransfer(static_self_cast<HouseTransferItem>(), owner)) {
+				owner->sendTextMessage(MESSAGE_EVENT_ADVANCE, boughtMessage);
+
+				if (oldOwner) {
+					oldOwner->sendTextMessage(MESSAGE_EVENT_ADVANCE, soldMessage);
+				}
+			} else {
+				owner->sendTextMessage(MESSAGE_EVENT_ADVANCE, "The house transfer failed. Ownership was not changed.");
 			}
-			house->executeTransfer(static_self_cast<HouseTransferItem>(), owner);
 		}
 
 		g_game().internalRemoveItem(static_self_cast<HouseTransferItem>(), 1);
@@ -633,12 +735,14 @@ bool House::executeTransfer(const std::shared_ptr<HouseTransferItem> &item, cons
 	auto isTransferOnRestart = g_configManager().getBoolean(TOGGLE_HOUSE_TRANSFER_ON_SERVER_RESTART);
 	if (isTransferOnRestart) {
 		if (hasNewOwnerOnStartup) {
+			transferItem = nullptr;
 			return false;
 		}
 
 		setNewOwnerGuid(newOwner->getGUID(), false);
-	} else {
-		setOwner(newOwner->getGUID());
+	} else if (!setOwner(newOwner->getGUID())) {
+		transferItem = nullptr;
+		return false;
 	}
 	transferItem = nullptr;
 	return true;
@@ -943,11 +1047,22 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const {
 			continue;
 		}
 
+		if (!g_game().getPlayerByGUID(ownerId) && !playerExistsInDatabase(ownerId)) {
+			// Player no longer exists, reset house owner
+			if (house->setOwner(0, true)) {
+				house->setState(CyclopediaHouseState::Available);
+			}
+			continue;
+		}
+
+		g_logger().info("[payHouses] house {} owner {} town {}", house->getId(), ownerId, house->getTownId());
+
 		const auto &player = g_game().getPlayerByGUID(ownerId, true);
 		if (!player) {
 			// Player doesn't exist, reset house owner
-			house->tryTransferOwnership(nullptr, true);
-			house->setState(CyclopediaHouseState::Available);
+			if (house->setOwner(0, true)) {
+				house->setState(CyclopediaHouseState::Available);
+			}
 			continue;
 		}
 
@@ -961,8 +1076,9 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const {
 				g_logger().info("Player {} has not logged in for {} days, but is a VIP, so the house will not be reset.", player->getName(), daysToReset);
 			} else if (!vipKeep && !activityKeep) {
 				g_logger().info("Player {} has not logged in for {} days, so the house will be reset.", player->getName(), daysToReset);
-				house->setOwner(0, true, player);
-				house->setState(CyclopediaHouseState::Available);
+				if (house->setOwner(0, true, player)) {
+					house->setState(CyclopediaHouseState::Available);
+				}
 				g_saveManager().savePlayer(player);
 				continue;
 			}
@@ -973,8 +1089,7 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const {
 			continue;
 		}
 
-		if (player->getBankBalance() >= rent) {
-			g_game().removeMoney(player, rent, 0, true);
+		if (player->getBankBalance() >= rent && g_game().removeMoney(player, rent, 0, true)) {
 			g_metrics().addCounter("balance_decrease", rent, { { "player", player->getName() }, { "context", "house_rent" } });
 
 			time_t paidUntil = currentTime;
@@ -1031,8 +1146,9 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const {
 				g_game().internalAddItem(playerInbox, letter, INDEX_WHEREEVER, FLAG_NOLIMIT);
 				house->setPayRentWarnings(house->getPayRentWarnings() + 1);
 			} else {
-				house->setOwner(0, true, player);
-				house->setState(CyclopediaHouseState::Available);
+				if (house->setOwner(0, true, player)) {
+					house->setState(CyclopediaHouseState::Available);
+				}
 			}
 		}
 
