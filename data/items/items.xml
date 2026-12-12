@@ -53100,7 +53100,15 @@
 		<attribute key="weight" value="180" />
 	</item>
 	<item fromid="27848" toid="27849" article="a" name="bone lever" />
-	<item fromid="27850" toid="27865" name="unknown item" />
+	<item id="27850" article="a" name="blue pillow" />
+	<item id="27851" article="a" name="red pillow" />
+	<item id="27852" article="a" name="green pillow" />
+	<item id="27853" article="a" name="yellow pillow" />
+	<item id="27854" article="a" name="round blue pillow" />
+	<item id="27855" article="a" name="round red pillow" />
+	<item id="27856" article="a" name="round purple pillow" />
+	<item id="27857" article="a" name="round turquoise pillow" />
+	<item fromid="27858" toid="27865" name="unknown item" />
 	<item id="27866" article="a" name="tar">
 		<attribute key="primarytype" value="natural tiles" />
 	</item>
@@ -89348,7 +89356,7 @@
 			<attribute key="vocation" value="Sorcerer;true, Master Sorcerer" />
 		</attribute>
 	</item>
-	<item id="53221" article="a" name="moonsilver specre">
+	<item id="53221" article="a" name="moonsilver sceptre">
 		<attribute key="weaponType" value="wand" />
 		<attribute key="shootType" value="smallearth" />
 		<attribute key="range" value="5" />
@@ -89375,7 +89383,7 @@
 			<attribute key="vocation" value="Druid;true, Elder Druid" />
 		</attribute>
 	</item>
-	<item id="53222" article="a" name="stellar moonsilver specre">
+	<item id="53222" article="a" name="stellar moonsilver sceptre">
 		<attribute key="weaponType" value="wand" />
 		<attribute key="shootType" value="smallearth" />
 		<attribute key="range" value="5" />
@@ -90620,5 +90628,409 @@
 		<attribute key="decayTo" value="0" />
 		<attribute key="duration" value="60" />
 		<attribute key="fluidSource" value="blood" />
+	</item>
+	<!-- === Missing Stairs & Downward Stairways (auto-scanned & visually verified) === -->
+
+	<!-- White Moonsilver Stairs (53944-53951) -->
+	<item id="53944" name="stairs" />
+	<item id="53945" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="53946" name="stairs" />
+	<item id="53947" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="53948" name="stairs" />
+	<item id="53949" name="stairs">
+		<attribute key="floorchange" value="east" />
+	</item>
+	<item id="53950" name="stairs" />
+	<item id="53951" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+
+	<!-- Ornate Dark Stairs (54020, 54023, 54026) -->
+	<item id="54020" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="54023" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="54026" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+
+	<!-- Dark Volcanic Mountain Stairs (54184-54189) -->
+	<item id="54184" name="stairs" />
+	<item id="54185" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="54186" name="stairs" />
+	<item id="54187" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="54188" name="stairs" />
+	<item id="54189" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+
+	<!-- Cyan Crystal Moonsilver Mountain Stairs (54223-54228) -->
+	<item id="54223" name="stairs" />
+	<item id="54224" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="54225" name="stairs" />
+	<item id="54226" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="54227" name="stairs" />
+	<item id="54228" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+
+	<!-- Gray Carved Stairs - missing West/East pairs of 53430-53441 -->
+	<item id="53432" name="stairs" />
+	<item id="53433" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="53436" name="stairs" />
+	<item id="53437" name="stairs">
+		<attribute key="floorchange" value="east" />
+	</item>
+
+	<!-- Norcferatu / Gothic Dark Castle Stairs (52171-52176, 52236-52245) -->
+	<item id="52171" name="stairs" />
+	<item id="52172" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="52173" name="stairs" />
+	<item id="52174" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="52175" name="stairs" />
+	<item id="52176" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+	<item id="52236" name="stairs" />
+	<item id="52237" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="52238" name="stairs" />
+	<item id="52239" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="52240" name="stairs" />
+	<item id="52241" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="52242" name="stairs" />
+	<item id="52243" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="52244" name="stairs" />
+	<item id="52245" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+
+	<!-- Gray Castle Stairs - missing East/South pairs of 51874-51881 + 51896 -->
+	<item id="51878" name="stairs" />
+	<item id="51879" name="stairs">
+		<attribute key="floorchange" value="east" />
+	</item>
+	<item id="51880" name="stairs" />
+	<item id="51881" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+	<item id="51896" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+
+	<!-- Single-tile Stairs (51313, 54584) -->
+	<item id="51313" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="54584" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+
+	<!-- Oskayaat Golden Temple Stairs (44270-44277) -->
+	<item id="44270" name="stairs" />
+	<item id="44271" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="44272" name="stairs" />
+	<item id="44273" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="44274" name="stairs" />
+	<item id="44275" name="stairs">
+		<attribute key="floorchange" value="east" />
+	</item>
+	<item id="44276" name="stairs" />
+	<item id="44277" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+
+	<!-- Rootthings Mossy Mountain Stairs (45394-45401) -->
+	<item id="45394" name="stairs" />
+	<item id="45395" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="45396" name="stairs" />
+	<item id="45397" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="45398" name="stairs" />
+	<item id="45399" name="stairs">
+		<attribute key="floorchange" value="east" />
+	</item>
+	<item id="45400" name="stairs" />
+	<item id="45401" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+
+	<!-- Dark Cave Mountain Stairs (43159-43164) & Dark Stairs (44559-44560) -->
+	<item id="43159" name="stairs" />
+	<item id="43160" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+	<item id="43161" name="stairs" />
+	<item id="43162" name="stairs">
+		<attribute key="floorchange" value="west" />
+	</item>
+	<item id="43163" name="stairs" />
+	<item id="43164" name="stairs">
+		<attribute key="floorchange" value="south" />
+	</item>
+	<item id="44559" name="stairs" />
+	<item id="44560" name="stairs">
+		<attribute key="floorchange" value="north" />
+	</item>
+
+	<!-- Missing Downward Stairways / Trapdoors / Holes -->
+	<item id="35216" name="hole">
+		<attribute key="floorchange" value="down" />
+	</item>
+	<item id="35494" name="stairs">
+		<attribute key="floorchange" value="down" />
+	</item>
+	<item id="39817" name="stairs">
+		<attribute key="floorchange" value="down" />
+	</item>
+	<item id="49906" name="trapdoor">
+		<attribute key="floorchange" value="down" />
+	</item>
+	<item id="51366" name="stairs">
+		<attribute key="floorchange" value="down" />
+	</item>
+	<item fromid="51677" toid="51680" name="stairs">
+		<attribute key="floorchange" value="down" />
+	</item>
+	<item id="52547" name="hole">
+		<attribute key="floorchange" value="down" />
+	</item>
+	<!-- === 15.30.a30dad Item & Object Names (TibiaWiki + appearances.dat) === -->
+	<item fromid="53234" toid="53253" name="midnight marble" />
+	<item fromid="53254" toid="53273" name="dark marble" />
+	<item fromid="53274" toid="53286" name="midnight marble" />
+	<item fromid="53289" toid="53301" name="dark marble" />
+	<item fromid="53302" toid="53317" name="essence basin" />
+	<item fromid="53318" toid="53327" name="essence basin railing" />
+	<item fromid="53328" toid="53332" name="silver lamp" />
+	<item fromid="53335" toid="53342" name="blood" />
+	<item fromid="53343" toid="53355" name="moonsilver" />
+	<item fromid="53356" toid="53357" name="lamp" />
+	<item fromid="53358" toid="53359" name="stone wall" />
+	<item fromid="53369" toid="53379" name="stone wall" />
+	<item fromid="53381" toid="53392" name="stone wall" />
+	<item fromid="53394" toid="53400" name="stone wall" />
+	<item fromid="53424" toid="53429" name="stone wall" />
+	<item fromid="53434" toid="53435" name="stone wall" />
+	<item fromid="53442" toid="53451" name="stone wall" />
+	<item fromid="53455" toid="53465" name="column" />
+	<item fromid="53466" toid="53470" name="blood fountain" />
+	<item fromid="53477" toid="53480" name="moonsilver lamp" />
+	<item fromid="53481" toid="53489" name="moonsilver infused water" />
+	<item fromid="53490" toid="53491" name="silver wall ornament" />
+	<item id="53492" name="moonsilver carafe" />
+	<item id="53493" name="moonsilver plate with fresh fruit" />
+	<item fromid="53494" toid="53501" name="swallow water" />
+	<item id="53515" name="moonsilver infused fountain" />
+	<item fromid="53525" toid="53528" name="statue of a naga" />
+	<item fromid="53529" toid="53531" name="patch of bluish whisper reed" />
+	<item fromid="53533" toid="53537" name="patch of blue whisper reed" />
+	<item fromid="53538" toid="53541" name="patch of bluish tide veil" />
+	<item id="53543" name="patch of bluish tide veil" />
+	<item fromid="53544" toid="53548" name="patch of blue tide veil" />
+	<item fromid="53549" toid="53553" name="pearl petal flowers" />
+	<item fromid="53558" toid="53561" name="silver boat" />
+	<item fromid="53563" toid="53569" name="moonsilver infused water" />
+	<item fromid="53574" toid="53584" name="cyclops steel bed" />
+	<item fromid="53585" toid="53586" name="skull carpet" />
+	<item fromid="53587" toid="53588" name="dark mosaic floor" />
+	<item id="53589" name="sand floor in a bucket" />
+	<item id="53590" name="sand floor" />
+	<item fromid="53593" toid="53608" name="moonsilver" />
+	<item fromid="53610" toid="53613" name="cyclops baby" />
+	<item id="53616" name="framework room divider" />
+	<item id="53618" name="dark framework room divider" />
+	<item id="53620" name="ancient stone room divider" />
+	<item id="53622" name="sandstone room divider" />
+	<item id="53624" name="stone room divider" />
+	<item id="53626" name="white stone room divider" />
+	<item id="53628" name="gothic stone room divider" />
+	<item id="53630" name="bamboo room divider" />
+	<item id="53631" name="dry temple floor" />
+	<item id="53633" name="beaver of wisdom" />
+	<item id="53634" name="war backpack" />
+	<item id="53635" name="bonelord tome" />
+	<item id="53636" name="wicked witch" />
+	<item id="53637" name="Tibiapedia" />
+	<item fromid="53644" toid="53655" name="deepling dry" />
+	<item fromid="53656" toid="53661" name="cushioned chaise" />
+	<item fromid="53662" toid="53663" name="silver wall ornament" />
+	<item id="53683" name="big moon essence tank" />
+	<item id="53684" name="small moon essence tank" />
+	<item fromid="53687" toid="53690" name="crescent moon shrine" />
+	<item fromid="53698" toid="53712" name="deepling dry" />
+	<item fromid="53713" toid="53718" name="black banner" />
+	<item fromid="53719" toid="53724" name="brown banner" />
+	<item fromid="53725" toid="53726" name="black banner with silver embroidery" />
+	<item fromid="53727" toid="53728" name="black banner with a night sky motif" />
+	<item fromid="53729" toid="53730" name="black banner with a moon and blades" />
+	<item fromid="53731" toid="53732" name="black banner with a crescent moon" />
+	<item fromid="53733" toid="53734" name="black banner with a moon" />
+	<item id="53735" name="black banner with blades" />
+	<item fromid="53736" toid="53737" name="brown banner with silver embroidery" />
+	<item fromid="53738" toid="53739" name="brown banner with a night sky motif" />
+	<item fromid="53740" toid="53741" name="brown banner with a moon and blades" />
+	<item fromid="53742" toid="53743" name="brown banner with a crescent moon" />
+	<item fromid="53744" toid="53745" name="brown banner with a moon" />
+	<item id="53746" name="brown banner with blades" />
+	<item fromid="53809" toid="53818" name="cloud" />
+	<item id="53819" name="small moon essence tank" />
+	<item id="53820" name="big moon essence tank" />
+	<item fromid="53821" toid="53822" name="statue of an asura" />
+	<item fromid="53832" toid="53840" name="silver carpet" />
+	<item id="53842" name="moon essence tank" />
+	<item id="53843" name="pickage" />
+	<item id="53844" name="mattock" />
+	<item id="53845" name="hammer" />
+	<item id="53846" name="shovel" />
+	<item id="53847" name="rope" />
+	<item id="53848" name="pliers" />
+	<item id="53849" name="multiple mining tools" />
+	<item fromid="53850" toid="53851" name="filled bucket" />
+	<item fromid="53852" toid="53853" name="filled barrel" />
+	<item id="53855" name="snowball with ice shards" />
+	<item fromid="53885" toid="53896" name="cloud" />
+	<item fromid="53909" toid="53910" name="cloud" />
+	<item fromid="53911" toid="53942" name="moonstone wall" />
+	<item fromid="53952" toid="53965" name="moonstone wall" />
+	<item id="53966" name="pillar" />
+	<item fromid="53967" toid="53996" name="moonstone wall" />
+	<item id="54027" name="statue" />
+	<item fromid="54049" toid="54083" name="dry temple floor" />
+	<item fromid="54084" toid="54095" name="cracked dry temple floor" />
+	<item fromid="54106" toid="54111" name="railing" />
+	<item fromid="54113" toid="54115" name="cloud" />
+	<item fromid="54119" toid="54121" name="cloudy pillar" />
+	<item fromid="54122" toid="54124" name="cloud archway" />
+	<item fromid="54125" toid="54127" name="railing" />
+	<item fromid="54136" toid="54138" name="cloud archway" />
+	<item fromid="54139" toid="54141" name="railing" />
+	<item fromid="54144" toid="54153" name="railing" />
+	<item fromid="54162" toid="54179" name="dark marble" />
+	<item fromid="54190" toid="54197" name="dark marble" />
+	<item fromid="54198" toid="54222" name="moonsilver" />
+	<item id="54229" name="moonsilver" />
+	<item id="54231" name="dark marble" />
+	<item fromid="54237" toid="54252" name="moonsilver" />
+	<item fromid="54254" toid="54256" name="cloudy pillar" />
+	<item fromid="54257" toid="54260" name="cloud seat" />
+	<item id="54264" name="moon shard" />
+	<item fromid="54283" toid="54321" name="dark marble" />
+	<item fromid="54322" toid="54323" name="railing" />
+	<item id="54325" name="glowing symbol" />
+	<item id="54326" name="moon shard" />
+	<item fromid="54330" toid="54334" name="moon essence" />
+	<item id="54338" name="silver roof" />
+	<item fromid="54377" toid="54385" name="cloud" />
+	<item id="54395" name="glowing symbol" />
+	<item fromid="54446" toid="54456" name="moonsilver" />
+	<item fromid="54458" toid="54462" name="dark marble" />
+	<item fromid="54463" toid="54465" name="railing" />
+	<item fromid="54466" toid="54468" name="cloudy pillar" />
+	<item fromid="54469" toid="54474" name="railing" />
+	<item fromid="54476" toid="54477" name="cloud" />
+	<item id="54478" name="glowing symbol" />
+	<item fromid="54484" toid="54495" name="fungus tendril" />
+	<item id="54498" name="railing" />
+	<item id="54499" name="cloud lamp" />
+	<item id="54501" name="moon essence potion" />
+	<item id="54504" name="ice feather" />
+	<item id="54506" name="cloud lamp" />
+	<item id="54507" name="empty moon essence potion flask" />
+	<item fromid="54508" toid="54509" name="cloud" />
+	<item fromid="54516" toid="54529" name="cloud" />
+	<item fromid="54530" toid="54540" name="remains of a rowboat" />
+	<item fromid="54541" toid="54542" name="broken harpoon" />
+	<item fromid="54546" toid="54551" name="remains of a rowboat" />
+	<item fromid="54553" toid="54556" name="moonsilver lamp" />
+	<item id="54558" name="silver roof" />
+	<item fromid="54560" toid="54561" name="moon essence potion flask" />
+	<item fromid="54562" toid="54563" name="glowing vial" />
+	<item id="54565" name="moonsilver infused water" />
+	<item fromid="54572" toid="54575" name="glowing symbol" />
+	<item fromid="54576" toid="54577" name="makeshift plank wall" />
+	<item fromid="54579" toid="54580" name="makeshift plank wall" />
+	<item fromid="54582" toid="54583" name="makeshift plank wall" />
+	<item fromid="54585" toid="54586" name="swallow water" />
+	<item id="54608" name="sanctified draining rift" />
+	<item id="54617" name="glowing crystal" />
+	<item fromid="54618" toid="54619" name="cloud lamp" />
+	<item id="54620" name="moon essence potion" />
+	<item id="54621" name="empty moon essence potion flask" />
+	<item id="54623" name="ice feather" />
+	<item id="54628" name="ice feather" />
+	<item id="54629" name="glowing symbol" />
+	<item id="54633" name="crescent moon ore wagon" />
+	<item id="54641" name="statue" />
+	<item fromid="54642" toid="54643" name="dais" />
+	<item fromid="54644" toid="54645" name="statue" />
+	<item fromid="54656" toid="54657" name="ice lavalamp" />
+	<item id="54658" name="moon shard" />
+	<item id="54664" name="ice snowflake" />
+	<item fromid="54665" toid="54666" name="ice water fountain" />
+	<item id="54683" name="silverfrost sentinel figurine" />
+	<item fromid="54701" toid="54702" name="silver lamp" />
+	<item fromid="54703" toid="54706" name="glowing crystal" />
+	<item fromid="54707" toid="54708" name="silver wall ornament" />
+	<item fromid="54709" toid="54710" name="moonsilver lamp" />
+	<item fromid="54711" toid="54716" name="midnight dancer" />
+	<item fromid="54722" toid="54725" name="slain midnight dancer" />
+	<item id="54751" name="sky castle" />
+	<!-- === Additional Verified Item Names (Asura Citadel / Pillows / Marapur) === -->
+	<item fromid="39987" toid="39998" name="table" />
+	<item id="42403" name="plant" />
+	<item fromid="53471" toid="53472" name="silver lamp" />
+	<item fromid="53473" toid="53476" name="glowing crystal" />
+	<item fromid="53502" toid="53512" name="crescent moon shrine" />
+	<item fromid="53554" toid="53555" name="crescent moon table" />
+	<item fromid="53591" toid="53592" name="statue of an asura" />
+	<item id="53638" name="silverfan tree" />
+	<item id="53639" name="ember candle tree" />
+	<item id="53640" name="moonsilver jug" />
+	<item id="53641" name="moonsilver carafe" />
+	<item fromid="53642" toid="53643" name="moonsilver plate" />
+	<item id="54481" name="amber" />
+	<item id="54482" name="dead parder" />
+	<item id="54483" name="dead true frost flower asura" />
+	<item id="54502" name="stamped letter" />
+	<item id="54626" article="a" name="crystal chest">
+		<attribute key="containerSize" value="8" />
+	</item>
+	<item id="54627" article="a" name="crystal cabinet">
+		<attribute key="containerSize" value="8" />
 	</item>
 </items>
