@@ -88,6 +88,10 @@
 
 #include <appearances.pb.h>
 
+#ifdef FEATURE_EXTENSIONS
+	#include "extensions/extensions.hpp"
+#endif
+
 std::vector<std::weak_ptr<Creature>> checkCreatureLists[EVENT_CREATURECOUNT];
 size_t checkCreatureSizes[EVENT_CREATURECOUNT] = {}; // Track sizes for reserve
 
@@ -746,6 +750,9 @@ void Game::setGameState(GameState_t newState) {
 		}
 
 		case GAME_STATE_SHUTDOWN: {
+#ifdef FEATURE_EXTENSIONS
+			g_extensions().runShutdown();
+#endif
 			g_globalEvents().save();
 			g_globalEvents().shutdown();
 
@@ -5466,7 +5473,7 @@ void Game::playerRequestTrade(uint32_t playerId, const Position &pos, uint8_t st
 		return;
 	}
 
-	if (!g_callbacks().checkCallback(EventCallback_t::playerOnTradeRequest, &EventCallback::playerOnTradeRequest, player, tradePartner, tradeItem)) {
+	if (!g_callbacks().checkCallback<EventCallback_t::playerOnTradeRequest>(player, tradePartner, tradeItem)) {
 		return;
 	}
 
