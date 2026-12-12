@@ -1181,7 +1181,7 @@ void Player::addSkillAdvance(skills_t skill, uint64_t count) {
 	}
 
 	if (sendUpdateSkills) {
-		sendSkills();
+		m_skillsDirty = true;
 		sendStats();
 	}
 }
@@ -1765,6 +1765,37 @@ void Player::updateImpactTracker(CombatType_t type, int32_t amount) const {
 void Player::updateInputAnalyzer(CombatType_t type, int32_t amount, const std::string &target) const {
 	if (client) {
 		client->sendUpdateInputAnalyzer(type, amount, target);
+	}
+}
+
+void Player::markManagedItemActivity() {
+	m_lastManagedItemActivity = OTSYS_TIME();
+}
+
+bool Player::isManagedItemBatchActive() const {
+	return m_lastManagedItemActivity != 0 && (OTSYS_TIME() - m_lastManagedItemActivity) < 500;
+}
+
+void Player::scheduleBatchInventoryUpdate() {
+	m_batchInventoryUpdateScheduled = true;
+}
+
+void Player::executeBatchInventoryUpdate() {
+	if (!m_batchInventoryUpdateScheduled) {
+		return;
+	}
+	m_batchInventoryUpdateScheduled = false;
+
+	updateInventoryWeight();
+	updateItemsLight();
+	sendInventoryIds();
+	sendStats();
+
+	for (const auto &[containerId, containerInfo] : openContainers) {
+		const auto &container = containerInfo.container;
+		if (container && container->getTopParent() == getPlayer()) {
+			onSendContainer(container);
+		}
 	}
 }
 
@@ -3621,7 +3652,7 @@ void Player::addManaSpent(uint64_t amount) {
 
 	if (sendUpdateStats) {
 		sendStats();
-		sendSkills();
+		m_skillsDirty = true;
 	}
 }
 
@@ -8681,6 +8712,15 @@ void Player::onThink(uint32_t interval) {
 
 	sendPing();
 
+	if (m_batchInventoryUpdateScheduled) {
+		executeBatchInventoryUpdate();
+	}
+
+	if (m_skillsDirty) {
+		m_skillsDirty = false;
+		sendSkills();
+	}
+
 	MessageBufferTicks += interval;
 	if (MessageBufferTicks >= 1500) {
 		MessageBufferTicks = 0;
@@ -8736,15 +8776,23 @@ void Player::postAddNotification(const std::shared_ptr<Thing> &thing, const std:
 			requireListUpdate = oldParent != getPlayer();
 		}
 
-		updateInventoryWeight();
-		updateItemsLight();
-		sendInventoryIds();
-		sendStats();
+		if (isManagedItemBatchActive()) {
+			scheduleBatchInventoryUpdate();
+		} else {
+			updateInventoryWeight();
+			updateItemsLight();
+			sendInventoryIds();
+			sendStats();
+		}
 	}
 
 	if (const auto &item = thing->getItem()) {
 		if (const auto &container = item->getContainer()) {
-			onSendContainer(container);
+			if (isManagedItemBatchActive()) {
+				scheduleBatchInventoryUpdate();
+			} else {
+				onSendContainer(container);
+			}
 		}
 
 		if (shopOwner && !scheduledSaleUpdate && requireListUpdate) {
@@ -8812,10 +8860,14 @@ void Player::postRemoveNotification(const std::shared_ptr<Thing> &thing, const s
 			requireListUpdate = copyNewParent != getPlayer();
 		}
 
-		updateInventoryWeight();
-		updateItemsLight();
-		sendInventoryIds();
-		sendStats();
+		if (isManagedItemBatchActive()) {
+			scheduleBatchInventoryUpdate();
+		} else {
+			updateInventoryWeight();
+			updateItemsLight();
+			sendInventoryIds();
+			sendStats();
+		}
 	}
 
 	if (const auto &item = copyThing->getItem()) {
@@ -8825,7 +8877,11 @@ void Player::postRemoveNotification(const std::shared_ptr<Thing> &thing, const s
 			if (container->isRemoved() || !Position::areInRange<1, 1, 0>(getPosition(), container->getPosition())) {
 				autoCloseContainers(container);
 			} else if (container->getTopParent() == getPlayer()) {
-				onSendContainer(container);
+				if (isManagedItemBatchActive()) {
+					scheduleBatchInventoryUpdate();
+				} else {
+					onSendContainer(container);
+				}
 			} else if (const auto &topContainer = std::dynamic_pointer_cast<Container>(container->getTopParent())) {
 				if (const auto &depotChest = std::dynamic_pointer_cast<DepotChest>(topContainer)) {
 					bool isOwner = false;
