@@ -2,6 +2,11 @@ local lionsRockSanctuaryPos = Position(33073, 32300, 9)
 local lionsRockSanctuaryRockId = 1852
 local lionsRockSanctuaryFountainId = 6389
 
+-- How long (ms) the puzzle stays lit before an unfinished attempt is cleared.
+-- Tune to taste. 5 minutes is plenty to walk the 4 sockets; the old 60s was the
+-- main reason players "placed all gems but the fountain never appeared".
+local LIONS_ROCK_RESET_DELAY = 5 * 60 * 1000
+
 local shrine = {
 	-- ice shrine
 	[3029] = {
@@ -32,57 +37,68 @@ local shrine = {
 	},
 }
 
-local lionsRock = {
-	[25006] = {
-		itemId = 21441,
-		itemPos = { x = 33069, y = 32298, z = 9 },
-		storage = Storage.Quest.U10_70.LionsRock.Questline,
-		value = 6,
-		item = 3030,
-		fieldId = 21462,
-		message = "You place the ruby on the small socket. A red flame begins to burn.",
-		effect = CONST_ME_MAGIC_RED,
-	},
-	[25007] = {
-		itemId = 21442,
-		itemPos = { x = 33069, y = 32302, z = 9 },
-		storage = Storage.Quest.U10_70.LionsRock.Questline,
-		value = 7,
-		item = 3029,
-		fieldId = 21463,
-		message = "You place the sapphire on the small socket. A blue flame begins to burn.",
-		effect = CONST_ME_MAGIC_BLUE,
-	},
-	[25008] = {
-		itemId = 21440,
-		itemPos = { x = 33077, y = 32302, z = 9 },
-		storage = Storage.Quest.U10_70.LionsRock.Questline,
-		value = 8,
-		item = 3033,
-		fieldId = 21464,
-		message = "You place the amethyst on the small socket. A violet flame begins to burn.",
-		effect = CONST_ME_PURPLESMOKE,
-	},
-	[25009] = {
-		itemId = 21437,
-		itemPos = { x = 33077, y = 32298, z = 9 },
-		storage = Storage.Quest.U10_70.LionsRock.Questline,
-		value = 9,
-		item = 9057,
-		fieldId = 21465,
-		message = "You place the topaz on the small socket. A yellow flame begins to burn.",
-		effect = CONST_ME_BLOCKHIT,
-	},
+-- The four gem sockets. `fireId` is the flame item created on `firePos`.
+-- Placement is gated on the gem matching the socket and the socket not being lit
+-- yet — NOT on an exact Questline value, so order no longer matters.
+local lionsRockSockets = {
+	[25006] = { gem = 3030, firePos = Position(33069, 32298, 9), fireId = 21462, effect = CONST_ME_MAGIC_RED, message = "You place the ruby on the small socket. A red flame begins to burn." },
+	[25007] = { gem = 3029, firePos = Position(33069, 32302, 9), fireId = 21463, effect = CONST_ME_MAGIC_BLUE, message = "You place the sapphire on the small socket. A blue flame begins to burn." },
+	[25008] = { gem = 3033, firePos = Position(33077, 32302, 9), fireId = 21464, effect = CONST_ME_PURPLESMOKE, message = "You place the amethyst on the small socket. A violet flame begins to burn." },
+	[25009] = { gem = 9057, firePos = Position(33077, 32298, 9), fireId = 21465, effect = CONST_ME_BLOCKHIT, message = "You place the topaz on the small socket. A yellow flame begins to burn." },
 }
+
+-- Count the fires currently lit, reading straight from the map.
+local function lionsRockLitCount()
+	local count = 0
+	for _, socket in pairs(lionsRockSockets) do
+		if Tile(socket.firePos):getItemById(socket.fireId) then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+-- Remove every lit fire from the sockets.
+local function lionsRockClearFires()
+	for _, socket in pairs(lionsRockSockets) do
+		local fire = Tile(socket.firePos):getItemById(socket.fireId)
+		if fire then
+			fire:remove()
+		end
+	end
+end
+
+-- True while the central rock is still a rock (i.e. no active fountain).
+local function lionsRockRockIsPresent()
+	return Tile(lionsRockSanctuaryPos):getItemById(lionsRockSanctuaryRockId) ~= nil
+end
+
+-- Group reset for abandoned attempts. Guarded so timers never stack.
+local lionsRockResetScheduled = false
+local function lionsRockScheduleReset()
+	if lionsRockResetScheduled then
+		return
+	end
+	lionsRockResetScheduled = true
+	addEvent(function()
+		lionsRockResetScheduled = false
+		local lit = lionsRockLitCount()
+		-- Only wipe an unfinished attempt; never touch a solved/consumed puzzle.
+		if lit > 0 and lit < 4 and lionsRockRockIsPresent() then
+			lionsRockClearFires()
+		end
+	end, LIONS_ROCK_RESET_DELAY)
+end
 
 local gems = Action()
 
 function gems.onUse(player, item, fromPosition, target, toPosition, isHotkey)
-	local questStorage = player:getStorageValue(Storage.Quest.U10_70.LionsRock.Questline)
-	if questStorage >= 11 then
+	-- Re-run after the 24h cooldown: reset progress and clear any leftover fires.
+	if player:getStorageValue(Storage.Quest.U10_70.LionsRock.Questline) >= 11 then
 		if player:getStorageValue(Storage.Quest.U10_70.LionsRock.Time) < os.time() then
 			player:setStorageValue(Storage.Quest.U10_70.LionsRock.Questline, 6)
 			player:setStorageValue(Storage.Quest.U10_70.LionsRock.LionsRockFields, 0)
+			lionsRockClearFires()
 		else
 			return true
 		end
@@ -127,71 +143,63 @@ function gems.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 		end
 	end
 
-	-- Use gems in the tile of lions rock quest
-	local setting = lionsRock[target.uid]
-	if not setting then
+	-- Lion's Rock gem sockets
+	local socket = lionsRockSockets[target.uid]
+	if not socket then
 		return false
 	end
 
-	-- Reset lion's fields
-	local function lionsRockFieldReset(playerId, resetSetting)
-		local resetPlayer = Player(playerId)
-		if not resetPlayer then
-			return false
-		end
-		local gemSpot = Tile(resetSetting.itemPos):getItemById(resetSetting.fieldId)
-		if gemSpot then
-			resetPlayer:setStorageValue(Storage.Quest.U10_70.LionsRock.LionsRockFields, resetPlayer:getStorageValue(Storage.Quest.U10_70.LionsRock.LionsRockFields) - 1)
-			gemSpot:remove()
-			return true
-		end
+	-- Fountain already raised: don't accept gems, point the player to the fountain.
+	if not lionsRockRockIsPresent() then
+		player:sendCancelMessage("The sockets lie dormant. Draw the treasure from the fountain at the center first.")
+		return true
 	end
 
-	-- Check if all lion's fields are set
-	local function checkLionsRockFields(checkPlayer, storage)
-		if checkPlayer:getStorageValue(Storage.Quest.U10_70.LionsRock.LionsRockFields) == 3 then
-			local stone = Tile(lionsRockSanctuaryPos):getItemById(lionsRockSanctuaryRockId)
-			if stone then
-				stone:transform(lionsRockSanctuaryFountainId)
-				lionsRockSanctuaryPos:sendMagicEffect(CONST_ME_THUNDER)
-				checkPlayer:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Something happens at the center of the room ...")
-				checkPlayer:setStorageValue(storage, 10)
-				return true
-			end
-		end
+	-- Must have reached the gem-placing phase.
+	if player:getStorageValue(Storage.Quest.U10_70.LionsRock.Questline) < 6 then
+		player:sendCancelMessage("The sockets do not react. You are not yet worthy to light them.")
+		return true
 	end
 
-	-- Delay to create lion's field
-	local function lionsRockCreateField(playerId, itemPos, fieldId, storage)
-		local createPlayer = Player(playerId)
-		if not createPlayer then
-			return false
-		end
-		local gemSpot = Tile(itemPos):getItemById(fieldId)
-		if not gemSpot then
-			Game.createItem(fieldId, 1, itemPos)
-			createPlayer:setStorageValue(Storage.Quest.U10_70.LionsRock.LionsRockFields, createPlayer:getStorageValue(Storage.Quest.U10_70.LionsRock.LionsRockFields) + 1)
-			checkLionsRockFields(createPlayer, storage)
-			return true
-		end
+	-- Wrong gem for this socket -> tell the player instead of failing silently.
+	if item.itemid ~= socket.gem then
+		player:sendCancelMessage("This gem does not fit into this socket.")
+		return true
 	end
 
-	if player:getStorageValue(setting.storage) == setting.value then
-		if setting.item == item.itemid then
-			local gemSpot = Tile(setting.itemPos):getItemById(setting.fieldId)
-			if not gemSpot then
-				toPosition:sendMagicEffect(setting.effect)
-				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, setting.message)
-				item:remove(1)
-				player:setStorageValue(setting.storage, setting.value + 1)
-				addEvent(lionsRockCreateField, 2 * 1000, player:getId(), setting.itemPos, setting.fieldId, setting.storage)
-				addEvent(lionsRockFieldReset, 60 * 1000, player:getId(), setting)
-				return true
-			end
-		end
+	-- Socket already lit -> clear feedback rather than a dead click.
+	if Tile(socket.firePos):getItemById(socket.fireId) then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "A flame is already burning on this socket.")
+		return true
 	end
 
-	return false
+	-- Light the socket.
+	Game.createItem(socket.fireId, 1, socket.firePos)
+	toPosition:sendMagicEffect(socket.effect)
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, socket.message)
+	item:remove(1)
+
+	-- Keep the questlog marker in sync with the fires actually lit (6..10).
+	local lit = lionsRockLitCount()
+	player:setStorageValue(Storage.Quest.U10_70.LionsRock.Questline, 6 + lit)
+	player:setStorageValue(Storage.Quest.U10_70.LionsRock.LionsRockFields, lit)
+
+	if lit >= 4 then
+		-- All four lit: raise the fountain and clear the sockets.
+		local stone = Tile(lionsRockSanctuaryPos):getItemById(lionsRockSanctuaryRockId)
+		if stone then
+			stone:transform(lionsRockSanctuaryFountainId)
+			lionsRockSanctuaryPos:sendMagicEffect(CONST_ME_THUNDER)
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Something happens at the center of the room ...")
+			player:setStorageValue(Storage.Quest.U10_70.LionsRock.Questline, 10)
+		end
+		lionsRockClearFires()
+	else
+		-- Keep / start the abandonment timer.
+		lionsRockScheduleReset()
+	end
+
+	return true
 end
 
 for index, value in pairs(shrine) do
