@@ -1,4 +1,5 @@
 local config = {
+	{ position = { x = 32164, y = 31293, z = 6 }, itemId = 1066 },
 	{ position = { x = 32164, y = 31292, z = 6 }, itemId = 6291 },
 	{ position = { x = 32163, y = 31292, z = 6 }, itemId = 6284 },
 	{ position = { x = 32162, y = 31292, z = 6 }, itemId = 6295 },
@@ -18,6 +19,38 @@ local config = {
 	{ position = { x = 32161, y = 31293, z = 6 }, itemId = 6296 },
 }
 
+-- The ice crack's own hole: a mud stain (1066) while closed, an icy hole (610) for a
+-- minute after someone falls in, then the original ice with the stain on top again.
+local holePosition = Position(32164, 31293, 6)
+local holeIceId = 6686
+local holeOpenSeconds = 60
+
+local function closeIceHole(position)
+	local tile = Tile(position)
+	local ground = tile and tile:getGround()
+	if not ground or ground:getId() ~= 610 then
+		return
+	end
+
+	ground:transform(holeIceId)
+	if Game.getStorageValue(GlobalStorage.IceCrack) == 1 and not tile:getItemById(1066) then
+		Game.createItem(1066, 1, position)
+	end
+end
+
+local function openIceHole(position)
+	local tile = Tile(position)
+	local stain = tile and tile:getItemById(1066)
+	local ground = tile and tile:getGround()
+	if not stain or not ground then
+		return
+	end
+
+	stain:remove()
+	ground:transform(610)
+	addEvent(closeIceHole, holeOpenSeconds * 1000, position)
+end
+
 local function removeIceCrack(position, itemId)
 	local iceCrack = Tile(position):getItemById(itemId)
 	if iceCrack then
@@ -32,14 +65,8 @@ function iceCrack.onStepIn(creature, item, position, fromPosition)
 	if not player then
 		return true
 	end
-
-	local holePos = { x = 32164, y = 31293, z = 6 }
-	local tile = Tile(holePos)
-	if not tile or not tile:getItemById(610) then
-		local holeItem = Game.createItem(610, 1, holePos)
-		if holeItem then
-			holeItem:decay()
-		end
+	if position.x == holePosition.x and position.y == holePosition.y and position.z == holePosition.z then
+		openIceHole(holePosition)
 	end
 
 	if Game.getStorageValue(GlobalStorage.IceCrack) ~= 1 then
