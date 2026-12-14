@@ -8,8 +8,22 @@ local changes = {
 	[7] = { centerPos = Position(33648, 32148, 15), nextPos = Position(33611, 32055, 15) },
 }
 
+-- ids of the pending events of the current lava run
+local lavaEvents = {}
+
+local function stopLavaEvents()
+	for i = 1, #lavaEvents do
+		stopEvent(lavaEvents[i])
+	end
+	lavaEvents = {}
+end
+
 local function checkCounter()
 	local storage = Game.getStorageValue(GlobalStorage.HeroRathleton.LavaChange)
+	if not changes[storage] then
+		stopLavaEvents()
+		return true
+	end
 	if storage == 7 then
 		local spectators = Game.getSpectators(changes[storage].centerPos, false, false, 13, 13, 13, 13)
 		for i = 1, #spectators do
@@ -24,7 +38,7 @@ local function checkCounter()
 		end
 		Game.setStorageValue(GlobalStorage.HeroRathleton.LavaChange, 0)
 		Game.setStorageValue(GlobalStorage.HeroRathleton.LavaRunning, 0)
-		stopEvent(checkCounter)
+		stopLavaEvents()
 		return true
 	end
 	if Game.getStorageValue(GlobalStorage.HeroRathleton.LavaCounter) < 5 then
@@ -40,7 +54,7 @@ local function checkCounter()
 		end
 		Game.setStorageValue(GlobalStorage.HeroRathleton.LavaChange, 0)
 		Game.setStorageValue(GlobalStorage.HeroRathleton.LavaRunning, 0)
-		stopEvent(checkCounter)
+		stopLavaEvents()
 		return true
 	end
 	local spectators = Game.getSpectators(changes[storage].centerPos, false, false, 13, 13, 13, 13)
@@ -52,7 +66,7 @@ local function checkCounter()
 	end
 	if storage < 7 then
 		for p = 1, 5 do
-			addEvent(Game.createMonster, 15 * 1000, "raging fire", changes[storage].nextPos, true, true)
+			lavaEvents[#lavaEvents + 1] = addEvent(Game.createMonster, 15 * 1000, "raging fire", changes[storage].nextPos, true, true)
 		end
 	end
 	Game.setStorageValue(GlobalStorage.HeroRathleton.LavaChange, Game.getStorageValue(GlobalStorage.HeroRathleton.LavaChange) + 1)
@@ -90,12 +104,14 @@ function lava.onStepIn(creature, item, position, fromPosition)
 	end
 	if Game.getStorageValue(GlobalStorage.HeroRathleton.FourthMachines) >= 7 then
 		if Game.getStorageValue(GlobalStorage.HeroRathleton.LavaRunning) < 1 then
-			addEvent(Game.setStorageValue, 1 * 30 * 1000, GlobalStorage.HeroRathleton.LavaRunning, 1)
+			-- a second player within the first 30 s restarts the schedule instead of adding another one
+			stopLavaEvents()
+			lavaEvents[#lavaEvents + 1] = addEvent(Game.setStorageValue, 1 * 30 * 1000, GlobalStorage.HeroRathleton.LavaRunning, 1)
 			for i = 1, 5 do
-				addEvent(Game.createMonster, 1 * 30 * 1000, "raging fire", Position(33552, 32049, 15), true, true)
+				lavaEvents[#lavaEvents + 1] = addEvent(Game.createMonster, 1 * 30 * 1000, "raging fire", Position(33552, 32049, 15), true, true)
 			end
 			for a = 1, 7 do
-				addEvent(checkCounter, a * 60 * 1000)
+				lavaEvents[#lavaEvents + 1] = addEvent(checkCounter, a * 60 * 1000)
 			end
 		end
 		Game.setStorageValue(GlobalStorage.HeroRathleton.LavaChange, 1)
