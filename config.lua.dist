@@ -330,7 +330,7 @@ onlyPremiumAccount = false
 -- NOTE: allowLureCreatures if true monsters can be lured far from spawn, if false they will despawn
 -- NOTE: blockRespawn if true players block monster respawns on their spot
 -- NOTE: enableOfflineTraining if false will disable offline training from beds only, set false at skill_trainer.lua if you want to completly disable the system
--- Note: set multiplyElementalProtection to false will add the value instead of the normal multiplier behavior
+-- NOTE: set multiplyElementalProtection to false will add the value instead of the normal multiplier behavior
 autoLoot = false
 autoBank = false
 toggleGoldPouchAllowAnything = false
