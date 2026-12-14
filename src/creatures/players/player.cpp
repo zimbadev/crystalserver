@@ -3941,7 +3941,7 @@ BlockType_t Player::blockHit(const std::shared_ptr<Creature> &attacker, const Co
 	if (damage > 0) {
 		const bool multiplyElementalProtection = g_configManager().getBoolean(MULTIPLY_ELEMENTAL_PROTECTION);
 		int32_t additiveAbsorbPercent = 0;
-		
+
 		for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; ++slot) {
 			if (!isItemAbilityEnabled(static_cast<Slots_t>(slot))) {
 				continue;
