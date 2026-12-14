@@ -267,6 +267,9 @@ namespace {
 	void calculateAbsorbValues(const std::shared_ptr<Player> &player, NetworkMessage &msg, uint8_t &combats, bool fromPlayerSkills = false) {
 		alignas(16) uint16_t damageModifiers[COMBAT_COUNT] = { 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000 };
 
+		const bool multiplyElementalProtection = g_configManager().getBoolean(MULTIPLY_ELEMENTAL_PROTECTION);
+		int32_t additiveAbsorb[COMBAT_COUNT] = {};
+
 		for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; ++slot) {
 			if (!player->isItemAbilityEnabled(static_cast<Slots_t>(slot))) {
 				continue;
@@ -283,7 +286,11 @@ namespace {
 			}
 
 			for (uint16_t i = 0; i < COMBAT_COUNT; ++i) {
-				damageModifiers[i] *= (std::floor(100. - itemType.abilities->absorbPercent[i]) / 100.);
+				if (multiplyElementalProtection) {
+					damageModifiers[i] *= (std::floor(100. - itemType.abilities->absorbPercent[i]) / 100.);
+				} else {
+					additiveAbsorb[i] += itemType.abilities->absorbPercent[i];
+				}
 			}
 
 			uint8_t imbuementSlots = itemType.imbuementSlot;
@@ -307,9 +314,20 @@ namespace {
 
 						g_logger().debug("[cyclopedia damage reduction] imbued item {}, reduced {} percent, for element {}", item->getName(), imbuementAbsorbPercent, combatTypeToName(indexToCombatType(combat)));
 
-						damageModifiers[combat] *= (std::floor(100. - imbuementAbsorbPercent) / 100.);
+						if (multiplyElementalProtection) {
+							damageModifiers[combat] *= (std::floor(100. - imbuementAbsorbPercent) / 100.);
+						} else {
+							additiveAbsorb[combat] += imbuementAbsorbPercent;
+						}
 					}
 				}
+			}
+		}
+
+		if (!multiplyElementalProtection) {
+			const int32_t minResistance = g_configManager().getNumber(MIN_ELEMENTAL_RESISTANCE);
+			for (uint16_t i = 0; i < COMBAT_COUNT; ++i) {
+				damageModifiers[i] = static_cast<uint16_t>(10000 - 100 * std::clamp<int32_t>(additiveAbsorb[i], minResistance, 100));
 			}
 		}
 

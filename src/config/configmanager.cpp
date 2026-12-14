@@ -138,6 +138,7 @@ bool ConfigManager::load() {
 	loadBoolConfig(L, METRICS_ENABLE_OSTREAM, "metricsEnableOstream", false);
 	loadBoolConfig(L, METRICS_ENABLE_PROMETHEUS, "metricsEnablePrometheus", false);
 	loadBoolConfig(L, MOUNT_SOUNDS, "mountSounds", true);
+	loadBoolConfig(L, MULTIPLY_ELEMENTAL_PROTECTION, "multiplyElementalProtection", true);
 	loadBoolConfig(L, ONLY_INVITED_CAN_MOVE_HOUSE_ITEMS, "onlyInvitedCanMoveHouseItems", true);
 	loadBoolConfig(L, ONLY_PREMIUM_ACCOUNT, "onlyPremiumAccount", false);
 	loadBoolConfig(L, PARTY_AUTO_SHARE_EXPERIENCE, "partyAutoShareExperience", true);

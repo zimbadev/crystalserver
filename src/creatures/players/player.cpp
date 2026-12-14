@@ -3939,6 +3939,9 @@ BlockType_t Player::blockHit(const std::shared_ptr<Creature> &attacker, const Co
 	}
 
 	if (damage > 0) {
+		const bool multiplyElementalProtection = g_configManager().getBoolean(MULTIPLY_ELEMENTAL_PROTECTION);
+		int32_t additiveAbsorbPercent = 0;
+		
 		for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; ++slot) {
 			if (!isItemAbilityEnabled(static_cast<Slots_t>(slot))) {
 				continue;
@@ -3958,7 +3961,11 @@ BlockType_t Player::blockHit(const std::shared_ptr<Creature> &attacker, const Co
 				const int16_t &imbuementAbsorbPercent = imbuementInfo.imbuement->absorbPercent[combatTypeToIndex(combatType)];
 
 				if (imbuementAbsorbPercent != 0) {
-					damage -= std::ceil(damage * (imbuementAbsorbPercent / 100.));
+					if (multiplyElementalProtection) {
+						damage -= std::ceil(damage * (imbuementAbsorbPercent / 100.));
+					} else {
+						additiveAbsorbPercent += imbuementAbsorbPercent;
+					}
 				}
 			}
 
@@ -3987,7 +3994,11 @@ BlockType_t Player::blockHit(const std::shared_ptr<Creature> &attacker, const Co
 				}
 
 				if (totalAbsorbPercent != 0) {
-					damage -= std::round(damage * (totalAbsorbPercent / 100.0));
+					if (multiplyElementalProtection) {
+						damage -= std::round(damage * (totalAbsorbPercent / 100.0));
+					} else {
+						additiveAbsorbPercent += totalAbsorbPercent;
+					}
 
 					const auto charges = item->getAttribute<uint16_t>(ItemAttribute_t::CHARGES);
 					if (charges != 0) {
@@ -3995,6 +4006,12 @@ BlockType_t Player::blockHit(const std::shared_ptr<Creature> &attacker, const Co
 					}
 				}
 			}
+		}
+
+		// Additive mode: items + imbuements are summed and applied once
+		if (!multiplyElementalProtection && additiveAbsorbPercent != 0) {
+			additiveAbsorbPercent = std::clamp<int32_t>(additiveAbsorbPercent, g_configManager().getNumber(MIN_ELEMENTAL_RESISTANCE), 100);
+			damage -= static_cast<int32_t>(std::round(damage * (additiveAbsorbPercent / 100.0)));
 		}
 
 		// Vocation absorb
@@ -5838,6 +5855,9 @@ void Player::updateDamageReductionFromItemAbility(
 }
 
 double_t Player::calculateDamageReduction(double_t currentTotal, int16_t resistance) const {
+	if (!g_configManager().getBoolean(MULTIPLY_ELEMENTAL_PROTECTION)) {
+		return currentTotal + resistance;
+	}
 	return (100 - currentTotal) / 100.0 * resistance + currentTotal;
 }
 
