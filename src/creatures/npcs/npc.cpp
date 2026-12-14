@@ -543,6 +543,8 @@ void Npc::onPlayerSellAllLoot(uint32_t playerId, uint16_t itemId, bool ignore, u
 			}
 		}
 
+		player->markManagedItemActivity();
+
 		for (const auto &[m_itemId, amount] : toSell) {
 			onPlayerSellItem(player, m_itemId, 0, amount, ignore, totalPrice, container);
 		}
@@ -603,6 +605,7 @@ void Npc::onPlayerSellAllLoot(uint32_t playerId, uint16_t itemId, bool ignore, u
 			}
 		}
 
+		player->executeBatchInventoryUpdate();
 		player->openPlayerContainers();
 	}
 }

@@ -71,6 +71,8 @@ std::optional<ValueWrapper> KVStore::get(const std::string &key, bool forceLoad 
 		auto value = load(key);
 		if (value) {
 			setLocked(key, *value);
+		} else {
+			setLocked(key, ValueWrapper::absent());
 		}
 		return value;
 	}

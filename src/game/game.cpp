@@ -3540,6 +3540,8 @@ ReturnValue Game::internalCollectManagedItems(const std::shared_ptr<Player> &pla
 		return RETURNVALUE_NOTPOSSIBLE;
 	}
 
+	player->markManagedItemActivity();
+
 	// Send money to the bank
 	if (g_configManager().getBoolean(AUTOBANK)) {
 		if (item->getID() == ITEM_GOLD_COIN || item->getID() == ITEM_PLATINUM_COIN || item->getID() == ITEM_CRYSTAL_COIN) {
@@ -8700,6 +8702,10 @@ void Game::applyOffensiveCharmRune(
 void Game::applyManaLeech(
 	const std::shared_ptr<Player> &attackerPlayer, const std::shared_ptr<Monster> &targetMonster, const std::shared_ptr<Creature> &target, const CombatDamage &damage, const int32_t &realDamage
 ) const {
+	if (attackerPlayer->getMana() >= attackerPlayer->getMaxMana()) {
+		return;
+	}
+
 	// Wheel of destiny bonus - mana leech chance and amount
 	auto wheelLeechChance = attackerPlayer->wheel()->checkDrainBodyLeech(target, SKILL_MANA_LEECH_CHANCE);
 	auto wheelLeechAmount = attackerPlayer->wheel()->checkDrainBodyLeech(target, SKILL_MANA_LEECH_AMOUNT);
@@ -8729,13 +8735,19 @@ void Game::applyManaLeech(
 	tmpDamage.primary.type = COMBAT_MANADRAIN;
 	tmpDamage.primary.value = calculateLeechAmount(realDamage, manaSkill, affected);
 
-	Combat::doCombatMana(nullptr, attackerPlayer, tmpDamage, tmpParams);
+	if (tmpDamage.primary.value > 0 && attackerPlayer->getMana() < attackerPlayer->getMaxMana()) {
+		Combat::doCombatMana(nullptr, attackerPlayer, tmpDamage, tmpParams);
+	}
 }
 
 // Life leech
 void Game::applyLifeLeech(
 	const std::shared_ptr<Player> &attackerPlayer, const std::shared_ptr<Monster> &targetMonster, const std::shared_ptr<Creature> &target, const CombatDamage &damage, const int32_t &realDamage
 ) const {
+	if (attackerPlayer->getHealth() >= attackerPlayer->getMaxHealth()) {
+		return;
+	}
+
 	// Wheel of destiny bonus - life leech chance and amount
 	auto wheelLeechChance = attackerPlayer->wheel()->checkDrainBodyLeech(target, SKILL_LIFE_LEECH_CHANCE);
 	auto wheelLeechAmount = attackerPlayer->wheel()->checkDrainBodyLeech(target, SKILL_LIFE_LEECH_AMOUNT);
@@ -8771,7 +8783,7 @@ void Game::applyLifeLeech(
 		}
 	}
 
-	if (tmpDamage.primary.value > 0) {
+	if (tmpDamage.primary.value > 0 && attackerPlayer->getHealth() < attackerPlayer->getMaxHealth()) {
 		Combat::doCombatHealth(nullptr, attackerPlayer, tmpDamage, tmpParams);
 	}
 }

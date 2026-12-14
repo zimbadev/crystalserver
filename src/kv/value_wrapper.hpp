@@ -46,6 +46,17 @@ public:
 		return wrapper;
 	}
 
+	static ValueWrapper absent() {
+		ValueWrapper wrapper;
+		wrapper.deleted_ = true;
+		wrapper.absent_ = true;
+		return wrapper;
+	}
+
+	bool isAbsent() const {
+		return absent_;
+	}
+
 	template <typename T>
 	T get() const {
 		static_assert(std::is_same_v<T, StringType> || std::is_same_v<T, BooleanType> || std::is_same_v<T, IntType> || std::is_same_v<T, DoubleType> || std::is_same_v<T, ArrayType> || std::is_same_v<T, MapType>, "Invalid type T");
@@ -88,6 +99,7 @@ public:
 
 	void setDeleted(bool deleted) {
 		deleted_ = deleted;
+		absent_ = false;
 	}
 
 	bool isDeleted() const {
@@ -124,6 +136,7 @@ private:
 	ValueVariant data_;
 	uint64_t timestamp_ = 0;
 	bool deleted_ = false;
+	bool absent_ = false;
 
 	template <typename Iter>
 	static MapType createMapFromRange(Iter begin, Iter end, uint64_t timestamp) {

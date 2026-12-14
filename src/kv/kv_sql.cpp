@@ -75,6 +75,10 @@ bool KVSQL::save(const std::string &key, const ValueWrapper &value) {
 }
 
 bool KVSQL::prepareSave(const std::string &key, const ValueWrapper &value, DBInsert &update) const {
+	if (value.isAbsent()) {
+		return true;
+	}
+
 	const auto protoValue = ProtoSerializable::toProto(value);
 	std::string data;
 	if (!protoValue.SerializeToString(&data)) {
