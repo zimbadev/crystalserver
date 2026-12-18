@@ -132,7 +132,6 @@ monster.immunities = {
 
 mType.onThink = function(monster, interval)
 	onRottenMonsterThink(monster, interval)
-	return true
 end
 
 mType:register(monster)
