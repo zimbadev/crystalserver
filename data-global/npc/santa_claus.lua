@@ -81,7 +81,8 @@ local veryRareItems = {
 }
 
 local function getReward()
-	local rewardTable = {}
+	-- Rolls above 90 fall back to a normal present.
+	local rewardTable = normalItems
 	local random = math.random(100)
 	if random <= 90 then
 		rewardTable = normalItems

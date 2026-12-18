@@ -52,6 +52,7 @@ end
 
 local storeTable = {}
 local itemsTable = {
+	["present bag"] = { itemId = 6496, count = 1 },
 	["gingerbreadman"] = { itemId = 6500, count = 1 },
 	["christmas cookie tray"] = { itemId = 20310, count = 1 },
 	["gingerbread recipe"] = { itemId = 174, count = 10 },
@@ -76,20 +77,21 @@ local itemsTable = {
 	["santa ahau"] = { itemId = 42175, count = 250 },
 }
 
+local function onTradeRequest(npc, creature)
+	local offers = {}
+	for name in pairs(itemsTable) do
+		offers[#offers + 1] = "{" .. name .. "}"
+	end
+	npcHandler:say("I have these offers: " .. table.concat(offers, ", "), npc, creature)
+	return false
+end
+
 local function creatureSayCallback(npc, creature, type, message)
 	local player = Player(creature)
 	local playerId = player:getId()
 
 	if not npcHandler:checkInteraction(npc, creature) then
 		return false
-	end
-
-	if MsgContains(message, "offers") then
-		local text = "I have these offers: "
-		for i, v in pairs(itemsTable) do
-			text = text .. "{" .. i .. "}, "
-		end
-		npcHandler:say(text, npc, creature)
 	end
 
 	if npcHandler:getTopic(playerId) == 0 then
@@ -126,9 +128,9 @@ local function creatureSayCallback(npc, creature, type, message)
 				npcHandler:say("You don't have enough of tokens.", npc, creature)
 				npcHandler:setTopic(playerId, 0)
 			end
-		end
-	elseif npcHandler:getTopic(playerId) > 0 then
-		if MsgContains(message, "no") then
+		elseif message:lower() == "no" then
+			storeTable[playerId] = nil
+			npcHandler:setTopic(playerId, 0)
 			npcHandler:say("Come back when you are ready to trade some tokens!", npc, creature)
 		end
 	end
@@ -157,6 +159,7 @@ local function onReleaseFocus(npc, creature)
 end
 
 npcHandler:setCallback(CALLBACK_REMOVE_INTERACTION, onReleaseFocus)
+npcHandler:setCallback(CALLBACK_ON_TRADE_REQUEST, onTradeRequest)
 
 npcHandler:setCallback(CALLBACK_MESSAGE_DEFAULT, creatureSayCallback)
 
