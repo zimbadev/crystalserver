@@ -38,7 +38,7 @@ end
 
 local actions_library_parchment = Action()
 
-function onUse(player, item, fromPosition, target, toPosition, isHotkey)
+function actions_library_parchment.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	if toPosition == deskPosition then
 		if isStuck(false) then
 			player:say("THE DARK KNOWLEDGE PILLS THE BOOK WITH RAW POWER. READY TO BE UNLEASHED!", TALKTYPE_MONSTER_SAY)
