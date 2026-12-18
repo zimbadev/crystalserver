@@ -265,12 +265,34 @@ local function playerAddContainerItem(params, item)
 	return true
 end
 
+-- Older arena chests recorded the chosen category instead of the tier.
+local arena = Storage.Quest.U8_0.BarbarianArena
+local arenaRewards = {
+	[arena.RewardGreenhorn] = { door = arena.GreenhornDoor, legacy = { arena.RewardGreenhornPresent, arena.RewardGreenhornBP, arena.RewardGreenhornWeapons } },
+	[arena.RewardScrapper] = { door = arena.ScrapperDoor, legacy = { arena.RewardScrapperPresent, arena.RewardScrapperBP, arena.RewardScrapperWeapons } },
+	[arena.RewardWarlord] = { door = arena.WarlordDoor, legacy = { arena.RewardWarlordPresent, arena.RewardWarlordBP, arena.RewardWarlordWeapons } },
+}
+
 local questReward = Action()
 
 function questReward.onUse(player, item, fromPosition, itemEx, toPosition)
 	local setting = ChestUnique[item.uid]
 	if not setting then
 		return true
+	end
+
+	local tier = arenaRewards[setting.storage]
+	if tier then
+		if player:getStorageValue(tier.door) < 1 then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You must complete this arena first.")
+			return true
+		end
+		for _, storage in ipairs(tier.legacy) do
+			if player:getStorageValue(storage) >= 1 then
+				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "The " .. getItemName(setting.itemId) .. " is empty.")
+				return true
+			end
+		end
 	end
 
 	if setting.weight then
