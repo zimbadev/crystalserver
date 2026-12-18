@@ -158,7 +158,7 @@ public:
 	void setNewOwnerGuid(int32_t newOwnerGuid, bool serverStartup);
 	void clearHouseInfo(bool preventOwnerDeletion);
 	bool tryTransferOwnership(const std::shared_ptr<Player> &player, bool serverStartup);
-	void setOwner(uint32_t guid, bool updateDatabase = true, const std::shared_ptr<Player> &player = nullptr);
+	bool setOwner(uint32_t guid, bool updateDatabase = true, const std::shared_ptr<Player> &player = nullptr);
 	uint32_t getOwner() const {
 		return owner;
 	}
@@ -335,6 +335,7 @@ public:
 
 private:
 	bool transferToDepot() const;
+	void removeAllItems() const;
 
 	AccessList guestList;
 	AccessList subOwnerList;
