@@ -19,6 +19,7 @@
 
 #include "lua/callbacks/callbacks_definitions.hpp"
 #include "lua/callbacks/event_callback.hpp"
+#include "lua/callbacks/event_signatures.hpp"
 
 class EventCallback;
 
@@ -141,6 +142,30 @@ public:
 			}
 		}
 		return allCallbacksSucceeded;
+	}
+
+	// Typed forms of the three templates above, for events declared in event_signatures.hpp: the Lua callbacks
+	// first, through the templates above and the method EventSignature<E>::kLuaMethod, then the C++ subscribers
+	// (FEATURE_EXTENSIONS only).
+	template <EventCallback_t E, typename... Args>
+	void executeCallback(Args &&... args) {
+		static_assert(EventArgumentsMatch<E, Args...>, "call-site arguments do not match EventSignature<E> (event_signatures.hpp)");
+		executeCallback(E, EventSignature<E>::kLuaMethod, args...);
+		NativeSubscribers<E>::notify(args...);
+	}
+
+	template <EventCallback_t E, typename... Args>
+	[[nodiscard]] bool checkCallback(Args &&... args) {
+		static_assert(EventArgumentsMatch<E, Args...>, "call-site arguments do not match EventSignature<E> (event_signatures.hpp)");
+		return checkCallback(E, EventSignature<E>::kLuaMethod, args...) && NativeSubscribers<E>::allow(args...);
+	}
+
+	// For events whose EventCallback method returns ReturnValue (the combat checks); none is converted yet.
+	template <EventCallback_t E, typename... Args>
+	ReturnValue checkCallbackWithReturnValue(Args &&... args) {
+		static_assert(EventArgumentsMatch<E, Args...>, "call-site arguments do not match EventSignature<E> (event_signatures.hpp)");
+		const auto result = checkCallbackWithReturnValue(E, EventSignature<E>::kLuaMethod, args...);
+		return result == RETURNVALUE_NOERROR && !NativeSubscribers<E>::allow(args...) ? RETURNVALUE_NOTPOSSIBLE : result;
 	}
 
 private:

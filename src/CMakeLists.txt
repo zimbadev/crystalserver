@@ -7,6 +7,12 @@ include(GNUInstallDirs)
 # Import configurations, source definitions, and linker settings
 include(CrystalLib)
 
+# Extensions (extensions/<name>/src) are compiled into the core library. Added here, before the
+# test library below copies the sources of ${PROJECT_NAME}_lib, so the tests link the same code.
+if(FEATURE_EXTENSIONS)
+    add_subdirectory(${CMAKE_SOURCE_DIR}/extensions ${CMAKE_BINARY_DIR}/extensions)
+endif()
+
 # Define main executable target, set it up and link to main library
 add_executable(${PROJECT_NAME} main.cpp)
 

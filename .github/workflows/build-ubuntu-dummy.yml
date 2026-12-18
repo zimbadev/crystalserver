@@ -11,6 +11,8 @@ on:
       - "CMakePresets.json"
       - "cmake/**"
       - "vcpkg.json"
+      - "extensions/**"
+      - "tests/**"
 
 jobs:
   job:
