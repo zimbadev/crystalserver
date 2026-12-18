@@ -265,12 +265,14 @@ local function playerAddContainerItem(params, item)
 	return true
 end
 
--- Older arena chests recorded the chosen category instead of the tier.
-local arena = Storage.Quest.U8_0.BarbarianArena
-local arenaRewards = {
-	[arena.RewardGreenhorn] = { door = arena.GreenhornDoor, legacy = { arena.RewardGreenhornPresent, arena.RewardGreenhornBP, arena.RewardGreenhornWeapons } },
-	[arena.RewardScrapper] = { door = arena.ScrapperDoor, legacy = { arena.RewardScrapperPresent, arena.RewardScrapperBP, arena.RewardScrapperWeapons } },
-	[arena.RewardWarlord] = { door = arena.WarlordDoor, legacy = { arena.RewardWarlordPresent, arena.RewardWarlordBP, arena.RewardWarlordWeapons } },
+-- Players can claim only one reward per arena difficulty. 
+-- Check the old category-specific storages as well to prevent players
+-- who already claimed a reward from claiming another after the update.
+local barbarianArena = Storage.Quest.U8_0.BarbarianArena
+local barbarianArenaRewards = {
+	[barbarianArena.RewardGreenhorn] = { door = barbarianArena.GreenhornDoor, legacy = { barbarianArena.RewardGreenhornPresent, barbarianArena.RewardGreenhornBP, barbarianArena.RewardGreenhornWeapons } },
+	[barbarianArena.RewardScrapper] = { door = barbarianArena.ScrapperDoor, legacy = { barbarianArena.RewardScrapperPresent, barbarianArena.RewardScrapperBP, barbarianArena.RewardScrapperWeapons } },
+	[barbarianArena.RewardWarlord] = { door = barbarianArena.WarlordDoor, legacy = { barbarianArena.RewardWarlordPresent, barbarianArena.RewardWarlordBP, barbarianArena.RewardWarlordWeapons } },
 }
 
 local questReward = Action()
@@ -281,13 +283,13 @@ function questReward.onUse(player, item, fromPosition, itemEx, toPosition)
 		return true
 	end
 
-	local tier = arenaRewards[setting.storage]
-	if tier then
-		if player:getStorageValue(tier.door) < 1 then
+	local arenaTier = barbarianArenaRewards[setting.storage]
+	if arenaTier then
+		if player:getStorageValue(arenaTier.door) < 1 then
 			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You must complete this arena first.")
 			return true
 		end
-		for _, storage in ipairs(tier.legacy) do
+		for _, storage in ipairs(arenaTier.legacy) do
 			if player:getStorageValue(storage) >= 1 then
 				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "The " .. getItemName(setting.itemId) .. " is empty.")
 				return true
