@@ -163,7 +163,7 @@ local function creatureSayCallback(npc, creature, type, message)
 			npcHandler:setTopic(playerId, 0)
 		elseif npcHandler:getTopic(playerId) == 16 then
 			if player:getStorageValue(Storage.OutfitQuest.RoyalCostumeOutfit) < 1 then
-				if player:removeItem(22516, 15000) and player:removeItem(22721, 12500) then
+				if npc:takeItems(player, { [22516] = 15000, [22721] = 12500 }) then
 					npcHandler:say("Take this armor as a token of great gratitude. Let us forever remember this day, my friend!", npc, creature)
 					player:addOutfit(1457)
 					player:addOutfit(1456)
@@ -179,7 +179,7 @@ local function creatureSayCallback(npc, creature, type, message)
 		elseif npcHandler:getTopic(playerId) == 17 then
 			if player:getStorageValue(Storage.OutfitQuest.RoyalCostumeOutfit) == 1 then
 				if player:getStorageValue(Storage.OutfitQuest.RoyalCostumeOutfit) < 2 then
-					if player:removeItem(22516, 7500) and player:removeItem(22721, 6250) then
+					if npc:takeItems(player, { [22516] = 7500, [22721] = 6250 }) then
 						npcHandler:say("Take this shield as a token of great gratitude. Let us forever remember this day, my friend.", npc, creature)
 						player:addOutfitAddon(1457, 1)
 						player:addOutfitAddon(1456, 1)
@@ -198,7 +198,7 @@ local function creatureSayCallback(npc, creature, type, message)
 		elseif npcHandler:getTopic(playerId) == 18 then
 			if player:getStorageValue(Storage.OutfitQuest.RoyalCostumeOutfit) == 2 then
 				if player:getStorageValue(Storage.OutfitQuest.RoyalCostumeOutfit) < 3 then
-					if player:removeItem(22516, 7500) and player:removeItem(22721, 6250) then
+					if npc:takeItems(player, { [22516] = 7500, [22721] = 6250 }) then
 						npcHandler:say("Take this crown as a token of great gratitude. Let us forever remember this day, my friend.", npc, creature)
 						player:addOutfitAddon(1457, 2)
 						player:addOutfitAddon(1456, 2)
