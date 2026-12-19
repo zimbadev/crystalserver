@@ -265,7 +265,7 @@ local function playerAddContainerItem(params, item)
 	return true
 end
 
--- Players can claim only one reward per arena difficulty. 
+-- Players can claim only one reward per arena difficulty.
 -- Check the old category-specific storages as well to prevent players
 -- who already claimed a reward from claiming another after the update.
 local barbarianArena = Storage.Quest.U8_0.BarbarianArena
