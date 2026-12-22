@@ -18,7 +18,6 @@ monster.bosstiary = {
 	bossRace = RARITY_BANE,
 }
 
-
 monster.health = 2950
 monster.maxHealth = 2950
 monster.race = "blood"
