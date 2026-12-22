@@ -378,6 +378,39 @@ TeleportUnique = {
 		itemId = 1949,
 		itemPos = { x = 32157, y = 31126, z = 11 },
 	},
+	-- Laguna Islands sea turtles (movements/teleport/turtles.lua)
+	[3206] = {
+		itemId = 5756,
+		itemPos = { x = 32340, y = 32537, z = 7 },
+	},
+	[3207] = {
+		itemId = 5756,
+		itemPos = { x = 32359, y = 32900, z = 7 },
+	},
+	[3208] = {
+		itemId = 5756,
+		itemPos = { x = 32415, y = 32915, z = 7 },
+	},
+	[3209] = {
+		itemId = 5756,
+		itemPos = { x = 32472, y = 32868, z = 7 },
+	},
+	[3210] = {
+		itemId = 5756,
+		itemPos = { x = 32440, y = 32970, z = 7 },
+	},
+	[3211] = {
+		itemId = 5756,
+		itemPos = { x = 32490, y = 32978, z = 7 },
+	},
+	[3212] = {
+		itemId = 5756,
+		itemPos = { x = 32523, y = 32922, z = 7 },
+	},
+	[3213] = {
+		itemId = 5756,
+		itemPos = { x = 32527, y = 32950, z = 7 },
+	},
 	-- magic forcefield
 	[9056] = {
 		itemId = 1949,
