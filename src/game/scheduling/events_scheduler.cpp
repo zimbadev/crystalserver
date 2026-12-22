@@ -782,6 +782,128 @@ bool EventsScheduler::loadScheduleEventFromXml() {
 	return true;
 }
 
+bool EventsScheduler::writeCalendar() const {
+	const auto now = getTimeNow();
+	const int year = event_rules::toLocal(now).tm_year + 1900;
+	const auto yearStart = event_rules::makeLocal(year, 1, 1, 0);
+	const auto yearEnd = event_rules::makeLocal(year + 1, 1, 1, 0);
+
+	struct Entry {
+		const ScheduledEvent* event;
+		event_rules::Window window;
+	};
+	std::vector<Entry> candidates;
+	for (const auto &event : events) {
+		if (event.hidden || !event.enabled) {
+			continue;
+		}
+		// This year's windows, including one still running from last year. A window that starts
+		// next year is left out: the client would draw it on this year's pages.
+		for (const auto &window : event_rules::occurrences(event.rule, year - 1, year)) {
+			if (window.end >= yearStart && window.start < yearEnd) {
+				candidates.push_back(Entry { &event, window });
+			}
+		}
+	}
+	std::ranges::stable_sort(candidates, [](const Entry &a, const Entry &b) {
+		if (a.event->displayPriority != b.event->displayPriority) {
+			return a.event->displayPriority > b.event->displayPriority;
+		}
+		return a.window.start < b.window.start;
+	});
+
+	// The client shows at most 4 events a day: an entry that would be a 5th on any of its days
+	// is left out whole, lowest display priority first.
+	constexpr int maxPerDay = 4;
+	const auto dayKey = [](std::time_t at) {
+		const auto local = event_rules::toLocal(at);
+		return (local.tm_year + 1900) * 1000 + local.tm_yday;
+	};
+	const auto daysOf = [&dayKey](const event_rules::Window &window) {
+		std::vector<int> keys;
+		for (std::time_t day = window.start; dayKey(day) <= dayKey(window.end); day = event_rules::addDays(day, 1)) {
+			keys.push_back(dayKey(day));
+		}
+		return keys;
+	};
+	std::map<int, int> perDay;
+	std::vector<Entry> shown;
+	std::vector<std::string> dropped;
+	for (const auto &candidate : candidates) {
+		const auto keys = daysOf(candidate.window);
+		const bool fits = std::ranges::all_of(keys, [&perDay](int key) {
+			return perDay[key] < maxPerDay;
+		});
+		if (!fits) {
+			dropped.emplace_back(fmt::format("{} {}", candidate.event->name, scheduleDateText(candidate.window.start)));
+			continue;
+		}
+		for (const int key : keys) {
+			++perDay[key];
+		}
+		shown.push_back(candidate);
+	}
+	std::ranges::stable_sort(shown, [](const Entry &a, const Entry &b) {
+		return a.window.start < b.window.start;
+	});
+
+	pugi::xml_document doc;
+	auto declaration = doc.append_child(pugi::node_declaration);
+	declaration.append_attribute("version") = "1.0";
+	declaration.append_attribute("encoding") = "UTF-8";
+	doc.append_child(pugi::node_comment).set_value(" Written by the server at startup from events.xml and events.json: this year's windows as dates. Do not edit. ");
+	auto root = doc.append_child("events");
+	for (const auto &[event, window] : shown) {
+		auto node = root.append_child("event");
+		node.append_attribute("name") = event->name.c_str();
+		node.append_attribute("startdate") = scheduleDateText(window.start).c_str();
+		node.append_attribute("enddate") = scheduleDateText(window.end).c_str();
+		node.append_attribute("starthour") = scheduleHourText(window.start).c_str();
+		node.append_attribute("endhour") = scheduleHourText(window.end).c_str();
+		node.append_child("description").append_attribute("description") = event->description.c_str();
+		auto colors = node.append_child("colors");
+		colors.append_attribute("colordark") = event->colorDark.c_str();
+		colors.append_attribute("colorlight") = event->colorLight.c_str();
+		auto details = node.append_child("details");
+		details.append_attribute("displaypriority") = event->displayPriority;
+		details.append_attribute("isseasonal") = event->isSeasonal ? 1 : 0;
+		details.append_attribute("specialevent") = event->specialEvent ? 1 : 0;
+	}
+
+	// a failed write leaves the old file and is not fatal
+	const auto path = g_configManager().getString(CORE_DIRECTORY) + "/XML/events_calendar.xml";
+	const auto temporary = path + ".tmp";
+	if (!doc.save_file(temporary.c_str(), "\t", pugi::format_default, pugi::encoding_utf8)) {
+		g_logger().warn("{} - Cannot write '{}'", __FUNCTION__, temporary);
+		return true;
+	}
+	std::error_code error;
+	std::filesystem::rename(temporary, path, error);
+	if (error) {
+		g_logger().warn("{} - Cannot replace '{}': {}", __FUNCTION__, path, error.message());
+		std::filesystem::remove(temporary, error);
+		return true;
+	}
+	g_logger().info("Event calendar: {} windows written to '{}'{}", shown.size(), path, dropped.empty() ? std::string {} : fmt::format(", left out (4 a day): {}", join(dropped, ", ")));
+
+	// Events switch at startup: the next start or end needs a restart (the daily one at server save).
+	std::time_t nextChange = 0;
+	for (const auto &id : getEventIds()) {
+		const auto status = resolve(entriesOf(id), now, true);
+		if (!status.enabled) {
+			continue;
+		}
+		const auto change = status.active ? status.current.end : status.next.start;
+		if (change > now && (nextChange == 0 || change < nextChange)) {
+			nextChange = change;
+		}
+	}
+	if (nextChange != 0) {
+		g_logger().info("Event state is fixed until the next restart; next start or end: {} {}", scheduleDateText(nextChange), scheduleHourText(nextChange));
+	}
+	return true;
+}
+
 std::string EventsScheduler::join(const std::vector<std::string> &vec, const std::string &delim) {
 	std::stringstream result;
 	for (size_t i = 0; i < vec.size(); ++i) {

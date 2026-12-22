@@ -187,6 +187,10 @@ public:
 	// spawns read it when they load, so a change applies at the next restart.
 	void recomputeRates();
 
+	// data/XML/events_calendar.xml: events.xml's format with each window resolved to dates, read
+	// by the website for the client's Event Schedule.
+	bool writeCalendar() const;
+
 private:
 	// Event schedule
 	uint16_t expSchedule = 100;
