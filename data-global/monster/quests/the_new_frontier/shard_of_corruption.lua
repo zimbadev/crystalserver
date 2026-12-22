@@ -13,6 +13,11 @@ monster.outfit = {
 	lookMount = 0,
 }
 
+monster.bosstiary = {
+	bossRaceId = 599,
+	bossRace = RARITY_ARCHFOE,
+}
+
 monster.events = {
 	"ShardOfCorruptionDeath",
 }
