@@ -150,7 +150,7 @@ local function handleOtherMessages(npcHandler, npc, creature, message, playerId)
 
 	if MsgContains(message, "stampor") or MsgContains(message, "mount") then
 		if not player:hasMount(11) then
-			npcHandler:say("You did bring all the items I requested, child. Good. Shall I travel to the spirit realm and try finding a stampor companion for you?", npc, creature)
+			npcHandler:say("Did you bring all the items I requested, child? Shall I travel to the spirit realm and try finding a stampor companion for you?", npc, creature)
 			npcHandler:setTopic(playerId, 7)
 		else
 			npcHandler:say("You already have stampor mount.", npc, creature)
@@ -167,7 +167,7 @@ local function handleOtherMessages(npcHandler, npc, creature, message, playerId)
 		end
 	elseif MsgContains(message, "yes") then
 		if npcHandler:getTopic(playerId) == 7 then
-			if player:removeItem(12312, 50) and player:removeItem(12314, 30) and player:removeItem(12313, 100) then
+			if npc:takeItems(player, { [12312] = 50, [12314] = 30, [12313] = 100 }) then
 				npcHandler:say({
 					"Ohhhhh Mmmmmmmmmmmm Ammmmmgggggggaaaaaaa ...",
 					"Aaaaaaaaaahhmmmm Mmmaaaaaaaaaa Kaaaaaamaaaa ...",

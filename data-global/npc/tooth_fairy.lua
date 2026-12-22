@@ -108,16 +108,16 @@ local function creatureSayCallback(npc, creature, type, message)
 		if player:getStorageValue(Storage.Quest.U11_40.ThreatenedDreams.Mission04.TeethCollection) < 1 then
 			npcHandler:say({
 				"As I'm the tooth fairy it should not surprise you to hear that I have a small collection. Yes, a tooth collection, of course. But I'm still lacking some special specimens. ...",
-				"I would give you a little reward if you bring me all of the following: an orc tooth, a shark tooth, a vampire tooth, a behemoth fang, a carrion worm fang or a werewolf fangs.",
+				"I would give you a little reward if you bring me all of the following: an orc tooth, shark teeth, vampire teeth, a perfect behemoth fang, a carrion worm fang and werewolf fangs.",
 			}, npc, creature)
 			player:setStorageValue(Storage.Quest.U11_40.ThreatenedDreams.Mission04.TeethCollection, 1)
 		end
 		if player:getStorageValue(Storage.Quest.U11_40.ThreatenedDreams.Mission04.TeethCollection) == 1 then
-			npcHandler:say("Did you brought all the teeth for my collection?", npc, creature)
+			npcHandler:say("Did you bring all the teeth for my collection?", npc, creature)
 			npcHandler:setTopic(playerId, 2)
 		end
 	elseif MsgContains(message, "yes") and npcHandler:getTopic(playerId) == 2 then
-		if player:removeItem(10196, 1) and player:removeItem(22649, 1) and player:removeItem(9685, 1) and player:removeItem(5893, 1) and player:removeItem(10275, 1) and player:removeItem(22052, 1) then
+		if npc:takeItems(player, { [10196] = 1, [22649] = 1, [9685] = 1, [5893] = 1, [10275] = 1, [22052] = 1 }) then
 			npcHandler:say("Oh, I see! You really found all the teeth for me! Thank you, human being! Please take this in return.", npc, creature)
 			player:addItem(3026, 6)
 			player:setStorageValue(Storage.Quest.U11_40.ThreatenedDreams.Mission04.TeethCollection, 2)
