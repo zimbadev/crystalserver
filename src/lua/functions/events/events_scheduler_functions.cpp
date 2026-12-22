@@ -30,6 +30,90 @@ void EventsSchedulerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "EventsScheduler", "getSpawnMonsterSchedule", EventsSchedulerFunctions::luaEventsSchedulergetSpawnMonsterSchedule);
 	Lua::registerMethod(L, "EventsScheduler", "getEventSFiendish", EventsSchedulerFunctions::luaEventsSchedulergetEventSFiendish);
 	Lua::registerMethod(L, "EventsScheduler", "getEventSInfluenced", EventsSchedulerFunctions::luaEventsSchedulergetEventSInfluenced);
+
+	Lua::registerMethod(L, "EventsScheduler", "isActive", EventsSchedulerFunctions::luaEventsSchedulerIsActive);
+	Lua::registerMethod(L, "EventsScheduler", "getEvent", EventsSchedulerFunctions::luaEventsSchedulerGetEvent);
+	Lua::registerMethod(L, "EventsScheduler", "getEvents", EventsSchedulerFunctions::luaEventsSchedulerGetEvents);
+	Lua::registerMethod(L, "EventsScheduler", "getActiveEvents", EventsSchedulerFunctions::luaEventsSchedulerGetActiveEvents);
+}
+
+namespace {
+	void pushEventWindow(lua_State* L, const EventWindow &window) {
+		lua_createtable(L, 0, 3);
+		Lua::setField(L, "startTime", static_cast<lua_Number>(window.start));
+		Lua::setField(L, "endTime", static_cast<lua_Number>(window.end));
+		Lua::setField(L, "rewardUntil", static_cast<lua_Number>(window.rewardUntil));
+	}
+
+	std::time_t eventOptionalTime(lua_State* L, int32_t arg) {
+		return Lua::isNumber(L, arg) ? static_cast<std::time_t>(Lua::getNumber<int64_t>(L, arg)) : 0;
+	}
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerIsActive(lua_State* L) {
+	// EventsScheduler.isActive(idOrName[, at])
+	Lua::pushBoolean(L, g_eventsScheduler().isActive(Lua::getString(L, 1), eventOptionalTime(L, 2)));
+	return 1;
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerGetEvent(lua_State* L) {
+	// EventsScheduler.getEvent(idOrName[, at])
+	// The top-level startTime/endTime/rewardUntil are the event's window: the current one, else
+	// the last one while its reward period runs, else the next one.
+	const auto status = g_eventsScheduler().getEvent(Lua::getString(L, 1), eventOptionalTime(L, 2));
+	if (!status) {
+		lua_pushnil(L);
+		return 1;
+	}
+	lua_createtable(L, 0, 14);
+	Lua::setField(L, "id", status->id);
+	Lua::setField(L, "name", status->name);
+	Lua::pushBoolean(L, status->enabled);
+	lua_setfield(L, -2, "enabled");
+	Lua::pushBoolean(L, status->hidden);
+	lua_setfield(L, -2, "hidden");
+	Lua::pushBoolean(L, status->active);
+	lua_setfield(L, -2, "active");
+	Lua::setField(L, "startTime", static_cast<lua_Number>(status->window.start));
+	Lua::setField(L, "endTime", static_cast<lua_Number>(status->window.end));
+	Lua::setField(L, "rewardUntil", static_cast<lua_Number>(status->window.rewardUntil));
+	if (status->last.valid()) {
+		pushEventWindow(L, status->last);
+		lua_setfield(L, -2, "last");
+	}
+	if (status->current.valid()) {
+		pushEventWindow(L, status->current);
+		lua_setfield(L, -2, "current");
+	}
+	if (status->next.valid()) {
+		pushEventWindow(L, status->next);
+		lua_setfield(L, -2, "next");
+	}
+	return 1;
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerGetEvents(lua_State* L) {
+	// EventsScheduler.getEvents() -> { id, ... } (events.xml order, then events.json)
+	const auto ids = g_eventsScheduler().getEventIds();
+	lua_createtable(L, static_cast<int>(ids.size()), 0);
+	int index = 0;
+	for (const auto &id : ids) {
+		Lua::pushString(L, id);
+		lua_rawseti(L, -2, ++index);
+	}
+	return 1;
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerGetActiveEvents(lua_State* L) {
+	// EventsScheduler.getActiveEvents() -> { name, ... }
+	const auto names = g_eventsScheduler().getActiveEvents();
+	lua_createtable(L, static_cast<int>(names.size()), 0);
+	int index = 0;
+	for (const auto &name : names) {
+		Lua::pushString(L, name);
+		lua_rawseti(L, -2, ++index);
+	}
+	return 1;
 }
 
 int EventsSchedulerFunctions::luaEventsSchedulergetEventSLoot(lua_State* L) {

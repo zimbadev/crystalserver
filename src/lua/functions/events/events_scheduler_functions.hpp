@@ -29,4 +29,8 @@ private:
 	static int luaEventsSchedulergetEventSInfluenced(lua_State* L);
 	static int luaEventsSchedulergetEventSExp(lua_State* L);
 	static int luaEventsSchedulergetSpawnMonsterSchedule(lua_State* L);
+	static int luaEventsSchedulerIsActive(lua_State* L);
+	static int luaEventsSchedulerGetEvent(lua_State* L);
+	static int luaEventsSchedulerGetEvents(lua_State* L);
+	static int luaEventsSchedulerGetActiveEvents(lua_State* L);
 };

@@ -17,18 +17,17 @@
 
 #pragma once
 
+#include "game/scheduling/event_rules.hpp"
 #include "lib/di/container.hpp"
 #include "utils/tools.hpp"
 
 #ifndef USE_PRECOMPILED_HEADERS
 	#include <ctime>
+	#include <map>
+	#include <optional>
+	#include <string>
+	#include <vector>
 #endif
-
-struct EventScheduler {
-	std::string name;
-	std::time_t startTime {};
-	std::time_t endTime {};
-};
 
 struct EventRates {
 	uint16_t exprate = 100;
@@ -43,6 +42,52 @@ struct EventRates {
 	bool doubleBestiary {};
 	bool doubleBossTiary {};
 	bool fastExercise {};
+};
+
+// One <event> of events.xml or one entry of events.json. Entries sharing an id are one event
+// with several windows.
+struct ScheduledEvent {
+	std::string id;
+	std::string name;
+	std::string script;
+	bool fromJson = false;
+	event_rules::Rule rule;
+	EventRates rates;
+	int rewardDays = 0;
+	bool hidden = false;
+	bool enabled = true;
+	// client calendar
+	std::string description;
+	std::string colorDark;
+	std::string colorLight;
+	int displayPriority = 0;
+	bool isSeasonal = false;
+	bool specialEvent = false;
+};
+
+struct EventWindow {
+	std::time_t start = 0;
+	std::time_t end = 0;
+	// end of the reward period (= end when the event has none)
+	std::time_t rewardUntil = 0;
+
+	[[nodiscard]] bool valid() const {
+		return end > 0;
+	}
+};
+
+struct EventStatus {
+	std::string id;
+	std::string name;
+	bool enabled = true;
+	bool hidden = false;
+	bool active = false;
+	// The event's window: the current one, else the last one while its reward period runs,
+	// else the next one.
+	EventWindow window;
+	EventWindow last;
+	EventWindow current;
+	EventWindow next;
 };
 
 class EventsScheduler {
@@ -114,6 +159,11 @@ public:
 
 	[[nodiscard]] std::vector<std::string> getActiveEvents() const;
 
+	// Every event (by id), at `at` (0 = now).
+	[[nodiscard]] std::vector<std::string> getEventIds() const;
+	[[nodiscard]] std::optional<EventStatus> getEvent(const std::string &idOrName, std::time_t at = 0) const;
+	[[nodiscard]] bool isActive(const std::string &idOrName, std::time_t at = 0) const;
+
 private:
 	// Event schedule
 	uint16_t expSchedule = 100;
@@ -124,7 +174,13 @@ private:
 	uint16_t fiendishSchedule = 100;
 	uint16_t influencedSchedule = 100;
 
-	std::vector<EventScheduler> eventScheduler;
+	std::vector<ScheduledEvent> events;
+
+	[[nodiscard]] std::vector<const ScheduledEvent*> entriesOf(const std::string &idOrName) const;
+	[[nodiscard]] EventStatus resolve(const std::vector<const ScheduledEvent*> &entries, std::time_t at) const;
+	[[nodiscard]] bool isEntryActive(const ScheduledEvent &entry, std::time_t now) const;
+	bool parseRule(ScheduledEvent &event, const std::string &startDate, const std::string &endDate, const std::string &day, const std::string &weekday, const std::string &week, const std::string &days, const std::string &months, const std::string &startHour, const std::string &endHour, const std::string &hour) const;
+	void applyRates(bool fromJson, std::time_t now);
 
 	static std::string join(const std::vector<std::string> &vec, const std::string &delim);
 };
