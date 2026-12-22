@@ -94,13 +94,8 @@ monster.immunities = {
 	{ type = "bleed", condition = false },
 }
 
-mType.onSpawn = function(monsterCallback)
-	addEvent(function(monsterId)
-		local eventMonster = Monster(monsterId)
-		if eventMonster then
-			eventMonster:setType("Mighty Splinter of Madness", true)
-		end
-	end, 120000, monsterCallback:getId())
+mType.onSpawn = function(monster)
+	monster:startSplinterOfMadnessTimer()
 end
 
 mType:register(monster)

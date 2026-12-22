@@ -94,19 +94,8 @@ monster.immunities = {
 	{ type = "bleed", condition = false },
 }
 
-mType.onSpawn = function(monsterCallback)
-	addEvent(function(monsterId)
-		local eventMonster = Monster(monsterId)
-		if eventMonster then
-			creature:say("Goshnar's Megalomania feeds on its own madness and becomes stronger!", TALKTYPE_MONSTER_SAY, 0, 0, Position(34091, 31026, 9))
-			creature:remove()
-			local boss = Creature("Goshnar's Megalomania")
-			if boss then
-				boss:increaseHatredDamageMultiplier(5)
-				logger.debug("Goshnar's Megalomania has increased its damage multiplier to 5.")
-			end
-		end
-	end, 120000, monsterCallback:getId())
+mType.onSpawn = function(monster)
+	monster:startSplinterOfMadnessTimer()
 end
 
 mType:register(monster)
