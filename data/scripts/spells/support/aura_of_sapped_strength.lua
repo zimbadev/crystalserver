@@ -18,7 +18,7 @@ function spell.onCastSpell(creature, variant)
 end
 
 spell:name("Aura of Sapped Strength")
-spell:words("exori moe tempo")
+spell:words("exori kor tempo")
 spell:group("support", "crippling")
 spell:vocation("sorcerer;true", "master sorcerer;true")
 spell:id(311)
