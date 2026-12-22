@@ -224,37 +224,21 @@ void SpawnMonster::startSpawnMonsterCheck() {
 		g_dispatcher().stopEvent(checkSpawnMonsterEvent);
 		checkSpawnMonsterEvent = 0;
 	}
+	const std::weak_ptr<SpawnMonster> weakSelf = static_self_cast<SpawnMonster>();
 	checkSpawnMonsterEvent = g_dispatcher().scheduleEvent(
-		getNextCheckDelay(), [this] { checkSpawnMonster(); }, "SpawnMonster::checkSpawnMonster"
+		getNextCheckDelay(),
+		[weakSelf] {
+			if (const auto self = weakSelf.lock()) {
+				self->checkSpawnMonster();
+			}
+		},
+		"SpawnMonster::checkSpawnMonster"
 	);
 }
 
 SpawnMonster::~SpawnMonster() {
 	stopEvent();
 	removeMonsters();
-}
-
-// moveable
-
-SpawnMonster::SpawnMonster(SpawnMonster &&rhs) noexcept :
-	spawnedMonsterMap(std::move(rhs.spawnedMonsterMap)),
-	spawnMonsterMap(std::move(rhs.spawnMonsterMap)),
-	centerPos(rhs.centerPos),
-	radius(rhs.radius),
-	interval(rhs.interval),
-	checkSpawnMonsterEvent(rhs.checkSpawnMonsterEvent) { }
-
-SpawnMonster &SpawnMonster::operator=(SpawnMonster &&rhs) noexcept {
-	if (this != &rhs) {
-		spawnMonsterMap = std::move(rhs.spawnMonsterMap);
-		spawnedMonsterMap = std::move(rhs.spawnedMonsterMap);
-
-		checkSpawnMonsterEvent = rhs.checkSpawnMonsterEvent;
-		centerPos = rhs.centerPos;
-		radius = rhs.radius;
-		interval = rhs.interval;
-	}
-	return *this;
 }
 
 bool SpawnMonster::findPlayer(const Position &pos) {
@@ -323,15 +307,24 @@ void SpawnMonster::startup(bool delayed) {
 			}
 		}
 	}
+	const std::weak_ptr<SpawnMonster> weakSelf = static_self_cast<SpawnMonster>();
+	const auto generation = spawnGeneration;
 	for (auto &[spawnMonsterId, sb] : spawnMonsterMap) {
 		const auto &mType = sb.getMonsterType();
 		if (!mType) {
 			continue;
 		}
 		if (delayed) {
-			g_dispatcher().addEvent([this, spawnMonsterId, &sb, mType] { scheduleSpawn(spawnMonsterId, sb, mType, 0, true); }, __FUNCTION__);
+			g_dispatcher().addEvent(
+				[weakSelf, spawnMonsterId, mType, generation] {
+					if (const auto self = weakSelf.lock()) {
+						self->scheduleSpawn(spawnMonsterId, mType, 0, true, generation);
+					}
+				},
+				__FUNCTION__
+			);
 		} else {
-			scheduleSpawn(spawnMonsterId, sb, mType, 0, true);
+			scheduleSpawn(spawnMonsterId, mType, 0, true, generation);
 		}
 	}
 }
@@ -379,24 +372,48 @@ void SpawnMonster::checkSpawnMonster() {
 			// stamp now: with the timer aimed at exact due times, re-checks land during the
 			// 4.2s staging window and would queue duplicate staged chains (effect spam)
 			sb.lastSpawn = OTSYS_TIME();
-			scheduleSpawn(spawnMonsterId, sb, mType, 3 * NONBLOCKABLE_SPAWN_MONSTER_INTERVAL);
+			scheduleSpawn(spawnMonsterId, mType, 3 * NONBLOCKABLE_SPAWN_MONSTER_INTERVAL, false, spawnGeneration);
 		}
 	}
 
 	if (spawnedMonsterMap.size() < spawnMonsterMap.size()) {
+		const std::weak_ptr<SpawnMonster> weakSelf = static_self_cast<SpawnMonster>();
 		checkSpawnMonsterEvent = g_dispatcher().scheduleEvent(
-			getNextCheckDelay(), [this] { checkSpawnMonster(); }, "SpawnMonster::checkSpawnMonster"
+			getNextCheckDelay(),
+			[weakSelf] {
+				if (const auto self = weakSelf.lock()) {
+					self->checkSpawnMonster();
+				}
+			},
+			"SpawnMonster::checkSpawnMonster"
 		);
 	}
 }
 
-void SpawnMonster::scheduleSpawn(uint32_t spawnMonsterId, spawnBlock_t &sb, const std::shared_ptr<MonsterType> &mType, uint16_t interval, bool startup /*= false*/) {
+void SpawnMonster::scheduleSpawn(uint32_t spawnMonsterId, const std::shared_ptr<MonsterType> &mType, int32_t interval, bool startup, uint64_t generation) {
+	if (generation != spawnGeneration) {
+		return;
+	}
+
+	const auto spawnIt = spawnMonsterMap.find(spawnMonsterId);
+	if (spawnIt == spawnMonsterMap.end()) {
+		return;
+	}
+	spawnBlock_t &sb = spawnIt->second;
+
 	if (interval <= 0) {
 		spawnMonster(spawnMonsterId, sb, mType, startup);
 	} else {
 		g_game().addMagicEffect(sb.pos, CONST_ME_TELEPORT);
+		const std::weak_ptr<SpawnMonster> weakSelf = static_self_cast<SpawnMonster>();
 		g_dispatcher().scheduleEvent(
-			NONBLOCKABLE_SPAWN_MONSTER_INTERVAL, [=, this, &sb] { scheduleSpawn(spawnMonsterId, sb, mType, interval - NONBLOCKABLE_SPAWN_MONSTER_INTERVAL, startup); }, "SpawnMonster::scheduleSpawn"
+			NONBLOCKABLE_SPAWN_MONSTER_INTERVAL,
+			[weakSelf, spawnMonsterId, mType, interval, startup, generation] {
+				if (const auto self = weakSelf.lock()) {
+					self->scheduleSpawn(spawnMonsterId, mType, interval - NONBLOCKABLE_SPAWN_MONSTER_INTERVAL, startup, generation);
+				}
+			},
+			"SpawnMonster::scheduleSpawn"
 		);
 	}
 }
@@ -518,6 +535,7 @@ void SpawnMonster::removeMonster(const std::shared_ptr<Monster> &monster) {
 }
 
 void SpawnMonster::removeMonsters() {
+	++spawnGeneration;
 	for (auto &[id, monster] : spawnedMonsterMap) {
 		if (monster) {
 			monster->setSpawnMonster(nullptr);
@@ -528,6 +546,7 @@ void SpawnMonster::removeMonsters() {
 }
 
 void SpawnMonster::setMonsterVariant(const std::string &variant) {
+	++spawnGeneration;
 	for (auto &[monsterId, monsterInfo] : spawnMonsterMap) {
 		if (monsterId == 0) {
 			continue;
@@ -549,6 +568,7 @@ void SpawnMonster::setMonsterVariant(const std::string &variant) {
 }
 
 void SpawnMonster::stopEvent() {
+	++spawnGeneration;
 	if (checkSpawnMonsterEvent != 0) {
 		g_dispatcher().stopEvent(checkSpawnMonsterEvent);
 		checkSpawnMonsterEvent = 0;
