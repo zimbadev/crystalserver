@@ -118,7 +118,8 @@ and either fix `worldId` or insert the missing world.
 **The site shows a world as offline even though it is up**
 
 The site queries the port stored in `worlds.port_status`, and the server binds
-that same value. Note that the two server seed paths currently disagree —
-`schema.sql` seeds `7173`, while `createFirstWorld()` derives it as `9` +
-`gameProtocolPort` (so `97172` with the default port). Check what is actually in
-the row and make sure it is the port you intend to expose.
+that same value. `schema.sql` seeds `7173`, while `createFirstWorld()` uses
+`statusProtocolPort` from `config.lua`. Older versions stored `9` +
+`gameProtocolPort` (so `97172` with the default port), which is not a valid
+port. Check what is actually in the row and make sure it is the port you intend
+to expose.
