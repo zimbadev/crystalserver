@@ -13,6 +13,11 @@ monster.outfit = {
 	lookMount = 0,
 }
 
+monster.bosstiary = {
+	bossRaceId = 552,
+	bossRace = RARITY_BANE,
+}
+
 monster.health = 9500
 monster.maxHealth = 9500
 monster.race = "venom"
