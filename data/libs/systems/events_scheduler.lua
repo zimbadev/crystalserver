@@ -3,8 +3,16 @@
 -- Scripts ask the scheduler whether their event is on instead of checking dates themselves:
 --   EventsScheduler.isActive("christmas")      -- by id (or by name)
 --   EventsScheduler.getEvent("christmas")      -- { active, startTime, endTime, rewardUntil, last, current, next, ... }
+--
+-- Per-event hooks for the /event GM command. An event script may register what /event start and
+-- /event stop do at once; without them the change applies at the next restart:
+--   EventCommands["<id>"] = { start = function(player) end, stop = function(player) end, info = function() return "text" end }
+-- An event without an entry in the schedule (a daily Mini World Change) can be started and
+-- stopped only through these hooks.
+EventCommands = EventCommands or {}
 
--- Copies the scheduler's rates into the SCHEDULE_* globals at startup.
+-- Copies the scheduler's rates into the SCHEDULE_* globals. Runs at startup and again after a GM
+-- starts or stops an event.
 function updateEventRates()
 	SCHEDULE_LOOT_RATE = EventsScheduler.getEventSLoot()
 	SCHEDULE_BOSS_LOOT_RATE = EventsScheduler.getEventSBossLoot()

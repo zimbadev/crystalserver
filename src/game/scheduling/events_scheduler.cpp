@@ -45,6 +45,16 @@ namespace {
 		return EventWindow { window.start, window.end, event_rules::addDays(window.end, rewardDays) };
 	}
 
+	std::string scheduleDateText(std::time_t at) {
+		const auto local = event_rules::toLocal(at);
+		return fmt::format("{:02}/{:02}/{:04}", local.tm_mon + 1, local.tm_mday, local.tm_year + 1900);
+	}
+
+	std::string scheduleHourText(std::time_t at) {
+		const auto local = event_rules::toLocal(at);
+		return fmt::format("{:02}:{:02}:{:02}", local.tm_hour, local.tm_min, local.tm_sec);
+	}
+
 	// events.json fields may be written as numbers, booleans or strings
 	std::string scheduleJsonText(const nlohmann::json &object, const char* key) {
 		if (!object.contains(key) || object[key].is_null()) {
@@ -108,7 +118,7 @@ std::vector<const ScheduledEvent*> EventsScheduler::entriesOf(const std::string 
 	return found;
 }
 
-EventStatus EventsScheduler::resolve(const std::vector<const ScheduledEvent*> &entries, std::time_t at) const {
+EventStatus EventsScheduler::resolve(const std::vector<const ScheduledEvent*> &entries, std::time_t at, bool withOverrides) const {
 	EventStatus status;
 	if (entries.empty()) {
 		return status;
@@ -139,6 +149,32 @@ EventStatus EventsScheduler::resolve(const std::vector<const ScheduledEvent*> &e
 	}
 	status.active = status.current.valid();
 
+	if (withOverrides) {
+		if (const auto it = overrides.find(status.id); it != overrides.end()) {
+			const auto &gmOverride = it->second;
+			if (gmOverride.stop) {
+				if (at <= gmOverride.end) {
+					status.stopped = true;
+					status.active = false;
+					if (status.current.valid()) {
+						// a stopped window has no reward period
+						status.last = EventWindow { status.current.start, gmOverride.start, gmOverride.start };
+						status.current = {};
+					}
+				}
+			} else {
+				const EventWindow forced { gmOverride.start, gmOverride.end, event_rules::addDays(gmOverride.end, first.rewardDays) };
+				if (at >= forced.start && at <= forced.end) {
+					status.forced = true;
+					status.active = true;
+					status.current = forced;
+				} else if (at > forced.end && (!status.last.valid() || forced.end > status.last.end)) {
+					status.last = forced;
+				}
+			}
+		}
+	}
+
 	if (status.active) {
 		status.window = status.current;
 	} else if (status.last.valid() && at <= status.last.rewardUntil) {
@@ -150,15 +186,23 @@ EventStatus EventsScheduler::resolve(const std::vector<const ScheduledEvent*> &e
 }
 
 bool EventsScheduler::isEntryActive(const ScheduledEvent &entry, std::time_t now) const {
-	const auto status = resolve(entriesOf(entry.id), now);
-	return status.active && event_rules::resolve(entry.rule, now).current.valid();
+	const auto entries = entriesOf(entry.id);
+	const auto status = resolve(entries, now, true);
+	if (!status.active) {
+		return false;
+	}
+	if (status.forced) {
+		// a forced event applies the rates of its first entry
+		return &entry == entries.front();
+	}
+	return event_rules::resolve(entry.rule, now).current.valid();
 }
 
 std::vector<std::string> EventsScheduler::getActiveEvents() const {
 	std::vector<std::string> activeEvents;
 	const auto now = getTimeNow();
 	for (const auto &id : getEventIds()) {
-		const auto status = resolve(entriesOf(id), now);
+		const auto status = resolve(entriesOf(id), now, true);
 		if (status.active) {
 			activeEvents.emplace_back(status.name);
 		}
@@ -181,12 +225,105 @@ std::optional<EventStatus> EventsScheduler::getEvent(const std::string &idOrName
 	if (entries.empty()) {
 		return std::nullopt;
 	}
-	return resolve(entries, at == 0 ? getTimeNow() : at);
+	return resolve(entries, at == 0 ? getTimeNow() : at, at == 0);
 }
 
 bool EventsScheduler::isActive(const std::string &idOrName, std::time_t at /* = 0*/) const {
 	const auto status = getEvent(idOrName, at);
 	return status && status->active;
+}
+
+void EventsScheduler::loadOverrides() {
+	if (overridesLoaded) {
+		return;
+	}
+	overridesLoaded = true;
+	const auto scope = g_kv().scoped("eventscheduler")->scoped("override");
+	const auto now = getTimeNow();
+	for (const auto &id : scope->keys()) {
+		const auto value = scope->get(id);
+		if (!value) {
+			continue;
+		}
+		const auto number = [&value](const std::string &key) {
+			const auto field = value->get(key);
+			return field ? static_cast<std::time_t>(field->getNumber()) : std::time_t {};
+		};
+		EventOverride gmOverride;
+		gmOverride.start = number("start");
+		gmOverride.end = number("end");
+		const auto stopField = value->get("stop");
+		gmOverride.stop = stopField && stopField->get<BooleanType>();
+		// a forced start lasts through its reward period (rewarddays of an events.xml entry; a
+		// leftover reward period of an events.json entry ends with its window)
+		const auto entries = entriesOf(id);
+		const auto expires = gmOverride.stop || entries.empty() ? gmOverride.end : event_rules::addDays(gmOverride.end, entries.front()->rewardDays);
+		if (expires < now) {
+			scope->remove(id);
+			continue;
+		}
+		overrides[id] = gmOverride;
+		g_logger().info("EventScheduler: GM override for '{}': {} until {} {}", id, gmOverride.stop ? "stopped" : "started", scheduleDateText(gmOverride.end), scheduleHourText(gmOverride.end));
+	}
+}
+
+void EventsScheduler::saveOverride(const std::string &id) const {
+	const auto scope = g_kv().scoped("eventscheduler")->scoped("override");
+	const auto it = overrides.find(id);
+	if (it == overrides.end()) {
+		scope->remove(id);
+		return;
+	}
+	phmap::flat_hash_map<std::string, ValueWrapper> fields;
+	fields.emplace("start", ValueWrapper(static_cast<double>(it->second.start)));
+	fields.emplace("end", ValueWrapper(static_cast<double>(it->second.end)));
+	fields.emplace("stop", ValueWrapper(it->second.stop));
+	scope->set(id, ValueWrapper(fields));
+}
+
+EventOverrideResult EventsScheduler::forceStart(const std::string &idOrName, std::time_t seconds) {
+	const auto entries = entriesOf(idOrName);
+	if (entries.empty()) {
+		return EventOverrideResult::Unknown;
+	}
+	const auto now = getTimeNow();
+	const auto natural = resolve(entries, now, false);
+	if (!natural.enabled) {
+		return EventOverrideResult::Disabled;
+	}
+	overrides[natural.id] = EventOverride { now, now + std::max<std::time_t>(seconds, 60), false };
+	saveOverride(natural.id);
+	recomputeRates();
+	return EventOverrideResult::Ok;
+}
+
+EventOverrideResult EventsScheduler::forceStop(const std::string &idOrName) {
+	const auto entries = entriesOf(idOrName);
+	if (entries.empty()) {
+		return EventOverrideResult::Unknown;
+	}
+	const auto now = getTimeNow();
+	const auto natural = resolve(entries, now, false);
+	overrides.erase(natural.id);
+	if (natural.current.valid()) {
+		// stopped until its own window would have ended
+		overrides[natural.id] = EventOverride { now, natural.current.end, true };
+	}
+	saveOverride(natural.id);
+	recomputeRates();
+	return EventOverrideResult::Ok;
+}
+
+EventOverrideResult EventsScheduler::clearOverride(const std::string &idOrName) {
+	const auto entries = entriesOf(idOrName);
+	if (entries.empty()) {
+		return EventOverrideResult::Unknown;
+	}
+	const auto id = entries.front()->id;
+	overrides.erase(id);
+	saveOverride(id);
+	recomputeRates();
+	return EventOverrideResult::Ok;
 }
 
 bool EventsScheduler::parseRule(ScheduledEvent &event, const std::string &startDate, const std::string &endDate, const std::string &day, const std::string &weekday, const std::string &week, const std::string &days, const std::string &months, const std::string &startHour, const std::string &endHour, const std::string &hour) const {
@@ -268,7 +405,7 @@ bool EventsScheduler::parseRule(ScheduledEvent &event, const std::string &startD
 	return true;
 }
 
-void EventsScheduler::applyRates(bool fromJson, std::time_t now) {
+void EventsScheduler::applyRates(bool fromJson, std::time_t now, bool includeSpawn) {
 	std::map<std::string, EventRates> eventsOnSameDay;
 	for (const auto &event : events) {
 		if (event.fromJson != fromJson || !isEntryActive(event, now)) {
@@ -282,7 +419,9 @@ void EventsScheduler::applyRates(bool fromJson, std::time_t now) {
 			setExpSchedule(currentEventRates.exprate);
 			setLootSchedule(currentEventRates.lootrate);
 			setBossLootSchedule(currentEventRates.bosslootrate);
-			setSpawnMonsterSchedule(currentEventRates.spawnrate);
+			if (includeSpawn) {
+				setSpawnMonsterSchedule(currentEventRates.spawnrate);
+			}
 			setSkillSchedule(currentEventRates.skillrate);
 			setFiendishSchedule(currentEventRates.fiendishrate);
 			setInfluencedSchedule(currentEventRates.influencedrate);
@@ -322,7 +461,7 @@ void EventsScheduler::applyRates(bool fromJson, std::time_t now) {
 		bool applyExp = currentEventRates.exprate != 100;
 		bool applyLoot = currentEventRates.lootrate != 100;
 		bool applyBossLoot = currentEventRates.bosslootrate != 100;
-		bool applySpawn = currentEventRates.spawnrate != 100;
+		bool applySpawn = includeSpawn && currentEventRates.spawnrate != 100;
 		bool applySkill = currentEventRates.skillrate != 100;
 		bool applyFiendish = currentEventRates.fiendishrate != 100;
 		bool applyInfluenced = currentEventRates.influencedrate != 100;
@@ -429,6 +568,24 @@ void EventsScheduler::applyRates(bool fromJson, std::time_t now) {
 	}
 }
 
+void EventsScheduler::recomputeRates() {
+	expSchedule = 100;
+	lootSchedule = 100;
+	bossLootSchedule = 100;
+	skillSchedule = 100;
+	fiendishSchedule = 100;
+	influencedSchedule = 100;
+	g_kv().scoped("eventscheduler")->remove("forge-chance");
+	g_kv().scoped("eventscheduler")->remove("double-bestiary");
+	g_kv().scoped("eventscheduler")->remove("double-bosstiary");
+	g_kv().scoped("eventscheduler")->remove("fast-exercise");
+	g_kv().scoped("eventscheduler")->remove("boss-cooldown");
+
+	const auto now = getTimeNow();
+	applyRates(false, now, false);
+	applyRates(true, now, false);
+}
+
 bool EventsScheduler::loadScheduleEventFromJson() {
 	using json = nlohmann::json;
 	const auto coreFolder = g_configManager().getString(CORE_DIRECTORY);
@@ -503,6 +660,7 @@ bool EventsScheduler::loadScheduleEventFromJson() {
 		events.emplace_back(std::move(entry));
 	}
 
+	loadOverrides();
 	const auto now = getTimeNow();
 	phmap::flat_hash_set<std::string> loadedScripts;
 	for (size_t i = firstNew; i < events.size(); ++i) {
@@ -526,7 +684,7 @@ bool EventsScheduler::loadScheduleEventFromJson() {
 		}
 	}
 
-	applyRates(true, now);
+	applyRates(true, now, true);
 	for (size_t i = firstNew; i < events.size(); ++i) {
 		if (isEntryActive(events[i], now)) {
 			g_logger().info("Active EventScheduler: {}", events[i].name);
@@ -596,6 +754,7 @@ bool EventsScheduler::loadScheduleEventFromXml() {
 		events.emplace_back(std::move(entry));
 	}
 
+	loadOverrides();
 	const auto now = getTimeNow();
 	phmap::flat_hash_set<std::string> loadedScripts;
 	for (size_t i = firstNew; i < events.size(); ++i) {
@@ -614,7 +773,7 @@ bool EventsScheduler::loadScheduleEventFromXml() {
 		}
 	}
 
-	applyRates(false, now);
+	applyRates(false, now, true);
 	for (size_t i = firstNew; i < events.size(); ++i) {
 		if (isEntryActive(events[i], now)) {
 			g_logger().info("Active EventScheduler: {}", events[i].name);

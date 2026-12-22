@@ -35,6 +35,10 @@ void EventsSchedulerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "EventsScheduler", "getEvent", EventsSchedulerFunctions::luaEventsSchedulerGetEvent);
 	Lua::registerMethod(L, "EventsScheduler", "getEvents", EventsSchedulerFunctions::luaEventsSchedulerGetEvents);
 	Lua::registerMethod(L, "EventsScheduler", "getActiveEvents", EventsSchedulerFunctions::luaEventsSchedulerGetActiveEvents);
+	Lua::registerMethod(L, "EventsScheduler", "forceStart", EventsSchedulerFunctions::luaEventsSchedulerForceStart);
+	Lua::registerMethod(L, "EventsScheduler", "forceStop", EventsSchedulerFunctions::luaEventsSchedulerForceStop);
+	Lua::registerMethod(L, "EventsScheduler", "clearOverride", EventsSchedulerFunctions::luaEventsSchedulerClearOverride);
+	Lua::registerMethod(L, "EventsScheduler", "recomputeRates", EventsSchedulerFunctions::luaEventsSchedulerRecomputeRates);
 }
 
 namespace {
@@ -48,6 +52,22 @@ namespace {
 	std::time_t eventOptionalTime(lua_State* L, int32_t arg) {
 		return Lua::isNumber(L, arg) ? static_cast<std::time_t>(Lua::getNumber<int64_t>(L, arg)) : 0;
 	}
+
+	int pushEventOverrideResult(lua_State* L, EventOverrideResult result) {
+		switch (result) {
+			case EventOverrideResult::Ok:
+				Lua::pushBoolean(L, true);
+				return 1;
+			case EventOverrideResult::Disabled:
+				Lua::pushBoolean(L, false);
+				Lua::pushString(L, "disabled");
+				return 2;
+			default:
+				Lua::pushBoolean(L, false);
+				Lua::pushString(L, "unknown");
+				return 2;
+		}
+	}
 }
 
 int EventsSchedulerFunctions::luaEventsSchedulerIsActive(lua_State* L) {
@@ -59,7 +79,8 @@ int EventsSchedulerFunctions::luaEventsSchedulerIsActive(lua_State* L) {
 int EventsSchedulerFunctions::luaEventsSchedulerGetEvent(lua_State* L) {
 	// EventsScheduler.getEvent(idOrName[, at])
 	// The top-level startTime/endTime/rewardUntil are the event's window: the current one, else
-	// the last one while its reward period runs, else the next one.
+	// the last one while its reward period runs, else the next one. GM overrides count only
+	// without `at`.
 	const auto status = g_eventsScheduler().getEvent(Lua::getString(L, 1), eventOptionalTime(L, 2));
 	if (!status) {
 		lua_pushnil(L);
@@ -74,6 +95,10 @@ int EventsSchedulerFunctions::luaEventsSchedulerGetEvent(lua_State* L) {
 	lua_setfield(L, -2, "hidden");
 	Lua::pushBoolean(L, status->active);
 	lua_setfield(L, -2, "active");
+	Lua::pushBoolean(L, status->forced);
+	lua_setfield(L, -2, "forced");
+	Lua::pushBoolean(L, status->stopped);
+	lua_setfield(L, -2, "stopped");
 	Lua::setField(L, "startTime", static_cast<lua_Number>(status->window.start));
 	Lua::setField(L, "endTime", static_cast<lua_Number>(status->window.end));
 	Lua::setField(L, "rewardUntil", static_cast<lua_Number>(status->window.rewardUntil));
@@ -113,6 +138,28 @@ int EventsSchedulerFunctions::luaEventsSchedulerGetActiveEvents(lua_State* L) {
 		Lua::pushString(L, name);
 		lua_rawseti(L, -2, ++index);
 	}
+	return 1;
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerForceStart(lua_State* L) {
+	// EventsScheduler.forceStart(idOrName, seconds) -> true | false, "unknown"|"disabled"
+	return pushEventOverrideResult(L, g_eventsScheduler().forceStart(Lua::getString(L, 1), static_cast<std::time_t>(Lua::getNumber<int64_t>(L, 2, 86400))));
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerForceStop(lua_State* L) {
+	// EventsScheduler.forceStop(idOrName) -> true | false, "unknown"
+	return pushEventOverrideResult(L, g_eventsScheduler().forceStop(Lua::getString(L, 1)));
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerClearOverride(lua_State* L) {
+	// EventsScheduler.clearOverride(idOrName) -> true | false, "unknown"
+	return pushEventOverrideResult(L, g_eventsScheduler().clearOverride(Lua::getString(L, 1)));
+}
+
+int EventsSchedulerFunctions::luaEventsSchedulerRecomputeRates(lua_State* L) {
+	// EventsScheduler.recomputeRates()
+	g_eventsScheduler().recomputeRates();
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 

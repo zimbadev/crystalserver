@@ -82,12 +82,26 @@ struct EventStatus {
 	bool enabled = true;
 	bool hidden = false;
 	bool active = false;
+	bool forced = false; // started by a GM override
+	bool stopped = false; // stopped by a GM override
 	// The event's window: the current one, else the last one while its reward period runs,
 	// else the next one.
 	EventWindow window;
 	EventWindow last;
 	EventWindow current;
 	EventWindow next;
+};
+
+struct EventOverride {
+	std::time_t start = 0;
+	std::time_t end = 0;
+	bool stop = false;
+};
+
+enum class EventOverrideResult : uint8_t {
+	Ok,
+	Unknown,
+	Disabled,
 };
 
 class EventsScheduler {
@@ -159,10 +173,19 @@ public:
 
 	[[nodiscard]] std::vector<std::string> getActiveEvents() const;
 
-	// Every event (by id), at `at` (0 = now).
+	// Every event (by id), at `at` (0 = now). Overrides count only for `at` = now.
 	[[nodiscard]] std::vector<std::string> getEventIds() const;
 	[[nodiscard]] std::optional<EventStatus> getEvent(const std::string &idOrName, std::time_t at = 0) const;
 	[[nodiscard]] bool isActive(const std::string &idOrName, std::time_t at = 0) const;
+
+	// GM overrides, kept in KV until they expire. Rates follow at once (recomputeRates).
+	EventOverrideResult forceStart(const std::string &idOrName, std::time_t seconds);
+	EventOverrideResult forceStop(const std::string &idOrName);
+	EventOverrideResult clearOverride(const std::string &idOrName);
+
+	// Resets and re-applies the rates of every active event. The spawn rate is left as it is:
+	// spawns read it when they load, so a change applies at the next restart.
+	void recomputeRates();
 
 private:
 	// Event schedule
@@ -175,12 +198,16 @@ private:
 	uint16_t influencedSchedule = 100;
 
 	std::vector<ScheduledEvent> events;
+	std::map<std::string, EventOverride, std::less<>> overrides;
+	bool overridesLoaded = false;
 
 	[[nodiscard]] std::vector<const ScheduledEvent*> entriesOf(const std::string &idOrName) const;
-	[[nodiscard]] EventStatus resolve(const std::vector<const ScheduledEvent*> &entries, std::time_t at) const;
+	[[nodiscard]] EventStatus resolve(const std::vector<const ScheduledEvent*> &entries, std::time_t at, bool withOverrides) const;
 	[[nodiscard]] bool isEntryActive(const ScheduledEvent &entry, std::time_t now) const;
 	bool parseRule(ScheduledEvent &event, const std::string &startDate, const std::string &endDate, const std::string &day, const std::string &weekday, const std::string &week, const std::string &days, const std::string &months, const std::string &startHour, const std::string &endHour, const std::string &hour) const;
-	void applyRates(bool fromJson, std::time_t now);
+	void applyRates(bool fromJson, std::time_t now, bool includeSpawn);
+	void loadOverrides();
+	void saveOverride(const std::string &id) const;
 
 	static std::string join(const std::vector<std::string> &vec, const std::string &delim);
 };
