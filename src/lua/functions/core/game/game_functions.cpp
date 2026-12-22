@@ -28,6 +28,7 @@
 #include "game/functions/game_reload.hpp"
 #include "game/game.hpp"
 #include "game/scheduling/dispatcher.hpp"
+#include "game/zones/world_areas.hpp"
 #include "io/io_bosstiary.hpp"
 #include "io/iobestiary.hpp"
 #include "items/item.hpp"
@@ -65,6 +66,12 @@ void GameFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Game", "getMonsterTypes", GameFunctions::luaGameGetMonsterTypes);
 
 	Lua::registerMethod(L, "Game", "getTowns", GameFunctions::luaGameGetTowns);
+	Lua::registerMethod(L, "Game", "worldAreaReset", GameFunctions::luaGameWorldAreaReset);
+	Lua::registerMethod(L, "Game", "worldAreaAdd", GameFunctions::luaGameWorldAreaAdd);
+	Lua::registerMethod(L, "Game", "worldAreaAddBox", GameFunctions::luaGameWorldAreaAddBox);
+	Lua::registerMethod(L, "Game", "worldAreaSetCity", GameFunctions::luaGameWorldAreaSetCity);
+	Lua::registerMethod(L, "Game", "worldAreaBuild", GameFunctions::luaGameWorldAreaBuild);
+	Lua::registerMethod(L, "Game", "getWorldArea", GameFunctions::luaGameGetWorldArea);
 	Lua::registerMethod(L, "Game", "getHouses", GameFunctions::luaGameGetHouses);
 
 	Lua::registerMethod(L, "Game", "getGameState", GameFunctions::luaGameGetGameState);
@@ -466,6 +473,73 @@ int GameFunctions::luaGameGetTowns(lua_State* L) {
 		Lua::setMetatable(L, -1, "Town");
 		lua_rawseti(L, -2, ++index);
 	}
+	return 1;
+}
+
+int GameFunctions::luaGameWorldAreaReset(lua_State* L) {
+	// Game.worldAreaReset()
+	g_worldAreas().clear();
+	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int GameFunctions::luaGameWorldAreaAdd(lua_State* L) {
+	// Game.worldAreaAdd(subId, mainId, name, floorsMask, approx, rectsFlat)
+	const auto subId = Lua::getNumber<uint16_t>(L, 1);
+	const auto mainId = Lua::getNumber<uint16_t>(L, 2);
+	const auto name = Lua::getString(L, 3);
+	const auto floors = Lua::getNumber<uint16_t>(L, 4);
+	const bool approx = Lua::getBoolean(L, 5, false);
+	std::vector<uint16_t> rects;
+	if (lua_istable(L, 6)) {
+		const auto n = lua_objlen(L, 6);
+		rects.reserve(n);
+		for (size_t i = 1; i <= n; ++i) {
+			lua_rawgeti(L, 6, static_cast<int>(i));
+			rects.push_back(static_cast<uint16_t>(lua_tointeger(L, -1)));
+			lua_pop(L, 1);
+		}
+	}
+	Lua::pushBoolean(L, g_worldAreas().addArea(subId, mainId, name, floors, approx, rects));
+	return 1;
+}
+
+int GameFunctions::luaGameWorldAreaAddBox(lua_State* L) {
+	// Game.worldAreaAddBox(subId, x1, y1, x2, y2, floorsMask, city)
+	Lua::pushBoolean(L, g_worldAreas().addBox(Lua::getNumber<uint16_t>(L, 1), Lua::getNumber<uint16_t>(L, 2), Lua::getNumber<uint16_t>(L, 3), Lua::getNumber<uint16_t>(L, 4), Lua::getNumber<uint16_t>(L, 5), Lua::getNumber<uint16_t>(L, 6), Lua::getBoolean(L, 7, false)));
+	return 1;
+}
+
+int GameFunctions::luaGameWorldAreaSetCity(lua_State* L) {
+	// Game.worldAreaSetCity(subId, city)
+	Lua::pushBoolean(L, g_worldAreas().setCity(Lua::getNumber<uint16_t>(L, 1), Lua::getBoolean(L, 2, true)));
+	return 1;
+}
+
+int GameFunctions::luaGameWorldAreaBuild(lua_State* L) {
+	// Game.worldAreaBuild() -> areas, rasterTiles
+	g_worldAreas().build();
+	lua_pushnumber(L, static_cast<lua_Number>(g_worldAreas().areaCount()));
+	lua_pushnumber(L, static_cast<lua_Number>(g_worldAreas().rasterTiles()));
+	return 2;
+}
+
+int GameFunctions::luaGameGetWorldArea(lua_State* L) {
+	// Game.getWorldArea(position) -> { subId, mainId, name, city, approx } or nil
+	const Position &position = Lua::getPosition(L, 1);
+	const auto* area = g_worldAreas().find(position);
+	const bool city = g_worldAreas().isCity(position);
+	if (!area) {
+		lua_pushnil(L);
+		return 1;
+	}
+	lua_createtable(L, 0, 5);
+	Lua::setField(L, "subId", area->subId);
+	Lua::setField(L, "mainId", area->mainId);
+	Lua::setField(L, "name", area->name);
+	Lua::setField(L, "approx", area->approx ? 1 : 0);
+	Lua::pushBoolean(L, city);
+	lua_setfield(L, -2, "city");
 	return 1;
 }
 
