@@ -403,3 +403,6 @@ cmake-build-*
 # Generated CI caches and pinned dependency checkout
 /.cache/
 /.tools/
+
+# Event calendar written by the server at startup
+/data/XML/events_calendar.xml

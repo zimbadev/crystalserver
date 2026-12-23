@@ -1,6 +1,3 @@
-local SANTA_FROM, SANTA_TO = { month = 12, day = 12 }, { month = 12, day = 31 }
-local RAID_FROM, RAID_TO = { month = 12, day = 20 }, { month = 12, day = 28 }
-
 local WAVE_SIZE = 25
 
 local santaCities = {
@@ -43,10 +40,14 @@ local raidWaves = {
 	{ delay = 3 * 60 * 1000, text = "Return the stolen presents to Ruprecht on Vega at Santa's home for a reward." },
 }
 
-local function inRange(from, to)
-	local d = os.date("*t")
-	local value = d.month * 100 + d.day
-	return value >= from.month * 100 + from.day and value <= to.month * 100 + to.day
+-- The dates are in data/XML/events.xml: "christmas" (Santa) and the hidden "christmas_raids" (the
+-- Grynch Clan raids).
+local function santaActive()
+	return EventsScheduler.isActive("christmas")
+end
+
+local function raidActive()
+	return EventsScheduler.isActive("christmas_raids")
 end
 
 local function logInfo(text)
@@ -54,17 +55,43 @@ local function logInfo(text)
 	print(string.format("[%04d-%02d-%02d %02d:%02d:%02d.000] [info] [World Change] %s", d.year, d.month, d.day, d.hour, d.min, d.sec, text))
 end
 
+local santaNpcs = {}
+
+local function placeSantas()
+	if #santaNpcs > 0 then
+		return
+	end
+	for _, city in ipairs(santaCities) do
+		local santa = Game.createNpc("Santa Claus", city.santa, false, true)
+		local messenger = Game.createNpc("Messenger of Santa", city.messenger, false, true)
+		santaNpcs[#santaNpcs + 1] = santa and santa:getId()
+		santaNpcs[#santaNpcs + 1] = messenger and messenger:getId()
+	end
+end
+
+local function removeSantas()
+	for _, id in ipairs(santaNpcs) do
+		local npc = Npc(id)
+		if npc then
+			npc:remove()
+		end
+	end
+	santaNpcs = {}
+end
+
+-- /event start|stop christmas places or removes Santa Claus and his messengers at once.
+EventCommands["christmas"] = { start = placeSantas, stop = removeSantas }
+-- The raids check the schedule every hour.
+EventCommands["christmas_raids"] = { live = true }
+
 local santaStartup = GlobalEvent("SantaNpcsStartup")
 function santaStartup.onStartup()
-	if inRange(SANTA_FROM, SANTA_TO) then
-		for _, city in ipairs(santaCities) do
-			Game.createNpc("Santa Claus", city.santa, false, true)
-			Game.createNpc("Messenger of Santa", city.messenger, false, true)
-		end
+	if santaActive() then
+		placeSantas()
 		logInfo("Christmas event is active.")
 	end
 
-	if inRange(RAID_FROM, RAID_TO) then
+	if raidActive() then
 		logInfo("Christmas raids event are active.")
 	end
 	return true
@@ -82,7 +109,7 @@ end
 
 local goblinRaid = GlobalEvent("GrynchGoblinRaid")
 function goblinRaid.onThink(interval)
-	if not inRange(RAID_FROM, RAID_TO) then
+	if not raidActive() then
 		return true
 	end
 
