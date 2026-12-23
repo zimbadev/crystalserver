@@ -107,16 +107,23 @@ local function setLastInteractionDate(player, lastInteractionKey, value)
 	end
 end
 
+-- A dish cooked before the running Hot Cuisine window ("hot_cuisine" in data/XML/events.xml)
+-- may be cooked again.
+local function isNewCookingPeriod(lastInteractionDate)
+	local event = EventsScheduler.getEvent("hot_cuisine")
+	return event ~= nil and event.active and lastInteractionDate < event.startTime
+end
+
+-- Jean Pierre checks the schedule whenever he is greeted.
+EventCommands["hot_cuisine"] = { live = true }
+
 local function registerDishCooked(player, lastInteractionKey, dishNumber)
 	local kv = hotCuisineKv(player)
 	local currentDate = os.time()
-	local currentDateTable = os.date("*t", currentDate)
 	local lastInteractionDate = getLastInteractionDate(player, lastInteractionKey)
 
 	if lastInteractionDate ~= -1 then
-		local lastDateTable = os.date("*t", lastInteractionDate)
-		local isNewPeriod = currentDateTable.month == 8 and (currentDateTable.year > lastDateTable.year or lastDateTable.month ~= 8)
-		if not isNewPeriod then
+		if not isNewCookingPeriod(lastInteractionDate) then
 			kv:set("bonusused-" .. dishNumber, true)
 		end
 	end
@@ -145,9 +152,7 @@ local function canCookToday(player, lastInteractionKey, dishNumber)
 		return true
 	end
 
-	local lastDateTable = os.date("*t", lastInteractionDate)
-
-	if currentDateTable.month == 8 and (currentDateTable.year > lastDateTable.year or lastDateTable.month ~= 8) then
+	if isNewCookingPeriod(lastInteractionDate) then
 		return true
 	end
 
@@ -165,10 +170,8 @@ local function greetCallback(npc, creature)
 	local player = Player(creature)
 	local playerId = player:getId()
 
-	local currentDate = os.time()
-	local currentDateTable = os.date("*t", currentDate)
-
-	if currentDateTable.month == 8 then
+	-- He talks only during Hot Cuisine ("hot_cuisine" in data/XML/events.xml).
+	if EventsScheduler.isActive("hot_cuisine") then
 		npcHandler:setMessage(MESSAGE_GREET, "Greetings, |PLAYERNAME|. What are you doing out here?")
 	else
 		endConversationWithDelay(npcHandler, npc, creature)
