@@ -7,6 +7,9 @@
 -- Per-event hooks for the /event GM command. An event script may register what /event start and
 -- /event stop do at once; without them the change applies at the next restart:
 --   EventCommands["<id>"] = { start = function(player) end, stop = function(player) end, info = function() return "text" end }
+-- A script that asks the schedule whenever it runs (an NPC's greeting, a teleport) follows at once
+-- with no hooks; it says so with:
+--   EventCommands["<id>"] = { live = true }
 -- An event without an entry in the schedule (a daily Mini World Change) can be started and
 -- stopped only through these hooks.
 EventCommands = EventCommands or {}

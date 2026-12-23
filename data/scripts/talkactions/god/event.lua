@@ -8,8 +8,9 @@
 --   /event date <yyyy-mm-dd>     every event as the schedule has it on that day (server save)
 --
 -- Overrides are kept until they expire, across restarts. An event's content (NPCs, maps, ...)
--- follows at once only if its script registered EventCommands["<id>"].start/stop
--- (data/libs/systems/events_scheduler.lua); otherwise it follows at the next restart.
+-- follows at once only if its script registered EventCommands["<id>"].start/stop, or .live for
+-- scripts that ask the schedule whenever they run (data/libs/systems/events_scheduler.lua);
+-- otherwise it follows at the next restart.
 
 local DAY = 24 * 60 * 60
 
@@ -119,8 +120,18 @@ local function eventInfo(id)
 	return table.concat(lines, "\n")
 end
 
+local function currentRates()
+	return { SCHEDULE_EXP_RATE, SCHEDULE_LOOT_RATE, SCHEDULE_SKILL_RATE, SCHEDULE_BOSS_LOOT_RATE, SCHEDULE_FIENDISH_RATE, SCHEDULE_INFLUENCED_RATE }
+end
+
 local function afterChange(player, id, hookName)
+	local ratesBefore = currentRates()
 	updateEventRates()
+	local ratesChanged = false
+	for i, rate in ipairs(currentRates()) do
+		ratesChanged = ratesChanged or rate ~= ratesBefore[i]
+	end
+
 	local hooks = EventCommands[id]
 	if hooks and hooks[hookName] then
 		local ok, err = pcall(hooks[hookName], player)
@@ -129,6 +140,13 @@ local function afterChange(player, id, hookName)
 			return " Its " .. hookName .. " failed, see the server log."
 		end
 		return ""
+	end
+	if hooks and hooks.live then
+		return ""
+	end
+	-- Rates (experience, loot, skill, ...) apply at once; the spawn rate only when the spawns load.
+	if ratesChanged then
+		return " Its rates apply at once."
 	end
 	return " Its content follows at the next restart; the spawn rate too."
 end
