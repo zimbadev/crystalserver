@@ -1,10 +1,14 @@
+-- Chyllfroest is open during "chyllfroest" (data/XML/events.xml).
+local function chyllfroestOpen()
+	return EventsScheduler.isActive("chyllfroest")
+end
+
 local tinderReward = Action()
 
 function tinderReward.onUse(player, item, fromPosition, target, toPosition, isHotkey)
-	local currentDate = os.date("*t")
 	local currentTime = os.time()
 
-	if currentDate.month < 4 or currentDate.month > 5 or (currentDate.month == 5 and currentDate.day > 1) then
+	if not chyllfroestOpen() then
 		return player:sendCancelMessage("This can only be used between 1st of April and 1st of May.")
 	end
 

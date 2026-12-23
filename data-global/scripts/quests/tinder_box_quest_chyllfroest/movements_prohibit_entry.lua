@@ -1,3 +1,11 @@
+-- Chyllfroest is open during "chyllfroest" (data/XML/events.xml).
+local function chyllfroestOpen()
+	return EventsScheduler.isActive("chyllfroest")
+end
+
+-- The entry, Ursagrodon and the reward check the schedule whenever they are used.
+EventCommands["chyllfroest"] = { live = true }
+
 local movements_prohibit_entry = MoveEvent()
 
 function movements_prohibit_entry.onStepIn(creature, item, position, fromPosition)
@@ -6,9 +14,7 @@ function movements_prohibit_entry.onStepIn(creature, item, position, fromPositio
 		return false
 	end
 
-	local currentDate = os.date("*t")
-
-	if currentDate.month < 4 or currentDate.month > 5 or (currentDate.month == 5 and currentDate.day > 1) then
+	if not chyllfroestOpen() then
 		player:teleportTo(Position(32063, 31091, 7))
 		player:getPosition():sendMagicEffect(CONST_ME_TELEPORT)
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You cannot pass here outside the period from April 1st to May 1st.")
