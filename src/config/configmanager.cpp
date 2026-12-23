@@ -423,7 +423,6 @@ bool ConfigManager::load() {
 	loadIntConfig(L, STAMINA_TRAINER_DELAY, "staminaTrainerDelay", 5);
 	loadIntConfig(L, STAMINA_TRAINER_GAIN, "staminaTrainerGain", 1);
 	loadIntConfig(L, START_STREAK_LEVEL, "startStreakLevel", 0);
-	loadIntConfig(L, STATUS_PORT, "statusProtocolPort", 7171);
 	loadIntConfig(L, STATUSQUERY_TIMEOUT, "statusTimeout", 5000);
 	loadIntConfig(L, STASH_MANAGE_AMOUNT, "stashManageAmount", 100000);
 	loadIntConfig(L, STORE_COIN_PACKET, "coinPacketSize", 25);
