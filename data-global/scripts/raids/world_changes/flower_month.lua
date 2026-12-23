@@ -58,9 +58,9 @@ local dryadRaid = GlobalEvent("FlowerMonth")
 
 function dryadRaid.onStartup()
 	local t = os.date("*t")
-	local month = t.month
 
-	if month == 6 then
+	-- The dates are in data/XML/events.xml ("flower_month").
+	if EventsScheduler.isActive("flower_month") then
 		Game.createNpc("Rosemarie", ROSEMARIE_POS, true)
 		scheduleWave(1)
 		print(string.format("[%04d-%02d-%02d %02d:%02d:%02d.000] [info] [World Change] Flower Month event is active.", t.year, t.month, t.day, t.hour, t.min, t.sec))
