@@ -9791,7 +9791,16 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 		msg.add<uint32_t>(player->getMaxManaShield()); // total mana shield
 	}
 
-	if (isWinter2026()) {
+	// PROVEN WRONG BY TWO CRASH DUMPS (2026-12-14). The block below appends two u16 fields to
+	// 0xA0 for winter clients, per upstream PR #1103. The 15.40 client does NOT read them: it
+	// ends 0xA0 after the mana-shield pair above, at 61 bytes, so the first of these 4 extra
+	// bytes was read as the next message's opcode. That byte is 0x00 in both dumps, which is
+	// exactly the client's "Unknown Gameserver Message: 0" login crash -- it happened at stream
+	// offset 405, before the client ever reached the 0x17 login message. Under the 61-byte
+	// layout the byte at that boundary is 0xC1, a valid opcode.
+	// Guarded off rather than deleted so the attempted layout stays on record.
+	static constexpr bool kWinter0xA0FieldsConfirmed = false;
+	if (kWinter0xA0FieldsConfirmed && isWinter2026()) {
 		// 15.33+: the daily reward XP boost is a pair of its own, separate from the store boost
 		// above. LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED against a real client.
 		// The percent is not tracked anywhere here (the Lua daily reward module stores only the
