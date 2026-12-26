@@ -134,6 +134,8 @@ bool DailyRewards::loadFromXml(bool /*reloading*/) {
 	storages = DailyRewardStorages {};
 	strikeBonuses.clear();
 	rewards.clear();
+	vocationItems.clear();
+	itemGroups.clear();
 	shrineItems.clear();
 
 	// storages
@@ -192,10 +194,65 @@ bool DailyRewards::loadFromXml(bool /*reloading*/) {
 		strikeBonuses.emplace(day, std::move(bonus));
 	}
 
-	// The <itemGroups> and <vocationItems> nodes of older files are ignored: since the Winter Update 2026
-	// the claim is one click and every day has a fixed reward.
+	// itemGroups
+	for (const auto &groupNode : root.child("itemGroups").children("group")) {
+		const std::string groupName = groupNode.attribute("name").as_string();
+		if (groupName.empty()) {
+			g_logger().error("[DailyRewards::loadFromXml] <group> node is missing the 'name' attribute, skipping.");
+			continue;
+		}
+		if (itemGroups.contains(groupName)) {
+			g_logger().error("[DailyRewards::loadFromXml] Duplicate item group '{}', ignoring duplicate entry.", groupName);
+			continue;
+		}
 
-	// rewards
+		std::vector<uint16_t> items;
+		for (const auto &itemNode : groupNode.children("item")) {
+			if (const uint16_t itemId = resolveItemId(itemNode); itemId != 0) {
+				items.emplace_back(itemId);
+			}
+		}
+		itemGroups.emplace(groupName, std::move(items));
+	}
+
+	// vocationItems
+	for (const auto &vocationNode : root.child("vocationItems").children("vocation")) {
+		const uint8_t vocationId = static_cast<uint8_t>(vocationNode.attribute("id").as_uint());
+		if (vocationItems.contains(vocationId)) {
+			g_logger().error("[DailyRewards::loadFromXml] Duplicate vocationItems entry for vocation id '{}', ignoring duplicate.", vocationId);
+			continue;
+		}
+
+		std::vector<uint16_t> items;
+		std::unordered_set<uint16_t> seenItems;
+
+		const std::string groupsAttr = vocationNode.attribute("groups").as_string();
+		for (const std::string &groupName : explodeString(groupsAttr, ",")) {
+			const auto groupIt = itemGroups.find(groupName);
+			if (groupIt == itemGroups.end()) {
+				g_logger().error(
+					"[DailyRewards::loadFromXml] Vocation '{}' references unknown item group '{}', ignoring.",
+					vocationId, groupName
+				);
+				continue;
+			}
+			for (const uint16_t itemId : groupIt->second) {
+				if (seenItems.insert(itemId).second) {
+					items.emplace_back(itemId);
+				}
+			}
+		}
+
+		// vocations can still declare extra items inline, on top of any referenced groups.
+		for (const auto &itemNode : vocationNode.children("item")) {
+			if (const uint16_t itemId = resolveItemId(itemNode); itemId != 0 && seenItems.insert(itemId).second) {
+				items.emplace_back(itemId);
+			}
+		}
+
+		vocationItems.emplace(vocationId, std::move(items));
+	}
+
 	for (const auto &rewardNode : root.child("rewards").children("reward")) {
 		const uint8_t day = static_cast<uint8_t>(rewardNode.attribute("day").as_uint());
 		if (day == 0 || day > REWARD_COUNT) {
@@ -227,7 +284,7 @@ bool DailyRewards::loadFromXml(bool /*reloading*/) {
 				reward.items.emplace_back(itemId);
 			}
 		}
-		if (reward.type == DAILY_REWARD_TYPE_ITEM && reward.items.empty()) {
+		if (reward.type == DAILY_REWARD_TYPE_ITEM && reward.items.empty() && vocationItems.empty()) {
 			g_logger().warn("[DailyRewards::loadFromXml] Reward day '{}' has type 'item' but no <item>: this day only gives the reroll tokens of every claim.", day);
 		}
 		rewards.emplace(day, std::move(reward));
@@ -248,7 +305,7 @@ bool DailyRewards::isShrineItem(uint16_t itemId) const {
 	return shrineItems.contains(itemId);
 }
 
-std::vector<DailyRewardEntry> DailyRewards::getRewardEntries(uint8_t day, bool premium) const {
+std::vector<DailyRewardEntry> DailyRewards::getRewardEntries(uint8_t day, bool premium, uint8_t baseId) const {
 	std::vector<DailyRewardEntry> entries;
 
 	if (const auto rewardIt = rewards.find(day); rewardIt != rewards.end()) {
@@ -257,7 +314,9 @@ std::vector<DailyRewardEntry> DailyRewards::getRewardEntries(uint8_t day, bool p
 
 		switch (dailyTable.type) {
 			case DAILY_REWARD_TYPE_ITEM: {
-				for (const uint16_t itemId : dailyTable.items) {
+				const auto pool = vocationItems.find(baseId);
+				const auto &items = dailyTable.items.empty() && pool != vocationItems.end() ? pool->second : dailyTable.items;
+				for (const uint16_t itemId : items) {
 					if (amount == 0) {
 						break;
 					}
@@ -752,7 +811,7 @@ void DailyRewards::playerSelectReward(const std::shared_ptr<Player> &player, Net
 
 	const bool premium = hasDailyRewardPremium(player);
 	const uint8_t rewardDay = getDayStreak(player) + 1;
-	const auto entries = getRewardEntries(rewardDay, premium);
+	const auto entries = getRewardEntries(rewardDay, premium, player->getVocation()->getBaseId());
 
 	// Check everything that can fail before anything is taken or given
 	uint32_t inboxSlots = 0;

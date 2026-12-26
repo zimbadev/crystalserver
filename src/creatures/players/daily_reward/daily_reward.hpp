@@ -145,7 +145,7 @@ public:
 
 	// Rewards a claim of this day (1..REWARD_COUNT) gives, in the order they are shown.
 	// The Reroll Token every claim gives is the last entry.
-	std::vector<DailyRewardEntry> getRewardEntries(uint8_t day, bool premium) const;
+	std::vector<DailyRewardEntry> getRewardEntries(uint8_t day, bool premium, uint8_t baseId) const;
 
 	// Chance in percent (0..MAX_STREAK_BONUS_CHANCE) for double weapon proficiency experience
 	uint8_t getStreakBonusChance(const std::shared_ptr<Player> &player) const;
@@ -197,6 +197,8 @@ private:
 
 	DailyRewardStorages storages;
 	std::map<uint8_t, DailyRewardStrikeBonus> strikeBonuses;
+	std::map<uint8_t, std::vector<uint16_t>> vocationItems;
+	std::map<std::string, std::vector<uint16_t>> itemGroups;
 	std::map<uint8_t, DailyRewardDayConfig> rewards;
 	std::unordered_set<uint16_t> shrineItems;
 

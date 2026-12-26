@@ -791,6 +791,9 @@ bool IOLoginDataSave::savePlayerBountyTasks(const std::shared_ptr<Player> &playe
 
 	Database &db = Database::getInstance();
 	const auto &bountyData = player->getBountyTaskData();
+	if (!bountyData.dataLoaded) {
+		return true;
+	}
 
 	// Serialize list slots to blob
 	PropWriteStream propStream;

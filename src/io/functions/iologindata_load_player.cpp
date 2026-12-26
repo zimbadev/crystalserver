@@ -1044,6 +1044,7 @@ void IOLoginDataLoad::loadPlayerInitializeSystem(const std::shared_ptr<Player> &
 	player->wheel()->loadKVHuntingTaskShopExtraPoints();
 	player->wheel()->loadKVEliteBountyShopExtraPoints();
 	player->wheel()->initializePlayerData();
+	player->wheel()->setWheelDataLoaded(true);
 
 	player->achiev()->loadUnlockedAchievements();
 	player->badge()->checkAndUpdateNewBadges();

@@ -1344,15 +1344,16 @@ bool ConditionRegeneration::executeCondition(const std::shared_ptr<Creature> &cr
 	const bool restingAreaDoubleRegeneration = player && player->isPremium();
 
 	bool inProtectionZone = creature->getZoneType() == ZONE_PROTECTION;
-	if ((!inProtectionZone || restingAreaRegeneration) && internalHealthTicks >= getHealthTicks(creature) && creature->getHealth() < creature->getMaxHealth()) {
-		internalHealthTicks = 0;
+	if (!inProtectionZone || restingAreaRegeneration) {
+		if (internalHealthTicks >= getHealthTicks(creature) && creature->getHealth() < creature->getMaxHealth()) {
+			internalHealthTicks = 0;
 
-		int32_t realHealthGain = creature->getHealth();
-		if (inProtectionZone && restingAreaDoubleRegeneration) {
-			creature->changeHealth(healthGain * 2); // Double regen in a resting area (Premium)
-		} else {
-			creature->changeHealth(healthGain);
-		}
+			int32_t realHealthGain = creature->getHealth();
+			if (inProtectionZone && restingAreaDoubleRegeneration) {
+				creature->changeHealth(healthGain * 2); // Double regen in a resting area (Premium)
+			} else {
+				creature->changeHealth(healthGain);
+			}
 
 			realHealthGain = creature->getHealth() - realHealthGain;
 

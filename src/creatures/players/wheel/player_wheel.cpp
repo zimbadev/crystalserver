@@ -1096,15 +1096,15 @@ int PlayerWheel::getSpellAdditionalTarget(const std::string &spellName) const {
 
 	const auto vocationEnum = m_player.getPlayerVocationEnum();
 	if (vocationEnum == Vocation_t::VOCATION_KNIGHT_CIP) {
-		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.knight, tableName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.knight, spellName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_PALADIN_CIP) {
-		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.paladin, tableName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.paladin, spellName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_DRUID_CIP) {
-		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.druid, tableName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.druid, spellName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_SORCERER_CIP) {
-		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.sorcerer, tableName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.sorcerer, spellName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_MONK_CIP) {
-		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.monk, tableName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.monk, spellName, stage);
 	}
 	return gemTargets;
 }
@@ -2129,6 +2129,7 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 	}
 
 	Benchmark bm_saveSlot;
+	const auto slotSnapshot = m_wheelSlots;
 
 	if (!canOpenWheel()) {
 		return;
@@ -2184,7 +2185,9 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 	}
 
 	// If there is still data in the retry vector after the error loop, an error message is sent to the player.
-	if (!sortedTableRetry.empty()) {
+	const bool slotSaveFailed = !sortedTableRetry.empty();
+	if (slotSaveFailed) {
+		m_wheelSlots = slotSnapshot;
 		m_player.sendTextMessage(MESSAGE_TRADE, "Something went wrong, try relogging and try again");
 		g_logger().error("[parseSaveWheel] Player '{}' tried to select a slot without the valid requirements", m_player.getName());
 	}

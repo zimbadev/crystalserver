@@ -17,7 +17,9 @@
 
 #pragma once
 
-static constexpr auto SOFTWARE_NAME = "Better Crystal Server";
+#include <cstdint>
+
+static constexpr auto SOFTWARE_NAME = "Crystal Server";
 static constexpr auto SOFTWARE_VERSION = "4.2";
 static constexpr auto GAME_UPDATE = "Winter Update 2026";
 

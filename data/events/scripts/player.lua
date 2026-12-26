@@ -136,50 +136,29 @@ local function useStamina(player, isStaminaEnabled)
 end
 
 local function useStaminaXpBoost(player)
-	if not player then
-		return false
-	end
-
-	local xpBoostMinutes = player:getXpBoostTime() / 60
-	if xpBoostMinutes == 0 then
+	local storeTime = player:getXpBoostTime()
+	local dailyTime = player:getDailyXpBoostTime()
+	if storeTime == 0 and dailyTime == 0 then
 		return
 	end
 
 	local playerId = player:getId()
-	if not playerId then
-		return false
-	end
-
 	local currentTime = os.time()
-	local timePassed = currentTime - _G.NextUseXpStamina[playerId]
+	local timePassed = currentTime - (_G.NextUseXpStamina[playerId] or currentTime)
 	if timePassed <= 0 then
 		return
 	end
 
-	local xpBoostLeftMinutesByDailyReward = player:kv():get("daily-reward-xp-boost") or 0
-	if timePassed > 60 then
-		if xpBoostMinutes > 2 then
-			xpBoostMinutes = xpBoostMinutes - 2
-			if xpBoostLeftMinutesByDailyReward > 2 then
-				player:kv():set("daily-reward-xp-boost", xpBoostLeftMinutesByDailyReward - 2)
-			end
-		else
-			xpBoostMinutes = 0
-			player:kv():remove("daily-reward-xp-boost")
+	local elapsed = timePassed > 60 and 120 or 60
+	_G.NextUseXpStamina[playerId] = currentTime + elapsed
+	if storeTime > 0 then
+		player:setXpBoostTime(math.max(0, storeTime - elapsed))
+		if storeTime <= elapsed then
+			player:setXpBoostPercent(0)
 		end
-		_G.NextUseXpStamina[playerId] = currentTime + 120
-	else
-		xpBoostMinutes = xpBoostMinutes - 1
-		if xpBoostLeftMinutesByDailyReward > 0 then
-			player:kv():set("daily-reward-xp-boost", xpBoostLeftMinutesByDailyReward - 1)
-		end
-		_G.NextUseXpStamina[playerId] = currentTime + 60
 	end
-
-	player:setXpBoostTime(xpBoostMinutes * 60)
-
-	if xpBoostMinutes <= 0 then
-		player:setXpBoostPercent(0)
+	if dailyTime > 0 then
+		player:setDailyXpBoostTime(math.max(0, dailyTime - elapsed))
 	end
 end
 
@@ -493,12 +472,11 @@ function Player:onGainExperience(target, exp, rawExp)
 		self:addCondition(soulCondition)
 	end
 
-	-- Apply XP Boost (Store or Daily Reward)
-	useStaminaXpBoost(self)
-
+	-- Store and daily rewards have independent timers.
 	local xpBoostTimeLeft = self:getXpBoostTime()
 	local hasXpBoost = xpBoostTimeLeft > 0
-	local xpBoostPercent = hasXpBoost and self:getXpBoostPercent() or 0
+	local xpBoostPercent = (hasXpBoost and self:getXpBoostPercent() or 0) + self:getDailyXpBoostPercent()
+	useStaminaXpBoost(self)
 
 	-- Stamina Bonus
 	local staminaBonusXp = 1

@@ -106,7 +106,7 @@ public:
 	void loadDBPlayerSlotPointsOnLogin();
 	bool saveDBPlayerSlotPointsOnLogout() const;
 	bool isDataLoaded() const {
-		return m_dataLoaded;
+		return m_wheelDataLoaded;
 	}
 
 	/*

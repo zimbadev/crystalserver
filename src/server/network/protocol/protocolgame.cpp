@@ -42,7 +42,6 @@
 #include "creatures/players/management/waitlist.hpp"
 #include "creatures/players/daily_reward/daily_reward.hpp"
 #include "creatures/players/player.hpp"
-#include "creatures/players/daily_reward/daily_reward.hpp"
 #include "database/database.hpp"
 #include "creatures/players/vip/player_vip.hpp"
 #include "creatures/players/wheel/player_wheel.hpp"
@@ -118,8 +117,8 @@ namespace {
 	// One reward object of S2C 0xE4 (the rewards of one day for a free or a Premium account)
 	// 15.33: u8 n, n x { u8 kind, payload }; a day without a reward is a single 00
 	// 15.30: u8 redeemMode (2 = fixed list), u8 n, n x { u8 kind, payload }; a day without a reward is 02 00
-	void writeDailyRewardDay(NetworkMessage &msg, uint8_t currentDay, DailyRewardAccountStatus_t accountStatus, bool winter) {
-		auto entries = g_dailyRewards().getRewardEntries(currentDay, accountStatus == DAILY_REWARD_STATUS_PREMIUM);
+	void writeDailyRewardDay(NetworkMessage &msg, uint8_t currentDay, DailyRewardAccountStatus_t accountStatus, bool winter, uint8_t baseId) {
+		auto entries = g_dailyRewards().getRewardEntries(currentDay, accountStatus == DAILY_REWARD_STATUS_PREMIUM, baseId);
 
 		if (!winter) {
 			// A 15.30 client only knows items, prey wildcards and the XP boost
@@ -469,29 +468,6 @@ namespace {
 		} else if (skill == SKILL_CRITICAL_HIT_CHANCE || skill == SKILL_CRITICAL_HIT_DAMAGE) {
 			msg.addDouble(concoctionBonus / 10000.); // Concoction Bonus
 		}
-	}
-	// Winter Update 2026 (client 15.33+) added two values that 15.30 does not read: the daily
-	// reward streak length in S2C 0x17 and the daily reward XP boost in S2C 0xA0. Upstream keeps
-	// both on Player; here the daily reward system is the Lua module, so they come from the same
-	// KV entries that module writes and that sendRestingStatus already reads.
-	uint8_t getDailyRewardStreak(const std::shared_ptr<Player> &player) {
-		const auto streakKV = player->kv()->scoped("daily-reward")->get("streak");
-		if (!streakKV || !streakKV.has_value()) {
-			return 0;
-		}
-
-		const auto streak = static_cast<int64_t>(streakKV->getNumber());
-		return static_cast<uint8_t>(streak < 0 ? 0 : (streak > 255 ? 255 : streak));
-	}
-
-	uint16_t getDailyXpBoostTime(const std::shared_ptr<Player> &player) {
-		const auto remaining = player->kv()->get("daily-reward-xp-boost");
-		if (!remaining || !remaining.has_value()) {
-			return 0;
-		}
-
-		const auto seconds = static_cast<int64_t>(remaining->getNumber());
-		return static_cast<uint16_t>(seconds < 0 ? 0 : (seconds > 65535 ? 65535 : seconds));
 	}
 } // namespace
 
@@ -1063,7 +1039,7 @@ void ProtocolGame::onRecvFirstMessage(NetworkMessage &msg) {
 
 	if (!oldProtocol && !isSupportedClientVersion(clientVersion)) {
 		ss.str(std::string());
-		ss << "Only clients with protocol " << CLIENT_VERSION_UPPER << "." << CLIENT_VERSION_LOWER << " or " << (CLIENT_VERSION_WINTER / 100) << "." << (CLIENT_VERSION_WINTER % 100);
+		ss << "Only clients with protocol " << CLIENT_VERSION_UPPER << "." << CLIENT_VERSION_LOWER << " or " << (CLIENT_VERSION_WINTER / 100) << "." << (CLIENT_VERSION_WINTER % 100) << " through " << (CLIENT_VERSION_MAX / 100) << "." << (CLIENT_VERSION_MAX % 100);
 		if (g_configManager().getBoolean(OLD_PROTOCOL)) {
 			ss << " or 11.00";
 		}
@@ -4752,8 +4728,8 @@ void ProtocolGame::sendCyclopediaCharacterGeneralStats() {
 		// length -- so appending from here would overwrite the list. Go back to its end first.
 		// CONFIRMED against a working 15.40 server, which does the same setBufferPosition dance.
 		msg.setBufferPosition(endPosition);
-		msg.add<uint16_t>(0); // daily reward xp boost percent, see AddPlayerStats
-		msg.add<uint16_t>(getDailyXpBoostTime(player)); // remaining time
+		msg.add<uint16_t>(player->getDailyXpBoostPercent());
+		msg.add<uint16_t>(player->getDailyXpBoostTime()); // remaining time
 		// 15.40: a third u16, exactly as at the end of 0xA0 -- Anniversary Calendar XP bonus percent.
 		msg.add<uint16_t>(0x00);
 	}
@@ -8470,12 +8446,6 @@ void ProtocolGame::sendRestingStatus(uint8_t protection) {
 		return;
 	}
 
-	uint8_t dailyStreak = 0;
-	auto dailyRewardKV = player->kv()->scoped("daily-reward")->get("streak");
-	if (dailyRewardKV && dailyRewardKV.has_value()) {
-		dailyStreak = static_cast<uint8_t>(dailyRewardKV->getNumber());
-	}
-
 	// 15.30: bool hasBonus + text. The bonuses no longer depend on the reward streak (Winter Update 2026):
 	// every account regenerates hit points and mana, Premium accounts twice as fast and also stamina and soul.
 	msg.addByte(0x01);
@@ -8885,18 +8855,7 @@ void ProtocolGame::sendAddCreature(const std::shared_ptr<Creature> &creature, co
 		}
 	}
 
-	if (isWinter2026()) {
-		// 15.33+: daily reward streak length, per upstream PR #1103.
-		// PROVEN WRONG BY A CRASH DUMP (2026-12-14) -- do not put this back.
-		// PR #1103 appends a daily-reward streak byte to 0x17 for winter clients. The 15.40 client
-		// does NOT read it: on login it ended 0x17 at the exiva byte and then read this byte as the
-		// next opcode, failing with "Unknown Gameserver Message: 0" and crashing. The dump put a 0x00
-		// at exactly the offset where 0x17 ends under the 15.30 layout, and the client had stayed in
-		// alignment for the preceding 665 bytes, which also confirms the 0xA0 winter fields ARE right.
-		// The 15.40 streak almost certainly travels in the reworked reward-wall messages instead.
-		static_cast<void>(&getDailyRewardStreak); // keep the helper referenced; no byte is emitted
-	}
-
+	// Winter clients also end 0x17 at the exiva byte. Appending a streak byte desynchronizes login.
 	writeToOutputBuffer(msg);
 
 	// Allow bug report (Ctrl + Z)
@@ -10419,8 +10378,8 @@ void ProtocolGame::sendDailyRewardBasic() {
 	msg.addByte(0xE4);
 	msg.addByte(DailyRewards::REWARD_COUNT);
 	for (uint8_t currentDay = 1; currentDay <= DailyRewards::REWARD_COUNT; ++currentDay) {
-		writeDailyRewardDay(msg, currentDay, DAILY_REWARD_STATUS_FREE, winter);
-		writeDailyRewardDay(msg, currentDay, DAILY_REWARD_STATUS_PREMIUM, winter);
+		writeDailyRewardDay(msg, currentDay, DAILY_REWARD_STATUS_FREE, winter, player->getVocation()->getBaseId());
+		writeDailyRewardDay(msg, currentDay, DAILY_REWARD_STATUS_PREMIUM, winter, player->getVocation()->getBaseId());
 	}
 
 	if (winter) {
@@ -11117,11 +11076,11 @@ void ProtocolGame::parseStashWithdraw(NetworkMessage &msg) {
 	}
 
 	auto action = static_cast<Stash_Actions_t>(msg.getByte());
-	if (action == STASH_ACTION_REOPEN && isWinter2026()) {
+	if (action == STASH_ACTION_REOPEN) {
 		// 15.33: "28 04", no body. The client closed a window it had opened from the stash and wants the
 		// stash back (S2C 0x29). It follows another UI action, so it is not subject to the exhaust, and it
 		// gets no reply at all when the stash is not available.
-		if (player->isStashMenuAvailable()) {
+		if (isWinter2026() && player->isStashMenuAvailable()) {
 			sendOpenStash();
 		}
 		return;
@@ -11136,12 +11095,11 @@ void ProtocolGame::parseStashWithdraw(NetworkMessage &msg) {
 	// moves nothing, so it must neither be refused by the UI-action timer nor arm it. Arming it would
 	// simply relocate the complaint -- with uiActionsDelay at 500ms the stow a player makes right
 	// after closing the market would be the one told to wait.
-	if (action != STASH_ACTION_REOPEN && !player->canDoExAction()) {
+	if (!player->canDoExAction()) {
 		player->sendCancelMessage("You need to wait to do this again.");
 		return;
 	}
 
-	auto action = static_cast<Stash_Actions_t>(msg.getByte());
 	switch (action) {
 		case STASH_ACTION_STOW_ITEM: {
 			Position pos = msg.getPosition();
