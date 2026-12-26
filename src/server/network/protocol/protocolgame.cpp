@@ -3602,27 +3602,16 @@ void ProtocolGame::parseBountyTaskAction(NetworkMessage &msg) {
 		return;
 	}
 
-	// Inbound counterpart of the 0x5B suppression above (this is 0x5F). The option bodies changed
-	// in Winter Update 2026 -- at minimum case 2 gained a byte and case 12 lost its body -- so the
-	// widths below would be read against the wrong layout. Returning early is safe here in a way it
-	// would NOT be on the outgoing side: parsePacket handles one message per packet and does not
-	// loop, so an unconsumed body is discarded with the packet rather than read as the next message.
-	// Worst case is therefore one ignored board action, not a desync. The board is empty on these
-	// clients anyway, so the only options reachable are the bodyless ones (open board / open shop).
-	if (isWinter2026()) {
-		return;
-	}
-
 	uint8_t option = msg.getByte();
 
 	// Client opcodes from TibiaTrace enum:
-	// 0 = BOUNTY_TASKS (open), 1 = WEEKLY_TASKS (open), 2 = TASK_CHANGE_DIFFICULTY (u8)
+	// 0 = BOUNTY_TASKS (open), 1 = WEEKLY_TASKS (open), 2 = TASK_CHANGE_DIFFICULTY (u8, + u8 elite on 15.40)
 	// 3 = REROLL_TASKS, 4 = CLAIM_DAILY, 5 = TASK_SELECTED (u8)
 	// 6 = CLAIM_REWARD, 7 = BOUNTY_TALISMAN_UPGRADE (u8 pathIndex)
 	// 8 = DELIVERY_TASKS_DELIVER (u8 taskIndex)
 	// 9 = WEEKLY_TASKS_SELECT_DIFICULTY (u8)
 	// 10 = HUNTING_TASK_SHOP, 11 = HUNTING_TASK_SHOP_BUY_OFFER (u8 + u8)
-	// 12 = PREFERRED_LIST_UNLOCKED (u16), 13 = PREFERRED_LIST_PREFERRED_CLEAR (u16)
+	// 12 = PREFERRED_LIST_UNLOCKED (u16 on 15.30, no body on 15.40), 13 = PREFERRED_LIST_PREFERRED_CLEAR (u16)
 	// 14 = PREFERRED_LIST_UNWANTED_CLEAR (u16)
 	// 15 = PREFERRED_LIST_PREFERRED_ASSIGN (u16 slot + u16 raceId)
 	// 16 = PREFERRED_LIST_UNWANTED_ASSIGN (u16 slot + u16 raceId)
@@ -3643,6 +3632,12 @@ void ProtocolGame::parseBountyTaskAction(NetworkMessage &msg) {
 		}
 		case 2: {
 			uint8_t difficulty = msg.getByte();
+			if (isWinter2026()) {
+				// 15.40: the board's Elite checkbox travels with the difficulty. This server has no
+				// Elite task system, so the byte is consumed and discarded -- but it MUST be consumed,
+				// or everything after it in this packet is read from the wrong offset.
+				msg.getByte();
+			}
 			if (!g_configManager().getBoolean(BOUNTY_TASKS_ENABLED)) {
 				return;
 			}
@@ -3719,7 +3714,14 @@ void ProtocolGame::parseBountyTaskAction(NetworkMessage &msg) {
 			break;
 		}
 		case 12: {
-			uint16_t slot = msg.get<uint16_t>();
+			// PREFERRED_LIST_UNLOCKED. 15.30 sends a u16 slot; 15.40 sends NO body at all.
+			// Either way the slot is ignored downstream: IOBountyTasks::unlockListSlot takes its
+			// argument as /*clientSlot*/ and finds the next locked slot itself, because the client
+			// always sent 0 regardless. So only the read differs between the two clients.
+			uint16_t slot = 0;
+			if (!isWinter2026()) {
+				slot = msg.get<uint16_t>();
+			}
 			if (!g_configManager().getBoolean(BOUNTY_TASKS_ENABLED)) {
 				return;
 			}
@@ -4709,10 +4711,12 @@ void ProtocolGame::sendCyclopediaCharacterGeneralStats() {
 		// The list count was back-patched on the line above, which leaves the write cursor just
 		// after it -- setBufferPosition moves the cursor only, while add<T> is what advances the
 		// length -- so appending from here would overwrite the list. Go back to its end first.
-		// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED.
+		// CONFIRMED against a working 15.40 server, which does the same setBufferPosition dance.
 		msg.setBufferPosition(endPosition);
 		msg.add<uint16_t>(0); // daily reward xp boost percent, see AddPlayerStats
-		msg.add<uint16_t>(getDailyXpBoostTime(player)); // remaining seconds
+		msg.add<uint16_t>(getDailyXpBoostTime(player)); // remaining time
+		// 15.40: a third u16, exactly as at the end of 0xA0 -- Anniversary Calendar XP bonus percent.
+		msg.add<uint16_t>(0x00);
 	}
 	writeToOutputBuffer(msg);
 }
@@ -5300,8 +5304,9 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 
 	addCyclopediaSkills(player, msg, SKILL_CRITICAL_HIT_CHANCE);
 	if (isWinter2026()) {
-		// 15.33+: a 7th critical hit chance value (event bonus), after the concoction bonus.
-		// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED.
+		// 15.40: a 7th critical hit chance value (event bonus), after the concoction bonus.
+		// CONFIRMED against a working 15.40 server (its own note: "layout confirmed 07.12.2026,
+		// probe 11 -- the new double (from Ann. Calendar) is the last one in each block").
 		msg.addDouble(0.00);
 	}
 	addCyclopediaSkills(player, msg, SKILL_CRITICAL_HIT_DAMAGE);
@@ -5312,6 +5317,9 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEFT, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEFT) - getForgeSkillStat(CONST_SLOT_LEFT, false));
 	msg.addDouble(0.00);
+	if (isWinter2026()) {
+		msg.addDouble(0.00); // 15.40: 5th onslaught value -- the client reads 5 doubles here
+	}
 
 	msg.addDouble(player->getCleavePercent() / 100.);
 
@@ -5492,6 +5500,9 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats() {
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_ARMOR) - getForgeSkillStat(CONST_SLOT_ARMOR, false));
 	msg.addDouble(0.00);
 	msg.addDouble(dodgeWheel);
+	if (isWinter2026()) {
+		msg.addDouble(0.00); // 15.40: 6th dodge value -- the client reads 6 doubles here
+	}
 
 	msg.add<uint32_t>(player->getMagicShieldCapacityFlat() * (1 + player->getMagicShieldCapacityPercent()));
 	msg.add<uint16_t>(static_cast<uint16_t>(player->getMagicShieldCapacityFlat())); // Direct bonus
@@ -5558,15 +5569,24 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD) - getForgeSkillStat(CONST_SLOT_HEAD, false));
 	msg.addDouble(player->wheel()->getBonusData().momentum);
 	msg.addDouble(0.00);
+	if (isWinter2026()) {
+		msg.addDouble(0.00); // 15.40: 6th momentum value -- the client reads 6 doubles here
+	}
 
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS), false);
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS) - getForgeSkillStat(CONST_SLOT_LEGS, false));
 	msg.addDouble(0.09);
+	if (isWinter2026()) {
+		msg.addDouble(0.00); // 15.40: 5th transcendence value (Anniversary Calendar bonus)
+	}
 
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
 	msg.addDouble(0.00);
+	if (isWinter2026()) {
+		msg.addDouble(0.00); // 15.40: 4th amplification value -- the client reads 4 doubles here
+	}
 
 	uint8_t haveBlesses = 0;
 	for (auto bless : magic_enum::enum_values<Blessings>()) {
@@ -5583,7 +5603,17 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 	msg.addByte(magic_enum::enum_count<Blessings>() - 1); // Skip Twist of Fate
 
 	auto activeConcoctions = player->getActiveConcoctions();
-	msg.addByte(activeConcoctions.size());
+	// The loop below skips concoctions with a zero value, so the count must be of the entries
+	// actually written -- activeConcoctions.size() counts the skipped ones too, and any mismatch
+	// leaves the client reading the following message from the wrong offset. This is a plain bug,
+	// not a 15.40 difference: it affects 15.30 clients exactly the same way.
+	uint8_t writtenConcoctions = 0;
+	for (const auto &concoction : activeConcoctions) {
+		if (concoction.second != 0 && writtenConcoctions < std::numeric_limits<uint8_t>::max()) {
+			++writtenConcoctions;
+		}
+	}
+	msg.addByte(writtenConcoctions);
 	for (const auto &concoction : activeConcoctions) {
 		if (concoction.second == 0) {
 			continue;
@@ -6473,19 +6503,96 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 	sendResourceBalance(RESOURCE_TASK_HUNTING, player->getTaskHuntingPoints());
 	sendResourceBalance(RESOURCE_SOULSEALS_POINTS, player->getSoulsealsPoints());
 
-	// Winter Update 2026 reshaped this board and we do not yet know the exact shape. Confirmed
-	// changes from the client decode: reroll counts moved OUT of this message into the resource
-	// system (RESOURCE_BOUNTY_TASK_REROLL_TOKENS is new), elite bounty points exist as a resource
-	// of their own, and the tier enum gained PLATINUM -- so the per-task entry and the trailer both
-	// moved. The field widths and ordering are NOT confirmed.
-	// This send is on the LOGIN path (sendAddCreature calls player->sendBountyTaskData()), and the
-	// client packs several server messages per packet, so a message of the wrong length leaves its
-	// reader misaligned for everything after it -- i.e. a wrong guess here breaks the very login
-	// needed to trace the other layouts. Sending nothing cannot misalign anything, so the board
-	// stays empty on 15.40 until /optrace evidence pins the real shape down.
-	// The sendResourceBalance calls above are deliberately kept: 0xEE is fixed-width in both
-	// versions, so it carries no desync risk (a shifted resource id would only mislabel a counter).
 	if (isWinter2026()) {
+		// 15.40 BOUNTY BOARD. Layout taken from a working 15.40 server whose own notes record it as
+		// "worked out on the 15.40 client", probe series dated 05.12.2026. The 15.30 path below is
+		// left exactly as it was, so old clients are unaffected.
+		//
+		// Task entry, 26 bytes:
+		//   u8 index, u16 raceId, u16 requiredKills, u32 exp (offered), u32 exp (Elite),
+		//   u16 bountyPoints, u16 currentKills, u8 state (0 offered / 1 active / 2 finished),
+		//   u8 grade, u8 isElite, u16 dust, u8 gradeRaisedByRarity, u8 bestiaryCompleted,
+		//   u16 eliteTaskPoints
+		// Versus 15.30 this widens bountyPoints from u8 to u16 and adds the second experience value,
+		// isElite, dust, the rarity mark, the bestiary flag and the Elite points -- 14 bytes to 26.
+		// This server has no Elite task system, so isElite, dust and eliteTaskPoints go out as 0 and
+		// the Elite experience repeats the base value. What the client parses is the LENGTH; the
+		// zeroes simply mean "no Elite reward to show".
+		NetworkMessage msg;
+		msg.addByte(0x5B);
+		msg.addByte(TASK_BOARD_BOUNTY);
+
+		const auto finishedBestiary = g_iobestiary().getBestiaryFinished(player);
+		const auto isBestiaryFinished = [&finishedBestiary](uint16_t raceId) {
+			return std::ranges::find(finishedBestiary, raceId) != finishedBestiary.end();
+		};
+
+		const auto writeTask = [&](uint8_t index, uint16_t raceId, uint16_t requiredKills, uint32_t rewardExp, uint8_t rewardBountyPoints, uint16_t currentKills, uint8_t state, uint8_t grade) {
+			msg.addByte(index);
+			msg.add<uint16_t>(raceId);
+			msg.add<uint16_t>(requiredKills);
+			msg.add<uint32_t>(rewardExp);
+			msg.add<uint32_t>(rewardExp); // Elite experience -- same value, no Elite system here
+			msg.add<uint16_t>(rewardBountyPoints); // widened from u8 in the 15.30 layout
+			msg.add<uint16_t>(currentKills);
+			msg.addByte(state);
+			msg.addByte(grade);
+			msg.addByte(0x00); // isElite
+			msg.add<uint16_t>(0x00); // Elite dust reward
+			msg.addByte(0x00); // grade raised by rarity growth (mark on the shield)
+			msg.addByte(isBestiaryFinished(raceId) ? 0x01 : 0x00);
+			msg.add<uint16_t>(0x00); // Elite task points reward
+		};
+
+		if (bountyData.state == BOUNTY_STATE_ACTIVE || bountyData.state == BOUNTY_STATE_COMPLETED) {
+			const auto &task = bountyData.activeTask;
+			msg.addByte(1);
+			writeTask(task.taskIndex, task.raceId, task.requiredKills, task.rewardExp, task.rewardBountyPoints, task.currentKills, bountyData.state == BOUNTY_STATE_COMPLETED ? 2 : 1, static_cast<uint8_t>(task.taskGrade));
+		} else if (bountyData.state == BOUNTY_STATE_SELECTION && !bountyData.currentCreaturesList.empty()) {
+			msg.addByte(static_cast<uint8_t>(bountyData.currentCreaturesList.size()));
+			uint8_t index = 0;
+			for (const auto &creature : bountyData.currentCreaturesList) {
+				writeTask(index++, creature.raceId, creature.requiredKills, creature.rewardExp, creature.rewardBountyPoints, creature.currentKills, 0, static_cast<uint8_t>(creature.taskGrade));
+			}
+		} else {
+			msg.addByte(0);
+		}
+
+		// Trailer: u8 reroll tokens, u8 free-reroll claim state, u8 selectedDifficulty, u8 Elite checkbox.
+		// 15.30 sent (rerollTasks, rerollMode, difficulty) -- the Elite checkbox byte is the new one.
+		// Claim state: 0 = claimable, 1 = not available, 2 = no visible effect, and 3 or above CRASHES
+		// the client -- BountyRerollMode_t only yields 0..2, so reusing it here is safe.
+		msg.addByte(bountyData.rerollTasks);
+		uint8_t winterRerollMode = static_cast<uint8_t>(BOUNTY_REROLL_TIMER_RUNNING);
+		if (bountyData.rerollTasks >= BOUNTY_MAX_REROLL_TASKS) {
+			winterRerollMode = static_cast<uint8_t>(BOUNTY_REROLL_LIMIT_REACHED);
+		} else if (bountyData.freeRerollTimeStamp <= OTSYS_TIME()) {
+			winterRerollMode = static_cast<uint8_t>(BOUNTY_REROLL_DAILY_CLAIMABLE);
+		}
+		msg.addByte(winterRerollMode);
+		msg.addByte(static_cast<uint8_t>(bountyData.selectedDifficulty));
+		msg.addByte(0x00); // Elite checkbox state
+
+		for (uint8_t i = 0; i < TALISMAN_PATH_COUNT; ++i) {
+			const auto &tier = bountyData.talismanTiers[i];
+			msg.addByte(tier.multiplier1);
+			msg.addByte(tier.multiplier2);
+			msg.addByte(tier.isActivedUpgrade);
+			msg.add<uint16_t>(tier.bountyPointsToUpgrade);
+		}
+
+		msg.addByte(static_cast<uint8_t>(bountyData.preferredLists.size()));
+		for (const auto &slot : bountyData.preferredLists) {
+			msg.addByte(slot.activedList);
+			msg.add<uint16_t>(slot.preferredRaceId);
+			msg.add<uint16_t>(slot.unwantedRaceId);
+		}
+
+		// 15.40: the final byte is the reroll token CAP. Sent as 0, the client shows "(Limit reached!)"
+		// on every token reward and warns at Claim whatever the real count is, so it must be the cap.
+		msg.addByte(static_cast<uint8_t>(std::min<uint32_t>(BOUNTY_MAX_REROLL_TASKS, std::numeric_limits<uint8_t>::max())));
+
+		writeToOutputBuffer(msg);
 		return;
 	}
 
@@ -6563,12 +6670,6 @@ void ProtocolGame::sendWeeklyTaskData(const WeeklyTaskData &weeklyData) {
 		return;
 	}
 
-	// See the note in sendBountyTaskData: 0x5B is suppressed for Winter Update 2026 clients until
-	// the reworked layout is confirmed. This one is also on the login path.
-	if (isWinter2026()) {
-		return;
-	}
-
 	NetworkMessage msg;
 	msg.addByte(0x5B);
 	msg.addByte(TASK_BOARD_WEEKLY);
@@ -6581,6 +6682,11 @@ void ProtocolGame::sendWeeklyTaskData(const WeeklyTaskData &weeklyData) {
 		msg.add<uint16_t>(task.raceId);
 		msg.add<uint16_t>(task.totalKills);
 		msg.add<uint16_t>(task.currentKills);
+		if (isWinter2026()) {
+			// 15.40: each kill task gained a trailing state byte (1 = done). This is the only
+			// length change in the weekly board -- the delivery entries below are unchanged.
+			msg.addByte(task.currentKills >= task.totalKills ? 0x01 : 0x00);
+		}
 	}
 
 	msg.addByte(static_cast<uint8_t>(weeklyData.deliveryTasks.size()));
@@ -6588,7 +6694,13 @@ void ProtocolGame::sendWeeklyTaskData(const WeeklyTaskData &weeklyData) {
 		const auto &task = weeklyData.deliveryTasks[i];
 		msg.addByte(task.index);
 		msg.add<uint16_t>(task.itemId);
-		msg.addByte(task.unknown1);
+		if (isWinter2026()) {
+			// 15.40: this byte is the item count drawn on the delivery icon's stacked sprite, not an
+			// unknown. Same width as before, so this changes what is displayed, not the layout.
+			msg.addByte(static_cast<uint8_t>(std::min<uint32_t>(task.totalItems, 255)));
+		} else {
+			msg.addByte(task.unknown1);
+		}
 		msg.addByte(task.unknown2);
 		msg.add<uint32_t>(task.totalItems);
 		if (task.delivered != 0) {
@@ -6624,12 +6736,10 @@ void ProtocolGame::sendHuntingTaskShopData() {
 
 	sendResourceBalance(RESOURCE_TASK_HUNTING, player->getTaskHuntingPoints());
 
-	// See the note in sendBountyTaskData: 0x5B is suppressed for Winter Update 2026 clients until
-	// the reworked layout is confirmed. Not on the login path, but it shares the opcode and this
-	// body carries strings, so its length is especially easy to get wrong.
-	if (isWinter2026()) {
-		return;
-	}
+	// No winter gate here on purpose: compared against a working 15.40 server, the hunting task
+	// shop layout is UNCHANGED between 15.30 and 15.40 for the offer types this server has. That
+	// server's extra writes are its own Elite Task Points offers (client types 5-7), a feature
+	// addition inside the loop rather than a change to the existing entries.
 
 	const auto &shopOffers = g_ioweeklytasks().getShopOffers();
 
@@ -8195,9 +8305,10 @@ void ProtocolGame::sendRestingStatus(uint8_t protection) {
 	msg.addByte(protection); // 1 / 0
 
 	if (isWinter2026()) {
-		// 15.33+: only the bool is left. The resting area bonuses no longer depend on the reward
+		// 15.40: only the bool is left. The resting area bonuses no longer depend on the reward
 		// streak, so the client supplies the text itself and no string follows.
-		// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED -- verify with /optrace on 0xA9.
+		// CONFIRMED against a working 15.40 server, which recorded that sending the 15.30 layout
+		// (bool + u8 + string) made its client fail with "Unknown Gameserver Message: 1".
 		writeToOutputBuffer(msg);
 		return;
 	}
@@ -9791,23 +9902,18 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 		msg.add<uint32_t>(player->getMaxManaShield()); // total mana shield
 	}
 
-	// PROVEN WRONG BY TWO CRASH DUMPS (2026-12-14). The block below appends two u16 fields to
-	// 0xA0 for winter clients, per upstream PR #1103. The 15.40 client does NOT read them: it
-	// ends 0xA0 after the mana-shield pair above, at 61 bytes, so the first of these 4 extra
-	// bytes was read as the next message's opcode. That byte is 0x00 in both dumps, which is
-	// exactly the client's "Unknown Gameserver Message: 0" login crash -- it happened at stream
-	// offset 405, before the client ever reached the 0x17 login message. Under the 61-byte
-	// layout the byte at that boundary is 0xC1, a valid opcode.
-	// Guarded off rather than deleted so the attempted layout stays on record.
-	static constexpr bool kWinter0xA0FieldsConfirmed = false;
-	if (kWinter0xA0FieldsConfirmed && isWinter2026()) {
-		// 15.33+: the daily reward XP boost is a pair of its own, separate from the store boost
-		// above. LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED against a real client.
-		// The percent is not tracked anywhere here (the Lua daily reward module stores only the
-		// remaining time), so it goes out as 0 -- the client reads 0 as "no active boost".
-		msg.add<uint16_t>(0); // daily reward xp boost percent
-		msg.add<uint16_t>(getDailyXpBoostTime(player)); // daily reward xp boost, remaining seconds
+	if (isWinter2026()) {
+		// 15.40 CONFIRMED LAYOUT (2026-12-14), cross-checked against a working 15.40 server whose own
+		// notes record client probes dated 04.12 and 07.12.2026: 0xA0 carries THREE u16 after the
+		// mana-shield pair, so the message is 67 bytes, not 61 and not 65.
+		// Why the first fix did not help: at 65 bytes the client is 2 short and at 61 it is 6 short,
+		// and in BOTH cases the byte it then reads as the next opcode happens to be 0x00 -- so the
+		// crash dump looks identical either way and cannot tell the two apart on its own.
+		msg.add<uint16_t>(0); // daily-reward XP boost percent (not tracked here; 0 = no active boost)
+		msg.add<uint16_t>(getDailyXpBoostTime(player)); // remaining daily-reward XP boost time
+		msg.add<uint16_t>(0); // Anniversary Calendar XP bonus percent (no calendar on this server)
 	}
+
 }
 
 void ProtocolGame::AddPlayerSkills(NetworkMessage &msg) {
@@ -10450,9 +10556,9 @@ void ProtocolGame::sendUpdateImpactTracker(CombatType_t type, int32_t amount) {
 	} else {
 		msg.addByte(ANALYZER_DAMAGE_DEALT);
 		if (isWinter2026()) {
-			// 15.33+: the hit is split into a physical part and an elemental part, and the element
-			// byte then names the elemental one.
-			// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED -- verify with /optrace on 0xCC.
+			// 15.40: the hit is split into a physical part and an elemental part, and the element
+			// byte below then names the elemental one.
+			// CONFIRMED against a working 15.40 server -- identical shape, element byte included.
 			const bool isPhysical = clientElement == CIPBIA_ELEMENTAL_PHYSICAL;
 			msg.add<uint32_t>(isPhysical ? amount : 0);
 			msg.add<uint32_t>(isPhysical ? 0 : amount);
