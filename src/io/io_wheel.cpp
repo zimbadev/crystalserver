@@ -534,23 +534,17 @@ void IOWheel::slotGreenTop150(const std::shared_ptr<Player> &player, uint16_t po
 
 // SLOT_GREEN_TOP_100 = 3
 void IOWheel::slotGreenTop100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
-	// Spell augment that was on SLOT_GREEN_MIDDLE_100 before the Winter Update 2026
 	if (isKnight(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_100, points, "Groundshaker");
 		bonusData.stats.health += 3 * points;
-	} else if (isPaladin(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_100, points, "Strong Ethereal Spear");
-		bonusData.stats.health += 2 * points;
-	} else if (isMonk(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_100, points, "Mass Spirit Mend");
+	} else if (isPaladin(vocationCipId) || isMonk(vocationCipId)) {
 		bonusData.stats.health += 2 * points;
 	} else {
-		if (isSorcerer(vocationCipId)) {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_100, points, "Any_Special_Mage_Spell");
-		} else {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_100, points, "Mass Healing");
-		}
 		bonusData.stats.health += 1 * points;
+	}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice gives
+	// life leech now; it was Vessel Resonance before the Winter Update.
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_GREEN_TOP_100)) {
+		bonusData.leech.lifeLeech += LIFE_LEECH_INCREASE;
 	}
 }
 
@@ -630,12 +624,20 @@ void IOWheel::slotGreenMiddle100(const std::shared_ptr<Player> &player, uint16_t
 	if (isKnight(vocationCipId)) {
 		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Groundshaker");
 		bonusData.stats.health += 3 * points;
-	} else if (isPaladin(vocationCipId) || isMonk(vocationCipId)) {
+	} else if (isPaladin(vocationCipId)) {
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Strong Ethereal Spear");
+		bonusData.stats.health += 2 * points;
+	} else if (isMonk(vocationCipId)) {
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Mass Spirit Mend");
 		bonusData.stats.health += 2 * points;
 	} else {
+		if (isSorcerer(vocationCipId)) {
+			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Any_Special_Mage_Spell");
+		} else {
+			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, points, "Mass Healing");
+		}
 		bonusData.stats.health += 1 * points;
 	}
-	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_GREEN_MIDDLE_100, WheelGemAffinity_t::Green, points);
 }
 
 // SLOT_GREEN_TOP_75 = 9
@@ -649,9 +651,9 @@ void IOWheel::slotGreenTop75(const std::shared_ptr<Player> &player, uint16_t poi
 	} else {
 		bonusData.stats.mana += 6 * points;
 	}
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_GREEN_TOP_75)) {
-		bonusData.leech.lifeLeech += LIFE_LEECH_INCREASE;
-	}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice is Mastery Increase now,
+	// the life leech it used to give moved to the 100-point slice of this quadrant.
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_GREEN_TOP_75, WheelGemAffinity_t::Green, points);
 }
 
 // SLOT_RED_TOP_75 = 10
@@ -672,8 +674,10 @@ void IOWheel::slotRedMiddle100(const std::shared_ptr<Player> &player, uint16_t p
 		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Shield Slam");
 		bonusData.stats.mana += 1 * points;
 	} else if (isPaladin(vocationCipId)) {
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Divine Dazzle");
 		bonusData.stats.mana += 3 * points;
 	} else if (isMonk(vocationCipId)) {
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, points, "Mystic Repulse");
 		bonusData.stats.mana += 2 * points;
 	} else {
 		if (isSorcerer(vocationCipId)) {
@@ -683,7 +687,6 @@ void IOWheel::slotRedMiddle100(const std::shared_ptr<Player> &player, uint16_t p
 		}
 		bonusData.stats.mana += 6 * points;
 	}
-	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_RED_MIDDLE_100, WheelGemAffinity_t::Red, points);
 }
 
 // SLOT_RED_BOTTOM_150 = 12
@@ -784,49 +787,36 @@ void IOWheel::slotRedBottom75(const std::shared_ptr<Player> &player, uint16_t po
 	} else {
 		bonusData.stats.capacity += 2 * points;
 	}
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_RED_BOTTOM_75)) {
-		bonusData.leech.lifeLeech += LIFE_LEECH_INCREASE;
-	}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice is Mastery Increase now,
+	// the life leech it used to give moved to the 100-point slice of this quadrant.
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_75, WheelGemAffinity_t::Red, points);
 }
 
 // SLOT_RED_BOTTOM_100 = 18
 void IOWheel::slotRedBottom100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
-	// Spell augment that was on SLOT_RED_MIDDLE_100 before the Winter Update 2026
 	if (isKnight(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_100, points, "Shield Slam");
 		bonusData.stats.mana += 1 * points;
 	} else if (isPaladin(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_100, points, "Divine Dazzle");
 		bonusData.stats.mana += 3 * points;
 	} else if (isMonk(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_100, points, "Mystic Repulse");
 		bonusData.stats.mana += 2 * points;
 	} else {
-		if (isSorcerer(vocationCipId)) {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_100, points, "Death Echo");
-		} else {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_RED_BOTTOM_100, points, "Any_Forked_Spell");
-		}
 		bonusData.stats.mana += 6 * points;
+	}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice gives
+	// life leech now; it was Vessel Resonance before the Winter Update.
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_RED_BOTTOM_100)) {
+		bonusData.leech.lifeLeech += LIFE_LEECH_INCREASE;
 	}
 }
 
 // SLOT_BLUE_TOP_100 = 19
-void IOWheel::slotBlueTop100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
+void IOWheel::slotBlueTop100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t, PlayerWheelMethodsBonusData &bonusData) const {
 	bonusData.mitigation += MITIGATION_INCREASE * points;
-	// Spell augment that was on SLOT_BLUE_MIDDLE_100 before the Winter Update 2026
-	if (isKnight(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_100, points, "Shield Slam");
-	} else if (isPaladin(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_100, points, "Divine Dazzle");
-	} else if (isMonk(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_100, points, "Mystic Repulse");
-	} else {
-		if (isSorcerer(vocationCipId)) {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_100, points, "Death Echo");
-		} else {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_100, points, "Any_Forked_Spell");
-		}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice gives
+	// mana leech now; it was Vessel Resonance before the Winter Update.
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_BLUE_TOP_100)) {
+		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
 	}
 }
 
@@ -839,9 +829,9 @@ void IOWheel::slotBlueTop75(const std::shared_ptr<Player> &player, uint16_t poin
 	} else {
 		bonusData.stats.health += 1 * points;
 	}
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_BLUE_TOP_75)) {
-		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
-	}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice is Mastery Increase now,
+	// the mana leech it used to give moved to the 100-point slice of this quadrant.
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_BLUE_TOP_75, WheelGemAffinity_t::Blue, points);
 }
 
 // SLOT_BLUE_50 = 21
@@ -905,19 +895,19 @@ void IOWheel::slotPurpleTop75(const std::shared_ptr<Player> &player, uint16_t po
 // SLOT_PURPLE_TOP_100 = 24
 void IOWheel::slotPurpleTop100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
 	if (isKnight(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Groundshaker");
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Intense Wound Cleansing"); // 15.25: Groundshaker/Shield Slam augment positions switched
 		bonusData.stats.capacity += 5 * points;
 	} else if (isPaladin(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Strong Ethereal Spear");
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Divine Barrage");
 		bonusData.stats.capacity += 4 * points;
 	} else if (isMonk(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Mass Spirit Mend");
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Flurry of Blows"); // 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): 13+24 is the Flurry pair now (was 13+29)
 		bonusData.stats.capacity += 5 * points;
 	} else {
 		if (isSorcerer(vocationCipId)) {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Any_Special_Mage_Spell");
+			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Energy Wave");
 		} else {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Mass Healing");
+			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_TOP_100, points, "Terra Wave");
 		}
 		bonusData.stats.capacity += 2 * points;
 	}
@@ -938,7 +928,7 @@ void IOWheel::slotBlueTop150(const std::shared_ptr<Player> &player, uint16_t poi
 }
 
 // SLOT_BLUE_MIDDLE_100 = 26
-void IOWheel::slotBlueMiddle100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t, PlayerWheelMethodsBonusData &bonusData) const {
+void IOWheel::slotBlueMiddle100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
 	bonusData.mitigation += MITIGATION_INCREASE * points;
 	if (isKnight(vocationCipId)) {
 		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_BLUE_MIDDLE_100, points, "Shield Slam");
@@ -970,24 +960,30 @@ void IOWheel::slotBlueBottom75(const std::shared_ptr<Player> &player, uint16_t p
 // SLOT_PURPLE_BOTTOM_75 = 28
 void IOWheel::slotPurpleBottom75(const std::shared_ptr<Player> &player, uint16_t points, uint8_t, PlayerWheelMethodsBonusData &bonusData) const {
 	bonusData.mitigation += MITIGATION_INCREASE * points;
-	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_PURPLE_BOTTOM_75)) {
-		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
-	}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice is Mastery Increase now,
+	// the mana leech it used to give moved to the 100-point slice of this quadrant.
+	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_75, WheelGemAffinity_t::Purple, points);
 }
 
 // SLOT_PURPLE_MIDDLE_100 = 29
 void IOWheel::slotPurpleMiddle100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
-	if (isKnight(vocationCipId) || isMonk(vocationCipId)) {
+	if (isKnight(vocationCipId)) {
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Shield Slam");
 		bonusData.stats.capacity += 5 * points;
 	} else if (isPaladin(vocationCipId)) {
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Strong Ethereal Spear");
 		bonusData.stats.capacity += 4 * points;
 	} else if (isMonk(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Chained Penance");
+		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Mass Spirit Mend"); // 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): 8+29 is the Mass Spirit Mend pair now (was 8+24)
 		bonusData.stats.capacity += 5 * points;
 	} else {
+		if (isSorcerer(vocationCipId)) {
+			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Any_Special_Mage_Spell");
+		} else {
+			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, points, "Mass Healing");
+		}
 		bonusData.stats.capacity += 2 * points;
 	}
-	addRevelationMastery(player, bonusData, WheelSlots_t::SLOT_PURPLE_MIDDLE_100, WheelGemAffinity_t::Purple, points);
 }
 
 // SLOT_PURPLE_TOP_150 = 30
@@ -1058,23 +1054,17 @@ void IOWheel::slotBlueBottom100(const std::shared_ptr<Player> &player, uint16_t 
 
 // SLOT_PURPLE_BOTTOM_100 = 34
 void IOWheel::slotPurpleBottom100(const std::shared_ptr<Player> &player, uint16_t points, uint8_t vocationCipId, PlayerWheelMethodsBonusData &bonusData) const {
-	// Spell augment that was on SLOT_PURPLE_MIDDLE_100 before the Winter Update 2026
-	if (isKnight(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_100, points, "Intense Wound Cleansing");
+	if (isKnight(vocationCipId) || isMonk(vocationCipId)) {
 		bonusData.stats.capacity += 5 * points;
 	} else if (isPaladin(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_100, points, "Divine Barrage");
 		bonusData.stats.capacity += 4 * points;
-	} else if (isMonk(vocationCipId)) {
-		addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_100, points, "Chained Penance");
-		bonusData.stats.capacity += 5 * points;
 	} else {
-		if (isSorcerer(vocationCipId)) {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_100, points, "Energy Wave");
-		} else {
-			addSpellAugmented(player, bonusData, WheelSlots_t::SLOT_PURPLE_BOTTOM_100, points, "Terra Wave");
-		}
 		bonusData.stats.capacity += 2 * points;
+	}
+	// 15.40 client tile table (decoded 2026-12-15 from client.exe @ 0x1e57f80): this slice gives
+	// mana leech now; it was Vessel Resonance before the Winter Update.
+	if (isMaxPointAddedToSlot(player, points, WheelSlots_t::SLOT_PURPLE_BOTTOM_100)) {
+		bonusData.leech.manaLeech += MANA_LEECH_INCREASE;
 	}
 }
 
