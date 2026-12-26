@@ -1652,7 +1652,10 @@ CreatureEventList Creature::getCreatureEvents(CreatureEventType_t type) const {
 	}
 
 	for (const auto &creatureEventPtr : eventsList) {
-		if (creatureEventPtr->getEventType() == type) {
+		// An event a reload did not register again is still in eventsList, unloaded with script id 0.
+		// Running it calls a nil function and returns false, which for onPrepareDeath keeps the creature
+		// from dying.
+		if (creatureEventPtr->isLoaded() && creatureEventPtr->getEventType() == type) {
 			tmpEventList.emplace_back(creatureEventPtr);
 		}
 	}

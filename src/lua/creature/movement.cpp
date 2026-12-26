@@ -34,11 +34,39 @@ MoveEvents &MoveEvents::getInstance() {
 	return inject<MoveEvents>();
 }
 
-void MoveEvents::clear() {
-	uniqueIdMap.clear();
-	actionIdMap.clear();
-	itemIdMap.clear();
-	positionsMap.clear();
+void MoveEvents::clear(bool keepXML /* = false*/) {
+	if (!keepXML) {
+		uniqueIdMap.clear();
+		actionIdMap.clear();
+		itemIdMap.clear();
+		positionsMap.clear();
+		return;
+	}
+
+	const auto dropScripted = [](auto &moveListMap) {
+		for (auto it = moveListMap.begin(); it != moveListMap.end();) {
+			bool empty = true;
+			for (auto &moveEventList : it->second.moveEvent) {
+				std::erase_if(moveEventList, [](const std::shared_ptr<MoveEvent> &moveEvent) {
+					return !moveEvent || !moveEvent->isFromXML();
+				});
+				if (!moveEventList.empty()) {
+					empty = false;
+				}
+			}
+
+			if (empty) {
+				it = moveListMap.erase(it);
+			} else {
+				++it;
+			}
+		}
+	};
+
+	dropScripted(uniqueIdMap);
+	dropScripted(actionIdMap);
+	dropScripted(itemIdMap);
+	dropScripted(positionsMap);
 }
 
 bool MoveEvents::registerLuaItemEvent(const std::shared_ptr<MoveEvent> &moveEvent) {

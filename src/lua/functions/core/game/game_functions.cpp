@@ -882,22 +882,42 @@ int GameFunctions::luaGameSetImprovedRespawnZones(lua_State* L) {
 }
 
 int GameFunctions::luaGameReload(lua_State* L) {
-	// Game.reload(reloadType)
+	// Game.reload(reloadType[, playerId])
 	const Reload_t reloadType = Lua::getNumber<Reload_t>(L, 1);
 	if (GameReload::getReloadNumber(reloadType) == GameReload::getReloadNumber(Reload_t::RELOAD_TYPE_NONE)) {
 		Lua::reportErrorFunc("Reload type is none");
 		Lua::pushBoolean(L, false);
-		return 0;
+		return 1;
 	}
 
 	if (GameReload::getReloadNumber(reloadType) >= GameReload::getReloadNumber(Reload_t::RELOAD_TYPE_LAST)) {
 		Lua::reportErrorFunc("Reload type not exist");
 		Lua::pushBoolean(L, false);
-		return 0;
+		return 1;
 	}
 
-	Lua::pushBoolean(L, GameReload::init(reloadType));
-	lua_gc(g_luaEnvironment().getLuaState(), LUA_GCCOLLECT, 0);
+	// The reload is queued, never run from here. This function is always reached from inside a Lua
+	// callback (the /reload talkaction's onSay): a scripts reload cleared the TalkActions map that
+	// TalkActions::checkPlayerCanSayTalkAction is iterating while it runs that onSay, destroying the
+	// running TalkAction under it, and then re-executed every script file nested inside the
+	// callback's Lua frame. As a dispatcher task it starts with no script on the stack and no
+	// registry being walked, the same way the boot-time load does.
+	const uint32_t playerId = Lua::getNumber<uint32_t>(L, 2, 0);
+	g_dispatcher().addEvent(
+		[reloadType, playerId] {
+			const bool result = GameReload::init(reloadType);
+			lua_gc(g_luaEnvironment().getLuaState(), LUA_GCCOLLECT, 0);
+			if (playerId == 0) {
+				return;
+			}
+			if (const auto &player = g_game().getPlayerByID(playerId)) {
+				player->sendTextMessage(MESSAGE_ADMINISTRATOR, fmt::format("Reload {} {}.", magic_enum::enum_name(reloadType), result ? "finished" : "FAILED, see the server console"));
+			}
+		},
+		"GameReload::init"
+	);
+
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 

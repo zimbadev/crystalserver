@@ -167,6 +167,14 @@ void SpawnsMonster::clear() {
 	filemonstername.clear();
 }
 
+void SpawnsMonster::refreshMonsterTypes() {
+	for (const auto &spawnMonster : spawnMonsterList) {
+		if (spawnMonster) {
+			spawnMonster->refreshMonsterTypes();
+		}
+	}
+}
+
 bool SpawnsMonster::isStarted() const {
 	return started;
 }
@@ -545,6 +553,27 @@ void SpawnMonster::setMonsterVariant(const std::string &variant) {
 			}
 		}
 		monsterInfo.monsterTypes = monsterTypes;
+	}
+}
+
+void SpawnMonster::refreshMonsterTypes() {
+	for ([[maybe_unused]] auto &[spawnMonsterId, sb] : spawnMonsterMap) {
+		std::unordered_map<std::shared_ptr<MonsterType>, uint32_t> refreshedTypes;
+		refreshedTypes.reserve(sb.monsterTypes.size());
+		for (const auto &[oldType, weight] : sb.monsterTypes) {
+			if (!oldType) {
+				continue;
+			}
+
+			// The key Game.createMonsterType registered the type under (its uniqueName), the same one
+			// setMonsterVariant() rebuilds.
+			const std::string key = oldType->variantName.empty() ? oldType->typeName : oldType->variantName + "|" + oldType->typeName;
+			const auto newType = g_monsters().getMonsterType(key, true);
+			// A type whose file failed to load or was removed keeps spawning as it was, instead of
+			// leaving the spawn empty until the next restart.
+			refreshedTypes.try_emplace(newType ? newType : oldType, weight);
+		}
+		sb.monsterTypes = std::move(refreshedTypes);
 	}
 }
 

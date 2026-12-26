@@ -57,6 +57,8 @@ public:
 
 	bool registerLuaEvent(const WeaponShared_ptr &event, bool fromXML = false);
 	void clear(bool isFromXML = false);
+	// Removes every weapon that is NOT from items.xml (the inverse of clear(true)).
+	void clearScripted();
 
 private:
 	std::map<uint32_t, WeaponShared_ptr> weapons;

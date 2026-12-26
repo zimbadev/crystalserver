@@ -21,10 +21,12 @@
 #include "creatures/appearance/mounts/mounts.hpp"
 #include "creatures/interactions/chat.hpp"
 #include "creatures/monsters/monsters.hpp"
+#include "creatures/monsters/spawns/spawn_monster.hpp"
 #include "creatures/npcs/npcs.hpp"
 #include "creatures/players/imbuements/imbuements.hpp"
+#include "creatures/players/player.hpp"
 #include "game/game.hpp"
-#include "game/zones/zone.hpp"
+#include "io/io_wheel.hpp"
 #include "lib/di/container.hpp"
 #include "lua/creature/events.hpp"
 #include "lua/modules/modules.hpp"
@@ -97,6 +99,101 @@ void logReloadStatus(const std::string &name, bool result) {
 	}
 }
 
+namespace {
+	// Every revscript folder, in the order CrystalServer::loadModules() loads them at boot: core libs,
+	// core scripts, datapack libs, datapack scripts. The order is behaviour, not style: every registry
+	// keeps the FIRST registration of a name or id (CreatureEvents, TalkActions, GlobalEvents, Actions,
+	// MoveEvents), and datapack scripts read globals from both lib folders while they load. The old
+	// reload loaded data-global/scripts BEFORE data/scripts, which flipped which copy of any duplicated
+	// name ended up live, and never re-ran data-global/scripts/lib at all, so edits there were ignored.
+	bool loadScriptFolders() {
+		const auto &coreFolder = g_configManager().getString(CORE_DIRECTORY);
+		const auto &datapackFolder = g_configManager().getString(DATA_DIRECTORY);
+
+		bool result = g_scripts().loadScripts(coreFolder + "/scripts/lib", true, true);
+		result = g_scripts().loadScripts(coreFolder + "/scripts", false, true) && result;
+		result = g_scripts().loadScripts(datapackFolder + "/scripts/lib", true, true) && result;
+		result = g_scripts().loadScripts(datapackFolder + "/scripts", false, true) && result;
+		return result;
+	}
+
+	// Loads the monster files into the (already cleared) monster registry and re-points every map spawn
+	// at the new types. Spawn blocks hold the shared_ptr<MonsterType> captured when the map loaded, so
+	// without the refresh every respawn kept the boot-time type and a monster reload only affected
+	// creatures created by name from Lua. Creatures already alive keep their type until they die.
+	bool loadMonsterFolder() {
+		const auto &datapackFolder = g_configManager().getString(DATA_DIRECTORY);
+		const bool result = g_scripts().loadScripts(datapackFolder + "/monster", false, true);
+
+		g_game().map.spawnsMonster.refreshMonsterTypes();
+		for (auto &customSpawns : g_game().map.spawnsMonsterCustomMaps) {
+			customSpawns.refreshMonsterTypes();
+		}
+		return result;
+	}
+
+	// vocations.xml only. Player::vocation is a shared_ptr into the map Vocations::reload() empties, so
+	// every online player kept the OLD Vocation object (regeneration, speeds, gains, damage multipliers)
+	// until relog. Re-pointing them applies the reloaded file at once.
+	bool reloadVocationList() {
+		const bool result = g_vocations().reload();
+		if (result) {
+			for ([[maybe_unused]] const auto &[playerId, player] : g_game().getPlayers()) {
+				if (player) {
+					player->setVocation(player->getVocationId());
+				}
+			}
+		}
+		logReloadStatus("Vocations", result);
+		return result;
+	}
+
+	// The whole script layer, rebuilt in boot order.
+	//
+	// withItems first re-parses appearances + items.xml. It has to come BEFORE the scripts: Lua weapon,
+	// rune, move event and NPC shop registration all write into ItemType (wield info, wand element,
+	// rune level/magic level/charges, equip requirements, buy/sell prices), and at boot items.xml is
+	// loaded before any of them. The old reloadScripts() reloaded items LAST: Items::clear() then
+	// dropped every movement script that had just registered, the XML weapons overwrote the Lua ones,
+	// and every ItemType field written by Lua was reset.
+	//
+	// Zones are deliberately NOT cleared (the old reload called Zone::clearZones()). Zone(name) hands
+	// an existing zone back and addArea() is idempotent, so a script that re-creates its zone gets the
+	// same object, creature caches intact - a boss room keeps knowing who is inside. clearZones() cut
+	// every Lua zone out of the name registry, including zones made by libs that a scripts reload never
+	// re-runs (data-global/lib/others/soulpit.lua's "soulpit"). Trade-off: an area REMOVED from a zone
+	// in an edited script stays part of it until the next restart.
+	bool reloadScriptLayer(bool withItems) {
+		// Drops every Lua registration and the monster types. Weapons and move events created from
+		// items.xml (script="weapon" / script="moveevent") survive: no script recreates them.
+		g_scripts().clearAllScripts();
+
+		bool result = true;
+		if (withItems) {
+			// Items::reload() drops the XML weapons and every move event and the re-parse registers the
+			// XML ones again, so nothing is lost before the scripts below add theirs on top.
+			result = Item::items.reload();
+			logReloadStatus("Items", result);
+		}
+
+		result = loadScriptFolders() && result;
+
+		// Scripts::clearAllScripts() -> g_spells().clear() threw away every Spell object, and all Wheel of
+		// Destiny spell augments live ON those objects: IOWheel::initializeGlobalData() is the only code
+		// that sets them and otherwise runs once, at GAME_STATE_INIT. Safe to repeat:
+		// setWheelOfDestinyBoost() assigns rather than accumulates.
+		g_game().getIOWheel()->initializeGlobalData(true);
+
+		const bool monstersLoaded = loadMonsterFolder();
+		logReloadStatus("Monsters", monstersLoaded);
+
+		const bool npcsLoaded = g_npcs().reload();
+		logReloadStatus("NPCs", npcsLoaded);
+
+		return result && monstersLoaded && npcsLoaded;
+	}
+}
+
 /*
  * From here down have the private members functions
  * These should only be used within the class itself
@@ -104,18 +201,23 @@ void logReloadStatus(const std::string &name, bool result) {
  * Changing this to public may cause some unexpected behavior or bug
  */
 bool GameReload::reloadAll() {
-	std::vector<bool> reloadResults;
-	reloadResults.reserve(magic_enum::enum_count<Reload_t>());
-
-	for (auto value : magic_enum::enum_values<Reload_t>()) {
-		const auto name = magic_enum::enum_name(value);
-		g_logger().info("Reloading: {}", name);
-		if (value != Reload_t::RELOAD_TYPE_ALL) {
-			reloadResults.push_back(init(value));
-		}
-	}
-
-	return std::ranges::any_of(reloadResults, [](bool result) { return result; });
+	// One pass, in dependency order. The old loop called init() for every enum value, so the script
+	// layer was rebuilt three times (VOCATIONS, SCRIPTS and ITEMS each started one), monsters and NPCs
+	// three times each, and it reported success if any single step worked.
+	bool result = reloadConfig();
+	result = reloadCore() && result;
+	result = reloadChat() && result;
+	result = reloadEvents() && result;
+	result = reloadModules() && result;
+	result = reloadOutfits() && result;
+	result = reloadMounts() && result;
+	result = reloadFamiliars() && result;
+	result = reloadImbuements() && result;
+	result = reloadGroups() && result;
+	result = reloadVocationList() && result;
+	result = reloadItems() && result; // items + every script + monsters + NPCs
+	result = reloadRaids() && result;
+	return result;
 }
 
 bool GameReload::reloadChat() {
@@ -167,25 +269,25 @@ bool GameReload::reloadImbuements() {
 }
 
 bool GameReload::reloadVocations() {
-	const bool result = g_vocations().reload();
+	const bool result = reloadVocationList();
+	// Spells, weapons and move events resolve vocation NAMES to ids when they register, so a renamed
+	// or renumbered vocation only takes effect once the scripts have registered again.
 	reloadScripts();
-	logReloadStatus("Vocations", result);
 	return result;
 }
 
 bool GameReload::reloadCore() {
 	const auto &coreFolder = g_configManager().getString(CORE_DIRECTORY);
-	const bool coreLoaded = g_luaEnvironment().loadFile(coreFolder + "/core.lua", "core.lua") == 0;
+	const auto &datapackFolder = g_configManager().getString(DATA_DIRECTORY);
 
-	if (coreLoaded) {
-		const bool scriptsLoaded = g_scripts().loadScripts(coreFolder + "/scripts/lib", true, false);
-		if (scriptsLoaded) {
-			return true;
-		}
-	}
+	// core.lua re-runs data/libs and <datapack>/lib (data/global.lua dofiles it). The two scripts/lib
+	// folders hold the rest of the shared Lua; the datapack one was never re-run before.
+	bool result = g_luaEnvironment().loadFile(coreFolder + "/core.lua", "core.lua") == 0;
+	result = result && g_scripts().loadScripts(coreFolder + "/scripts/lib", true, true);
+	result = result && g_scripts().loadScripts(datapackFolder + "/scripts/lib", true, true);
 
-	logReloadStatus("Core", false);
-	return false;
+	logReloadStatus("Core", result);
+	return result;
 }
 
 bool GameReload::reloadGroups() {
@@ -195,50 +297,28 @@ bool GameReload::reloadGroups() {
 }
 
 bool GameReload::reloadScripts() {
-	g_scripts().clearAllScripts();
-	Zone::clearZones();
-
-	const auto &datapackFolder = g_configManager().getString(DATA_DIRECTORY);
-	const auto &coreFolder = g_configManager().getString(CORE_DIRECTORY);
-
-	g_scripts().loadScripts(coreFolder + "/scripts/lib", true, false);
-	g_scripts().loadScripts(datapackFolder + "/scripts", false, true);
-	g_scripts().loadScripts(coreFolder + "/scripts", false, true);
-
-	// It should come last, after everything else has been cleaned up.
-	reloadMonsters();
-	reloadNpcs();
-	reloadItems();
-	bool result = true;
-#ifdef FEATURE_EXTENSIONS
-	// After the registries above are rebuilt, as at startup, so what an extension script registers is kept.
-	result = g_extensions().loadScripts(true);
-#endif
+	const bool result = reloadScriptLayer(false);
 	logReloadStatus("Scripts", result);
 	return result;
 }
 
 bool GameReload::reloadItems() {
-	const bool result = Item::items.reload();
-	logReloadStatus("Items", result);
+	// items.xml cannot be reloaded on its own: Items::clear() drops every move event and the XML weapons,
+	// and the re-parse resets every ItemType field Lua writes when it registers. Rebuilding the script
+	// layer on top restores all of it in boot order.
+	const bool result = reloadScriptLayer(true);
+	logReloadStatus("Scripts", result);
 	return result;
 }
 
 bool GameReload::reloadMonsters() {
+	// Monster files only. The old version also re-ran data/scripts/lib, which needs no reload for
+	// monsters (MonsterType.register is defined there once) and registered a duplicate
+	// "GameMigrations" globalevent every time.
 	g_monsters().clear();
-	const auto &datapackFolder = g_configManager().getString(DATA_DIRECTORY);
-	const auto &coreFolder = g_configManager().getString(CORE_DIRECTORY);
-
-	const bool scriptsLoaded = g_scripts().loadScripts(coreFolder + "/scripts/lib", true, false);
-	const bool monsterScriptsLoaded = g_scripts().loadScripts(datapackFolder + "/monster", false, true);
-
-	if (scriptsLoaded && monsterScriptsLoaded) {
-		logReloadStatus("Monsters", true);
-		return true;
-	} else {
-		logReloadStatus("Monsters", false);
-		return false;
-	}
+	const bool result = loadMonsterFolder();
+	logReloadStatus("Monsters", result);
+	return result;
 }
 
 bool GameReload::reloadNpcs() {
@@ -248,6 +328,14 @@ bool GameReload::reloadNpcs() {
 }
 
 bool GameReload::reloadRaids() {
+	if (g_configManager().getBoolean(DISABLE_LEGACY_RAIDS)) {
+		// Nothing to reload here: the XML raid system is switched off (disableLegacyRaids) and
+		// Raids::startup() refuses to start it, so this reported a failure every time. The live raids
+		// are Lua (raids_schedule.lua) and come back with the scripts.
+		g_logger().info("Reload raids: legacy XML raids are disabled, the Lua raids reload with scripts");
+		return true;
+	}
+
 	const bool result = g_game().raids.reload() && g_game().raids.startup();
 	logReloadStatus("Raids", result);
 	return result;

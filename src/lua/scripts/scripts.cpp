@@ -44,8 +44,13 @@ void Scripts::clearAllScripts() const {
 	g_talkActions().clear();
 	g_globalEvents().clear();
 	g_spells().clear();
-	g_moveEvents().clear();
-	g_weapons().clear();
+	// Only what Lua registered. Weapons and move events built from items.xml (script="weapon" /
+	// script="moveevent" - the plain melee and distance weapons, and the equip/deequip events that
+	// apply item abilities) are not scripts: only Items::reload() recreates them, and a scripts
+	// reload does not re-parse items.xml. Clearing them here would leave those weapons dead and
+	// those items without their stats until restart.
+	g_moveEvents().clear(true);
+	g_weapons().clearScripted();
 	g_callbacks().clear();
 	g_monsters().clear();
 }

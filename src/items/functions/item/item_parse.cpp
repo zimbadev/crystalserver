@@ -993,6 +993,8 @@ void ItemParse::createAndRegisterScript(ItemType &itemType, pugi::xml_node attri
 		moveevent = std::make_shared<MoveEvent>();
 		moveevent->setItemId(itemType.id);
 		moveevent->setEventType(eventType);
+		// Lets MoveEvents::clear(true) keep it across a scripts reload, which does not re-parse items.xml.
+		moveevent->setFromXML(true);
 
 		if (eventType == MOVE_EVENT_EQUIP) {
 			moveevent->equipFunction = moveevent->EquipItem;
