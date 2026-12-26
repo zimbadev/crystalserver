@@ -4,6 +4,9 @@ local config = {
 	[23685] = { name = "vortexion", mountId = 99, tameMessage = "You receive the permission to ride a vortexion." },
 	[32629] = { name = "haze", mountId = 162, achievement = "Nothing but Hot Air", tameMessage = "You are now versed to ride the haze!" },
 	[50064] = { name = "primal demonosaur", mountId = 232, tameMessage = "Bound by ancient magic, the primal demonic beast bows to the will of the boxes owner ... for now." },
+	[55626] = { name = "luxury ratmobile", mountId = 254, tameMessage = "You receive the permission to ride a luxury ratmobile." },
+	[55627] = { name = "prestigious ratmobile", mountId = 255, tameMessage = "You receive the permission to ride a prestigious ratmobile." },
+	[55628] = { name = "stylish ratmobile", mountId = 253, tameMessage = "You receive the permission to ride a stylish ratmobile." },
 }
 
 local usableItemMounts = Action()
@@ -19,6 +22,10 @@ function usableItemMounts.onUse(player, item, fromPosition, target, toPosition, 
 		return false
 	end
 
+	if not player:addMount(useItem.mountId) then
+		return false
+	end
+
 	if useItem.achievement then
 		player:addAchievement(useItem.achievement)
 	end
@@ -27,7 +34,6 @@ function usableItemMounts.onUse(player, item, fromPosition, target, toPosition, 
 		player:addAchievementProgress("Vortex Tamer", 3)
 	end
 
-	player:addMount(useItem.mountId)
 	player:addAchievement("Natural Born Cowboy")
 	player:say(useItem.tameMessage, TALKTYPE_MONSTER_SAY)
 	item:remove(1)

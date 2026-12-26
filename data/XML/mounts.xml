@@ -287,4 +287,7 @@
 	<mount id="250" clientid="1962" name="Jaracal" speed="10" premium="yes" type="quest" />
 	<mount id="251" clientid="1975" name="Radiant Nimbus" speed="10" premium="yes" type="quest" />
 	<mount id="252" clientid="1934" name="Reliable Ram" speed="10" premium="no" type="quest" />
+	<mount id="253" clientid="1985" name="Stylish Ratmobile" speed="10" premium="yes" type="quest" />
+	<mount id="254" clientid="1986" name="Luxury Ratmobile" speed="10" premium="yes" type="quest" />
+	<mount id="255" clientid="1987" name="Prestigious Ratmobile" speed="10" premium="yes" type="quest" />
 </mounts>

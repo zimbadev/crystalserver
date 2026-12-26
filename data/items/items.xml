@@ -91031,4 +91031,264 @@
 	<item id="54627" article="a" name="crystal cabinet">
 		<attribute key="containerSize" value="8" />
 	</item>
+	<!-- Winter Update 2026 (15.40) -->
+	<item id="55246" article="a" name="volcanic charge">
+		<attribute key="primarytype" value="other items" />
+		<attribute key="weight" value="800" />
+	</item>
+	<item id="55335" article="a" name="piece of red gullet metal">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="480" />
+	</item>
+	<item id="55336" plural="broken gullet lenses" name="broken gullet lenses">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="540" />
+	</item>
+	<item id="55337" article="a" name="gullet moonstone splinter">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="430" />
+	</item>
+	<item id="55338" article="an" name="omega seal">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="210" />
+	</item>
+	<item id="55339" article="a" name="blood onyx">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="280" />
+	</item>
+	<item id="55340" article="a" name="blood onyx core">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55341" article="a" name="broken blood onyx amulet">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="260" />
+	</item>
+	<item id="55379" article="a" name="cheese of rot">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="400" />
+	</item>
+	<item id="55380" article="a" name="cheese of pestilence">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="400" />
+	</item>
+	<item id="55381" article="a" name="cheese of plague">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="400" />
+	</item>
+	<item id="55382" article="a" name="wheel of cheese">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="1200" />
+	</item>
+	<item id="55411" article="a" name="piece of corrupted moonstone">
+		<attribute key="primarytype" value="valuables" />
+		<attribute key="weight" value="770" />
+	</item>
+	<item id="55412" article="an" name="onyx turmaline">
+		<attribute key="primarytype" value="valuables" />
+		<attribute key="weight" value="570" />
+	</item>
+	<item id="55626" article="a" name="cheesy luxury ratmobile key">
+		<attribute key="primarytype" value="valuables" />
+		<attribute key="weight" value="100" />
+		<attribute key="description" value="The key to a luxury ratmobile mount!" />
+	</item>
+	<item id="55627" article="a" name="cheesy prestigious ratmobile key">
+		<attribute key="primarytype" value="valuables" />
+		<attribute key="weight" value="100" />
+		<attribute key="description" value="The key to a prestigious ratmobile mount!" />
+	</item>
+	<item id="55628" article="a" name="cheesy stylish ratmobile key">
+		<attribute key="primarytype" value="valuables" />
+		<attribute key="weight" value="100" />
+		<attribute key="description" value="The key to a stylish ratmobile mount!" />
+	</item>
+	<item id="55632" plural="rat teeth" name="rat teeth">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55634" plural="rat ears" name="rat ears">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55635" article="a" name="rat tail">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55636" article="a" name="hoarder claw">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55637" article="a" name="greed gland">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55638" article="a" name="miasmic pustule">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55639" article="a" name="virulent pustule">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55640" article="an" name="almost a treasure">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55641" article="a" name="rat family painting">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55642" article="a" name="pact of greed">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="10000" />
+	</item>
+	<item id="55643" article="a" name="condensed greed">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55644" article="an" name="eye of greed">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="510" />
+	</item>
+	<item id="55652" article="a" name="ratasha's bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="55653" article="a" name="rathilda's bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="55654" article="a" name="rathena's bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="55775" article="an" name="omega knight arms seal">
+		<attribute key="primarytype" value="other items" />
+		<attribute key="weight" value="250" />
+	</item>
+	<item id="55776" article="a" name="blueprint for an omega knight helmet">
+		<attribute key="primarytype" value="other items" />
+		<attribute key="weight" value="180" />
+	</item>
+	<item id="55786" article="an" name="omega bulwark soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55787" article="an" name="omega bastion soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55788" article="an" name="omega battler soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55789" article="an" name="omega moonbreaker soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55790" article="an" name="omega cinderflayer soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55791" article="an" name="omega rampart soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55792" article="a" name="giant rat soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55793" article="a" name="greedcarrier rat soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55794" article="a" name="hoarder rat soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55795" article="a" name="greed elemental soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55796" article="a" name="greedweaver soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55797" article="a" name="greater greed soul core">
+		<attribute key="primarytype" value="soul cores" />
+		<attribute key="description" value="Offers a soul to the Soulpit. Combine with an exalted core to turn it into a lesser soul core." />
+		<attribute key="weight" value="1000" />
+	</item>
+	<item id="55825" article="a" name="labyrinth voucher">
+		<attribute key="primarytype" value="other items" />
+		<attribute key="weight" value="10" />
+	</item>
+	<item id="55855" article="a" name="greedking's bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="55856" article="a" name="greedking's equipment bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="55858" article="a" name="greedking's jewel bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="55892" article="a" name="greedking's crown">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="1200" />
+	</item>
+	<item id="55893" article="a" name="greedking's claw">
+		<attribute key="primarytype" value="creature products" />
+		<attribute key="weight" value="1200" />
+	</item>
+	<item id="55894" article="a" name="brown rat bag">
+		<attribute key="primarytype" value="containers" />
+		<attribute key="weight" value="800" />
+		<attribute key="containersize" value="12" />
+		<attribute key="script" value="moveevent">
+			<attribute key="slot" value="backpack" />
+		</attribute>
+	</item>
+	<item id="55895" article="a" name="rat dusk bag">
+		<attribute key="primarytype" value="containers" />
+		<attribute key="weight" value="800" />
+		<attribute key="containersize" value="12" />
+		<attribute key="script" value="moveevent">
+			<attribute key="slot" value="backpack" />
+		</attribute>
+	</item>
+	<item id="55896" article="a" name="rat pearl bag">
+		<attribute key="primarytype" value="containers" />
+		<attribute key="weight" value="800" />
+		<attribute key="containersize" value="12" />
+		<attribute key="script" value="moveevent">
+			<attribute key="slot" value="backpack" />
+		</attribute>
+	</item>
+	<item id="56022" article="a" name="ratashas bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="56023" article="a" name="rathildas bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="56024" article="a" name="rathenas bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="56025" article="a" name="greedkings bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="56026" article="a" name="greedkings equipment bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
+	<item id="56027" article="a" name="greedkings jewel bag">
+		<attribute key="primarytype" value="other items" />
+	</item>
 </items>
