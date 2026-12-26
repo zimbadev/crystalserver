@@ -248,7 +248,18 @@ class DBTransaction {
 public:
 	explicit DBTransaction() = default;
 
-	~DBTransaction() = default;
+	// RAII safety net: any path that leaves the scope between begin() and commit() -- an early return, a
+	// throw that is not a std::exception -- would otherwise keep its pool connection pinned and locked for
+	// the rest of uptime (see db_transaction_connection_leak). rollback() no-ops unless the state is
+	// STATE_START, so committed and rolled-back transactions are unaffected.
+	~DBTransaction() {
+		if (state == STATE_START) {
+			try {
+				rollback();
+			} catch (...) {
+			}
+		}
+	}
 
 	// non-copyable
 	DBTransaction(const DBTransaction &) = delete;
@@ -260,21 +271,9 @@ public:
 
 	template <typename Func>
 	static bool executeWithinTransaction(const Func &toBeExecuted) {
-		bool changesExpected = toBeExecuted();
-		if (changesExpected) {
-			DBTransaction transaction;
-			try {
-				transaction.begin();
-				transaction.commit();
-				return changesExpected;
-			} catch (const std::exception &exception) {
-				transaction.rollback();
-				g_logger().error("[{}] Error occurred during transaction, error: {}", __FUNCTION__, exception.what());
-				return false;
-			}
-		} else {
-			return true;
-		}
+		// The callback used to run BEFORE the BEGIN (each query auto-committed, then an empty
+		// BEGIN/COMMIT), and a callback returning false was reported as success. (upstream #1092)
+		return executeWithinTransactionRollbackOnFailure(toBeExecuted);
 	}
 
 	template <typename Func>
@@ -291,8 +290,7 @@ public:
 				return false;
 			}
 
-			transaction.commit();
-			return true;
+			return transaction.commit();
 		} catch (const std::exception &exception) {
 			transaction.rollback();
 			g_logger().error("[{}] Error occurred during transaction, error: {}", __FUNCTION__, exception.what());
@@ -310,7 +308,12 @@ private:
 		try {
 			// Start the transaction
 			state = STATE_START;
-			return Database::getInstance().beginTransaction();
+			if (!Database::getInstance().beginTransaction()) {
+				// nothing was pinned: do not let rollback() (or the destructor) act on a transaction that never began
+				state = STATE_NO_START;
+				return false;
+			}
+			return true;
 		} catch (const std::exception &exception) {
 			// An error occurred while starting the transaction
 			state = STATE_NO_START;
@@ -335,21 +338,27 @@ private:
 		}
 	}
 
-	void commit() {
+	bool commit() {
 		// Ensure that the transaction has been started
 		if (state != STATE_START) {
 			g_logger().error("Transaction not started");
-			return;
+			return false;
 		}
 
 		try {
 			// Commit the transaction
 			state = STATE_COMMIT;
-			Database::getInstance().commit();
+			if (!Database::getInstance().commit()) {
+				// Database::commit() already released the pinned connection on failure
+				state = STATE_NO_START;
+				return false;
+			}
+			return true;
 		} catch (const std::exception &exception) {
 			// An error occurred while committing the transaction
 			state = STATE_NO_START;
 			g_logger().error("[{}] An error occurred while committing the transaction, error: {}", __FUNCTION__, exception.what());
+			return false;
 		}
 	}
 

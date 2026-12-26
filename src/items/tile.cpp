@@ -879,7 +879,11 @@ ReturnValue Tile::checkNpcCanWalkIntoTile() const {
 }
 
 bool Tile::hasHarmfulField() const {
-	return hasFlag(TILESTATE_MAGICFIELD) && getFieldItem() && !getFieldItem()->isBlocking() && getFieldItem()->getDamage() > 0;
+	// By combat type, not by items.xml condition damage: the non-PvP fields (2131-2135) that every player
+	// rune creates on a no-pvp world carry no condition damage there (their Lua step-in scripts deal it), so
+	// getDamage() == 0 made monsters walk straight through player fields. (upstream #995)
+	const auto &field = getFieldItem();
+	return hasFlag(TILESTATE_MAGICFIELD) && field && !field->isBlocking() && field->getCombatType() != COMBAT_NONE;
 }
 
 ReturnValue Tile::queryMaxCount(int32_t, const std::shared_ptr<Thing> &, uint32_t count, uint32_t &maxQueryCount, uint32_t) {
