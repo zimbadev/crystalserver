@@ -172,16 +172,6 @@ public:
 	bool registerLuaEvent(const std::shared_ptr<Action> &action);
 
 	/**
-	 * @brief Reports scripts registered by position that can never run.
-	 *
-	 * getAction() looks up unique id, then action id, then item id, and only then
-	 * the position. So a script registered for a position is dead whenever an item
-	 * on that tile carries an id another script also registered. Call it after the
-	 * startup tables have stamped the map, through Game.reportShadowedScripts().
-	 */
-	void reportShadowedPositionScripts();
-
-	/**
 	 * @brief Every action script hooked to an item, and how each one got hooked.
 	 *
 	 * Walks the same order getAction() does, so the first entry is the script that

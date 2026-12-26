@@ -99,6 +99,7 @@ bool ConfigManager::load() {
 	loadBoolConfig(L, BOOSTED_BOSS_SLOT, "boostedBossSlot", true);
 	loadBoolConfig(L, BOUNTY_TASKS_ELITE_DUST_RESPECTS_LIMIT, "bountyTasksEliteDustRespectsLimit", true);
 	loadBoolConfig(L, BOUNTY_TASKS_PLATINUM_REQUIRES_REROLL, "bountyTasksPlatinumRequiresReroll", true);
+	loadBoolConfig(L, CHARBAZAAR_ENABLED, "charBazaarEnabled", true);
 	loadBoolConfig(L, CLASSIC_ATTACK_SPEED, "classicAttackSpeed", false);
 	loadBoolConfig(L, CLEAN_PROTECTION_ZONES, "cleanProtectionZones", false);
 	loadBoolConfig(L, CONVERT_UNSAFE_SCRIPTS, "convertUnsafeScripts", true);
