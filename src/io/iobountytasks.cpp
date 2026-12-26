@@ -625,12 +625,10 @@ void IOBountyTasks::claimTaskReward(const std::shared_ptr<Player> &player) {
 
 	player->addExperience(nullptr, rewardExp, true);
 	player->addBountyPoints(static_cast<uint8_t>(rewardPoints));
-	// Clamp to BOUNTY_MAX_REROLL_TASKS. claimDailyReroll() enforces the cap, this path did
-	// not, so every completed task granted BOUNTY_TASKS_REROLL_MULTIPLIER tokens without
-	// bound. The only ceiling was rerollTasks being uint8_t, which silently wrapped past 255
-	// back to near zero. Widened to uint16_t before the add so the sum cannot wrap either.
-	const uint16_t newRerollTotal = static_cast<uint16_t>(bountyData.rerollTasks + rerollTasksGain);
-	bountyData.rerollTasks = static_cast<uint8_t>(std::min<uint16_t>(newRerollTotal, BOUNTY_MAX_REROLL_TASKS));
+	// The reroll-token cap is applied above, where bountyData.rerollTasks is assigned: it is clamped
+	// to getMaxRerollTokens() (config bountyTasksMaxRerollTokens) and can never wrap, because the sum
+	// is computed in uint32_t. This fork used to clamp again here against a hardcoded
+	// BOUNTY_MAX_REROLL_TASKS; that is superseded, and repeating it here would grant the tokens twice.
 	if (rewardDust > 0) {
 		player->addForgeDusts(rewardDust);
 	}

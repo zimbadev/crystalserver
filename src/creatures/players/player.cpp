@@ -13359,8 +13359,6 @@ void Player::addWeaponProficiencyExperience(const std::shared_ptr<MonsterType> &
 		}
 	}
 
-	addProficiencyExperience = static_cast<uint32_t>(std::round(addProficiencyExperience * weaponProficiencyRate));
-
 	// Daily reward streak bonus: every streak day adds one percentage point of chance (up to 7)
 	// to gain +100% weapon proficiency experience
 	if (addProficiencyExperience > 0) {
