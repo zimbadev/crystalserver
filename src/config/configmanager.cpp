@@ -98,9 +98,7 @@ bool ConfigManager::load() {
 	loadBoolConfig(L, BLOCK_RESPAWN, "blockRespawn", true);
 	loadBoolConfig(L, BOOSTED_BOSS_SLOT, "boostedBossSlot", true);
 	loadBoolConfig(L, BOUNTY_TASKS_ELITE_DUST_RESPECTS_LIMIT, "bountyTasksEliteDustRespectsLimit", true);
-	loadBoolConfig(L, BOUNTY_TASKS_ENABLED, "bountyTasksEnabled", true);
 	loadBoolConfig(L, BOUNTY_TASKS_PLATINUM_REQUIRES_REROLL, "bountyTasksPlatinumRequiresReroll", true);
-	loadBoolConfig(L, CHAIN_SYSTEM_VIP_ONLY, "chainSystemVipOnly", false);
 	loadBoolConfig(L, CHARBAZAAR_ENABLED, "charBazaarEnabled", true);
 	loadBoolConfig(L, CLASSIC_ATTACK_SPEED, "classicAttackSpeed", false);
 	loadBoolConfig(L, CLEAN_PROTECTION_ZONES, "cleanProtectionZones", false);
@@ -292,12 +290,7 @@ bool ConfigManager::load() {
 	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_EXPERT, "bountyTasksEliteDustExpert", 35);
 	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_MASTER, "bountyTasksEliteDustMaster", 70);
 	loadIntConfig(L, BOUNTY_TASKS_ELITE_EXP_PERCENT, "bountyTasksEliteExpPercent", 100);
-	loadIntConfig(L, BOUNTY_TASKS_EXP_MULTIPLIER, "bountyTasksExpMultiplier", 1);
-	loadIntConfig(L, BOUNTY_TASKS_FREE_REROLL_TIME, "bountyTasksFreeRerollTime", 72000);
-	loadIntConfig(L, BOUNTY_TASKS_KILL_MULTIPLIER, "bountyTasksKillMultiplier", 1);
 	loadIntConfig(L, BOUNTY_TASKS_MAX_REROLL_TOKENS, "bountyTasksMaxRerollTokens", 10);
-	loadIntConfig(L, BOUNTY_TASKS_POINTS_MULTIPLIER, "bountyTasksPointsMultiplier", 1);
-	loadIntConfig(L, BOUNTY_TASKS_REROLL_MULTIPLIER, "bountyTasksRerollMultiplier", 1);
 	loadIntConfig(L, BUY_AOL_COMMAND_FEE, "buyAolCommandFee", 0);
 	loadIntConfig(L, BUY_BLESS_COMMAND_FEE, "buyBlessCommandFee", 0);
 	loadIntConfig(L, CHARBAZAAR_FEE, "charBazaarFee", 50);
