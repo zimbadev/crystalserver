@@ -380,10 +380,17 @@ uint32_t DailyRewards::getStreakLevel(const std::shared_ptr<Player> &player) con
 	if (streakKV && streakKV.has_value()) {
 		return static_cast<uint32_t>(streakKV->getNumber());
 	}
-	return 0;
+	// JustRL: a character without the KV entry reads as 7, not 0 (this fork's Lua default, kept on
+	// purpose -- see the 2026-11-09 daily reward migration audit).
+	return 7;
 }
 
 void DailyRewards::setStreakLevel(const std::shared_ptr<Player> &player, uint32_t value) const {
+	// JustRL: the streak never decreases (ported from this fork's Lua Player.setStreakLevel). Every
+	// writer goes through here, including the Lua binding player:setStreakLevel.
+	if (value < getStreakLevel(player)) {
+		return;
+	}
 	player->kv()->scoped("daily-reward")->set("streak", ValueWrapper(static_cast<int>(value)));
 }
 
@@ -582,18 +589,44 @@ void DailyRewards::refreshStreak(const std::shared_ptr<Player> &player) const {
 	}
 
 	player->addStorageValue(storages.notifyReset, static_cast<int32_t>(nextReward));
-	const bool hadStreak = getStreakLevel(player) > 0;
-	setStreakLevel(player, 0);
-	if (jokers > 0) {
-		setJokerTokens(player, 0);
-	}
-	if (hadStreak) {
+	const uint32_t streakBefore = getStreakLevel(player);
+	setStreakLevel(player, 0); // refused by the never-decrease rule in setStreakLevel
+	// JustRL: punish only when the streak really dropped -- with the rule above it never does, so there is
+	// no joker wipe and no "lost your streak" message, and never on a character's first login. Ported from
+	// this fork's Lua gate. Jokers covering the missed days are still spent above, exactly as in the Lua.
+	if (getStreakLevel(player) < streakBefore && player->getLastLoginSaved() > 0) {
+		if (jokers > 0) {
+			setJokerTokens(player, 0);
+		}
 		player->sendTextMessage(MESSAGE_LOGIN, "You just lost your daily reward streak.");
 	}
 }
 
 void DailyRewards::initPlayer(const std::shared_ptr<Player> &player) {
 	const time_t now = std::time(nullptr);
+
+	// One daily reward joker per calendar month, up to three. Official (CipSoft, "Reward Streak
+	// Protection", 2020): "Each character receives one daily reward joker on the first server save of
+	// each month. They can accrue up to three." Upstream's C++ dropped it although it still registers the
+	// avoidDoubleJoker storage. Granted at the first login of the month, keyed on the month number (1-12)
+	// in avoidDoubleJoker -- the format the Lua used, so characters already credited this month get no
+	// second joker. The month is recorded even at the cap, as officially: a capped month grants nothing.
+	{
+		std::tm tm_buf {};
+#ifdef _WIN32
+		localtime_s(&tm_buf, &now);
+#else
+		localtime_r(&now, &tm_buf);
+#endif
+		const int32_t month = tm_buf.tm_mon + 1;
+		if (player->getStorageValue(storages.avoidDoubleJoker) != month) {
+			player->addStorageValue(storages.avoidDoubleJoker, month);
+			const uint32_t jokers = getJokerTokens(player);
+			if (jokers < 3) {
+				setJokerTokens(player, static_cast<int32_t>(jokers + 1));
+			}
+		}
+	}
 
 	if (player->getDailyReward() == DAILY_REWARD_COLLECTED && getNextRewardTime(player) == 0) {
 		setNextRewardTime(player, static_cast<int32_t>(now + serverTimeThreshold));

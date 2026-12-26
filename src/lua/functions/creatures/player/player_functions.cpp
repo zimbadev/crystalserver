@@ -28,6 +28,7 @@
 #include "creatures/players/cyclopedia/player_cyclopedia.hpp"
 #include "creatures/players/cyclopedia/player_title.hpp"
 #include "creatures/players/animus_mastery/animus_mastery.hpp"
+#include "creatures/players/daily_reward/daily_reward.hpp"
 #include "creatures/players/player.hpp"
 #include "creatures/players/vip/player_vip.hpp"
 #include "creatures/players/vocations/vocation.hpp"
@@ -104,6 +105,12 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getCosmeticTokens", PlayerFunctions::luaPlayerGetCosmeticTokens);
 	Lua::registerMethod(L, "Player", "addCosmeticTokens", PlayerFunctions::luaPlayerAddCosmeticTokens);
 	Lua::registerMethod(L, "Player", "removeCosmeticTokens", PlayerFunctions::luaPlayerRemoveCosmeticTokens);
+	Lua::registerMethod(L, "Player", "getCollectionTokens", PlayerFunctions::luaPlayerGetCollectionTokens);
+	Lua::registerMethod(L, "Player", "setCollectionTokens", PlayerFunctions::luaPlayerSetCollectionTokens);
+	Lua::registerMethod(L, "Player", "getJokerTokens", PlayerFunctions::luaPlayerGetJokerTokens);
+	Lua::registerMethod(L, "Player", "setJokerTokens", PlayerFunctions::luaPlayerSetJokerTokens);
+	Lua::registerMethod(L, "Player", "getStreakLevel", PlayerFunctions::luaPlayerGetStreakLevel);
+	Lua::registerMethod(L, "Player", "setStreakLevel", PlayerFunctions::luaPlayerSetStreakLevel);
 	Lua::registerMethod(L, "Player", "getSoulsealsPoints", PlayerFunctions::luaPlayerGetSoulsealsPoints);
 	Lua::registerMethod(L, "Player", "addSoulsealsPoints", PlayerFunctions::luaPlayerAddSoulsealsPoints);
 	Lua::registerMethod(L, "Player", "removeSoulsealsPoints", PlayerFunctions::luaPlayerRemoveSoulsealsPoints);
@@ -1217,6 +1224,77 @@ int PlayerFunctions::luaPlayerRemoveCosmeticTokens(lua_State* L) {
 	// Returns false when the balance is too low (nothing is removed then)
 	if (const auto &player = Lua::getUserdataShared<Player>(L, 1)) {
 		Lua::pushBoolean(L, player->removeCosmeticTokens(Lua::getNumber<uint32_t>(L, 2)));
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetCollectionTokens(lua_State* L) {
+	// player:getCollectionTokens()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, player->getCollectionTokens());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetCollectionTokens(lua_State* L) {
+	// player:setCollectionTokens(value)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		player->setCollectionTokens(Lua::getNumber<uint32_t>(L, 2));
+		Lua::pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetJokerTokens(lua_State* L) {
+	// player:getJokerTokens()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, player->getJokerTokens());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetJokerTokens(lua_State* L) {
+	// player:setJokerTokens(value)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		player->setJokerTokens(Lua::getNumber<uint32_t>(L, 2));
+		Lua::pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetStreakLevel(lua_State* L) {
+	// player:getStreakLevel()
+	// Kept in this fork although upstream dropped it: login.lua calls player:setStreakLevel for new
+	// characters (startStreakLevel). Backed by the C++ module; setStreakLevel refuses a decrease.
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, g_dailyRewards().getStreakLevel(player));
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetStreakLevel(lua_State* L) {
+	// player:setStreakLevel(value)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		g_dailyRewards().setStreakLevel(player, Lua::getNumber<uint32_t>(L, 2));
+		Lua::pushBoolean(L, true);
 	} else {
 		lua_pushnil(L);
 	}

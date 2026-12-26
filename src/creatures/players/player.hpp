@@ -377,6 +377,10 @@ public:
 
 	void setDailyReward(uint8_t reward);
 	uint8_t getDailyReward() const;
+	uint32_t getCollectionTokens() const;
+	void setCollectionTokens(uint32_t value);
+	uint32_t getJokerTokens() const;
+	void setJokerTokens(uint32_t value);
 
 	void removeList() override;
 	void addList() override;
@@ -461,6 +465,7 @@ public:
 	uint32_t getClientVersion() const;
 	// True while a 15.33 (Winter Update 2026) client is connected
 	bool isWinter2026() const;
+
 
 	bool hasSecureMode() const;
 

@@ -260,6 +260,10 @@ bool ConfigManager::load() {
 	loadFloatConfig(L, RATE_SOUL_REGEN, "rateSoulRegen", 1.0);
 	loadFloatConfig(L, RATE_SPELL_COOLDOWN, "rateSpellCooldown", 1.0);
 	loadFloatConfig(L, RATE_WEAPON_PROFICIENCY, "rateWeaponProficiency", 1.0);
+	loadIntConfig(L, BASE_HEALTH_REGEN_INTERVAL, "baseHealthRegenInterval", 4000);
+	loadIntConfig(L, BASE_MANA_REGEN_INTERVAL, "baseManaRegenInterval", 6000);
+	loadIntConfig(L, FOOD_HEALTH_REGEN_INTERVAL, "foodHealthRegenInterval", 3000);
+	loadIntConfig(L, FOOD_MANA_REGEN_INTERVAL, "foodManaRegenInterval", 5000);
 	loadFloatConfig(L, RUSE_CHANCE_FORMULA_A, "ruseChanceFormulaA", 0.0307576);
 	loadFloatConfig(L, RUSE_CHANCE_FORMULA_B, "ruseChanceFormulaB", 0.440697);
 	loadFloatConfig(L, RUSE_CHANCE_FORMULA_C, "ruseChanceFormulaC", 0.026);

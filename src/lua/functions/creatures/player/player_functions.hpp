@@ -79,6 +79,12 @@ class PlayerFunctions {
 	static int luaPlayerGetCosmeticTokens(lua_State* L);
 	static int luaPlayerAddCosmeticTokens(lua_State* L);
 	static int luaPlayerRemoveCosmeticTokens(lua_State* L);
+	static int luaPlayerGetCollectionTokens(lua_State* L);
+	static int luaPlayerSetCollectionTokens(lua_State* L);
+	static int luaPlayerGetJokerTokens(lua_State* L);
+	static int luaPlayerSetJokerTokens(lua_State* L);
+	static int luaPlayerGetStreakLevel(lua_State* L);
+	static int luaPlayerSetStreakLevel(lua_State* L);
 	static int luaPlayerGetSoulsealsPoints(lua_State* L);
 	static int luaPlayerAddSoulsealsPoints(lua_State* L);
 	static int luaPlayerRemoveSoulsealsPoints(lua_State* L);

@@ -149,7 +149,6 @@ void GameFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Game", "createGuild", GameFunctions::luaGameCreateGuild);
 	Lua::registerMethod(L, "Game", "joinGuild", GameFunctions::luaGameJoinGuild);
 	Lua::registerMethod(L, "Game", "updateDailyRewardLastServerSave", GameFunctions::luaGameUpdateDailyRewardLastServerSave);
-	Lua::registerMethod(L, "Game", "reportShadowedScripts", GameFunctions::luaGameReportShadowedScripts);
 }
 
 // Game
@@ -1353,6 +1352,14 @@ int GameFunctions::luaGameCreateGuild(lua_State* L) {
 
 	uint32_t guildId = g_game().createGuild(guildName, leaderName);
 	Lua::pushNumber(L, guildId);
+	return 1;
+}
+
+int GameFunctions::luaGameUpdateDailyRewardLastServerSave(lua_State* L) {
+	// Game.updateDailyRewardLastServerSave([timestamp])
+	const time_t timestamp = lua_gettop(L) >= 2 ? static_cast<time_t>(Lua::getNumber<int64_t>(L, 2)) : std::time(nullptr);
+	g_dailyRewards().updateLastServerSave(timestamp);
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 

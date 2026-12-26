@@ -162,6 +162,11 @@ public:
 		return serverTimeThreshold;
 	}
 
+	// Public in this fork (private upstream): backing the Lua bindings player:getStreakLevel and
+	// player:setStreakLevel, which login.lua needs for startStreakLevel. setStreakLevel refuses a decrease.
+	uint32_t getStreakLevel(const std::shared_ptr<Player> &player) const;
+	void setStreakLevel(const std::shared_ptr<Player> &player, uint32_t value) const;
+
 private:
 	bool isRewardTaken(const std::shared_ptr<Player> &player) const;
 	void refreshStreak(const std::shared_ptr<Player> &player) const;
@@ -178,8 +183,6 @@ private:
 	void setDayStreak(const std::shared_ptr<Player> &player, int32_t value) const;
 	uint32_t getNextRewardTime(const std::shared_ptr<Player> &player) const;
 	void setNextRewardTime(const std::shared_ptr<Player> &player, int32_t value) const;
-	uint32_t getStreakLevel(const std::shared_ptr<Player> &player) const;
-	void setStreakLevel(const std::shared_ptr<Player> &player, uint32_t value) const;
 
 	void scheduleStaminaRegen(uint32_t playerId, uint32_t delayMs);
 	void scheduleSoulRegen(uint32_t playerId, uint32_t delayMs);
