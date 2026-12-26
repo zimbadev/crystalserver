@@ -184,6 +184,10 @@ public:
 	// so it is applied when the task is selected (IOBountyTasks::selectTask), not when the list is rolled.
 	bool eliteEnabled = false;
 
+	// Hunting Task Shop "Increased Reroll Token Limit" (Elite Bounty Points): doubles the reroll token cap.
+	// Player KV, scope "bounty-tasks", key "reroll-limit-upgrade".
+	bool rerollLimitUpgraded = false;
+
 	// Rarity growth per creature race id
 	std::map<uint16_t, BountyRarityState> rarityStates;
 
@@ -268,12 +272,18 @@ public:
 	// Elite Bounty Points balance (player KV, scope "bounty-tasks")
 	uint32_t getEliteBountyPoints(const std::shared_ptr<Player> &player) const;
 	void addEliteBountyPoints(const std::shared_ptr<Player> &player, uint32_t amount) const;
+	// Takes the amount if the player has it; false (and nothing taken) otherwise
+	bool removeEliteBountyPoints(const std::shared_ptr<Player> &player, uint32_t amount) const;
+	// Buys the reroll token limit increase: flag in memory and in the player KV at once
+	void setRerollLimitUpgraded(const std::shared_ptr<Player> &player) const;
 
 	// State of the free reroll "Claim" button (BountyRerollMode_t: 0 claimable, 1 timer running, 2 token cap reached)
 	static uint8_t getDailyRerollState(const BountyTaskData &bountyData);
 
 	// Maximum amount of reroll tokens a player can store
 	static uint8_t getMaxRerollTokens();
+	// Reroll token cap of this player: the config value, doubled by the Hunting Task Shop limit increase
+	static uint8_t getMaxRerollTokens(const BountyTaskData &bountyData);
 
 	// True when the player has an active Elite task for this creature race
 	bool isEliteTaskCreature(const std::shared_ptr<Player> &player, uint16_t raceId) const;

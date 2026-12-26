@@ -10174,7 +10174,7 @@ uint32_t Player::getBountyPoints() const {
 void Player::addRerollTasks(uint32_t amount) {
 	// Tokens above the cap are lost; a balance that is already above it (older data) is kept
 	const uint32_t current = bountyTaskData.rerollTasks;
-	const uint32_t maxTokens = std::max<uint32_t>(IOBountyTasks::getMaxRerollTokens(), current);
+	const uint32_t maxTokens = std::max<uint32_t>(IOBountyTasks::getMaxRerollTokens(bountyTaskData), current);
 	const uint32_t wanted = amount > maxTokens - current ? maxTokens : current + amount;
 	bountyTaskData.rerollTasks = static_cast<uint8_t>(wanted);
 	sendBountyTaskData();

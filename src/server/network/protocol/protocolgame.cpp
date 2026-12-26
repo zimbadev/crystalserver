@@ -6684,7 +6684,7 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 
 		// The last byte is the reroll token CAP. Sent as 0 the client shows "(Limit reached!)" on every token
 		// reward and warns at Claim whatever the real count is.
-		msg.addByte(IOBountyTasks::getMaxRerollTokens());
+		msg.addByte(IOBountyTasks::getMaxRerollTokens(bountyData));
 
 		writeToOutputBuffer(msg);
 		return;
@@ -6843,8 +6843,38 @@ void ProtocolGame::sendHuntingTaskShopData() {
 	msg.addByte(0x5B);
 	msg.addByte(TASK_BOARD_HUNT_SHOP);
 
-	msg.addByte(static_cast<uint8_t>(shopOffers.size()));
+	// The Elite Bounty Points offers are the last ones and only for 15.40; the positions of all other offers stay
+	// the same, so the offer index a 15.30 client sends to buy still matches
+	const bool winter = isWinter2026();
+	uint8_t offerCount = 0;
 	for (const auto &offer : shopOffers) {
+		if (winter || !IOWeeklyTasks::isEliteShopOffer(offer)) {
+			++offerCount;
+		}
+	}
+
+	msg.addByte(offerCount);
+	for (const auto &offer : shopOffers) {
+		if (IOWeeklyTasks::isEliteShopOffer(offer)) {
+			if (!winter) {
+				continue;
+			}
+			const uint8_t eliteStatus = IOWeeklyTasks::getEliteOfferStatus(player, offer);
+			if (offer.offerType == HUNTING_SHOP_OFFER_ELITE_BONUS_PROMOTION) {
+				// u16 next point (bought + 1, the client shows the value - 1 like type 4), u32 price, u8 status
+				const uint16_t bought = player->wheel()->getEliteBountyShopExtraPoints();
+				msg.addByte(HUNTING_SHOP_CLIENT_ELITE_BONUS_PROMOTION);
+				msg.add<uint16_t>(bought + 1);
+				msg.add<uint32_t>(IOWeeklyTasks::getPromotionPointPrice(bought));
+			} else {
+				// u32 price, u8 status
+				msg.addByte(HUNTING_SHOP_CLIENT_REROLL_LIMIT);
+				msg.add<uint32_t>(offer.price);
+			}
+			msg.addByte(eliteStatus);
+			continue;
+		}
+
 		if (offer.offerType == HUNTING_SHOP_OFFER_BONUS_PROMOTION) {
 			msg.addByte(HUNTING_SHOP_OFFER_BONUS_PROMOTION);
 			uint16_t alreadyPurchased = player->wheel()->getExtraPointsFromHuntingTaskShop();

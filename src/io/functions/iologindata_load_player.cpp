@@ -1042,6 +1042,7 @@ void IOLoginDataLoad::loadPlayerInitializeSystem(const std::shared_ptr<Player> &
 	player->wheel()->loadKVModGrades();
 	player->wheel()->loadKVScrolls();
 	player->wheel()->loadKVHuntingTaskShopExtraPoints();
+	player->wheel()->loadKVEliteBountyShopExtraPoints();
 	player->wheel()->initializePlayerData();
 
 	player->achiev()->loadUnlockedAchievements();

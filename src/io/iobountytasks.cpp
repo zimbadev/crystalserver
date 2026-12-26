@@ -423,7 +423,7 @@ void IOBountyTasks::claimDailyReroll(const std::shared_ptr<Player> &player) {
 	// Official 15.40: the free Reroll Token is claimed on the Bounty Board ("Claim"). The test server moved
 	// it to the daily reward and CipSoft reverted that before the release (tibia.com news 9085).
 	auto &bountyData = player->getBountyTaskData();
-	if (bountyData.rerollTasks >= getMaxRerollTokens()) {
+	if (bountyData.rerollTasks >= getMaxRerollTokens(bountyData)) {
 		player->sendMessageDialog("You already have the maximum number of reroll tokens.");
 		player->sendBountyTaskData();
 		return;
@@ -444,7 +444,7 @@ void IOBountyTasks::claimDailyReroll(const std::shared_ptr<Player> &player) {
 
 uint8_t IOBountyTasks::getDailyRerollState(const BountyTaskData &bountyData) {
 	// 15.40 reads 0..2 here; 3 or above crashes the client
-	if (bountyData.rerollTasks >= getMaxRerollTokens()) {
+	if (bountyData.rerollTasks >= getMaxRerollTokens(bountyData)) {
 		return static_cast<uint8_t>(BOUNTY_REROLL_LIMIT_REACHED);
 	}
 	if (bountyData.freeRerollTimeStamp <= OTSYS_TIME()) {
@@ -638,7 +638,7 @@ void IOBountyTasks::claimTaskReward(const std::shared_ptr<Player> &player) {
 	const uint32_t rewardPoints = static_cast<uint32_t>(std::min<uint64_t>(bountyData.activeTask.rewardBountyPoints * pointsMultiplier, std::numeric_limits<uint32_t>::max()));
 
 	// Every completed task gives a Reroll Token, up to the token cap
-	const uint32_t maxRerollTokens = getMaxRerollTokens();
+	const uint32_t maxRerollTokens = getMaxRerollTokens(bountyData);
 	const uint32_t rerollTokensBefore = bountyData.rerollTasks;
 	bountyData.rerollTasks = static_cast<uint8_t>(std::min<uint32_t>(rerollTokensBefore + rerollMultiplier, std::max<uint32_t>(maxRerollTokens, rerollTokensBefore)));
 	const uint32_t rerollTokensGained = bountyData.rerollTasks - rerollTokensBefore;
@@ -858,6 +858,33 @@ void IOBountyTasks::addEliteBountyPoints(const std::shared_ptr<Player> &player, 
 	player->kv()->scoped(BOUNTY_KV_SCOPE)->set("elite-points", ValueWrapper(static_cast<int>(total)));
 }
 
+bool IOBountyTasks::removeEliteBountyPoints(const std::shared_ptr<Player> &player, uint32_t amount) const {
+	if (!player) {
+		return false;
+	}
+	const uint32_t current = getEliteBountyPoints(player);
+	if (current < amount) {
+		return false;
+	}
+	player->kv()->scoped(BOUNTY_KV_SCOPE)->set("elite-points", ValueWrapper(static_cast<int>(current - amount)));
+	return true;
+}
+
+void IOBountyTasks::setRerollLimitUpgraded(const std::shared_ptr<Player> &player) const {
+	if (!player) {
+		return;
+	}
+	player->getBountyTaskData().rerollLimitUpgraded = true;
+	player->kv()->scoped(BOUNTY_KV_SCOPE)->set("reroll-limit-upgrade", ValueWrapper(1));
+}
+
+uint8_t IOBountyTasks::getMaxRerollTokens(const BountyTaskData &bountyData) {
+	const uint32_t base = getMaxRerollTokens();
+	const uint32_t cap = bountyData.rerollLimitUpgraded ? base * 2 : base;
+	// The load clamps the stored tokens to BOUNTY_MAX_REROLL_TASKS, so the cap must not go above it
+	return static_cast<uint8_t>(std::min<uint32_t>(cap, std::min<uint32_t>(BOUNTY_MAX_REROLL_TASKS, BOUNTY_MAX_COLUMN_REROLL_TOKENS)));
+}
+
 uint8_t IOBountyTasks::getMaxRerollTokens() {
 	// `reroll_tokens` is a signed tinyint column
 	return static_cast<uint8_t>(std::clamp<int32_t>(g_configManager().getNumber(BOUNTY_TASKS_MAX_REROLL_TOKENS), 0, BOUNTY_MAX_COLUMN_REROLL_TOKENS));
@@ -950,6 +977,7 @@ void IOBountyTasks::loadExtraData(const std::shared_ptr<Player> &player) const {
 	const auto scope = player->kv()->scoped(BOUNTY_KV_SCOPE);
 
 	bountyData.eliteEnabled = getBountyKVNumber(scope, "elite-enabled") != 0;
+	bountyData.rerollLimitUpgraded = getBountyKVNumber(scope, "reroll-limit-upgrade") != 0;
 
 	// Active task: only when the KV values belong to the task of the database row
 	const bool hasActiveTask = bountyData.state == BOUNTY_STATE_ACTIVE || bountyData.state == BOUNTY_STATE_COMPLETED;

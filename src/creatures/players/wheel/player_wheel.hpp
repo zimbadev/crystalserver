@@ -88,6 +88,11 @@ public:
 	void saveKVScrolls() const;
 	void loadKVHuntingTaskShopExtraPoints();
 	void saveKVHuntingTaskShopExtraPoints() const;
+	// Winter Update 2026: promotion points bought with Elite Bounty Points (own pool of up to 50)
+	void loadKVEliteBountyShopExtraPoints();
+	void saveKVEliteBountyShopExtraPoints() const;
+	uint16_t getEliteBountyShopExtraPoints() const;
+	void addEliteBountyShopExtraPoints(uint16_t amount);
 
 	uint16_t getExtraPointsFromHuntingTaskShop() const;
 	void addExtraPointsFromHuntingTaskShop(uint16_t amount);
@@ -536,6 +541,7 @@ private:
 
 	std::vector<PromotionScroll> m_unlockedScrolls;
 	uint16_t m_extraPointsFromHuntingTaskShop = 0;
+	uint16_t m_extraPointsFromEliteBountyShop = 0;
 
 	// True only after the full login load sequence (loadDBPlayerSlotPointsOnLogin +
 	// gems + scrolls + hunting points + mod grades) has completed for this Player

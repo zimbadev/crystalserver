@@ -69,8 +69,25 @@ enum HuntingTaskShopOfferType_t : uint8_t {
 	HUNTING_SHOP_OFFER_OUTFIT = 2,
 	HUNTING_SHOP_OFFER_ITEM_DOUBLE = 3,
 	HUNTING_SHOP_OFFER_BONUS_PROMOTION = 4,
-	HUNTING_SHOP_OFFER_WEEKLY_EXPANSION = 5
+	HUNTING_SHOP_OFFER_WEEKLY_EXPANSION = 5,
+	// Winter Update 2026, paid with Elite Bounty Points (server side types, appended to the end of the list)
+	HUNTING_SHOP_OFFER_ELITE_BONUS_PROMOTION = 6,
+	HUNTING_SHOP_OFFER_REROLL_LIMIT = 7,
 };
+
+// 15.40 client offer types of the Hunting Task Shop, read from the client's own enum table (client.exe file
+// offset 0x1e80660: OBJECT 0, MOUNT 1, OUTFIT 2, BED 3, PROMOTIONPOINT 4, ELITE_PROMOTIONPOINT 5,
+// WEEKLY_TASKS_TALISMAN 6, REROLL_TOKEN_LIMIT 7). The Elite offers carry no name, description or icon: the
+// client has its own. Layouts from the reference server: type 5 = u16 next point, u32 price, u8 status;
+// types 6 and 7 = u32 price, u8 status.
+inline constexpr uint8_t HUNTING_SHOP_CLIENT_ELITE_BONUS_PROMOTION = 5;
+// Not offered: the Bounty Talisman already covers the weekly kill task creatures for everyone here
+inline constexpr uint8_t HUNTING_SHOP_CLIENT_TALISMAN_WEEKLY = 6;
+inline constexpr uint8_t HUNTING_SHOP_CLIENT_REROLL_LIMIT = 7;
+// Official: the reroll token limit increase costs 1,000 Elite Bounty Points
+inline constexpr uint32_t ELITE_SHOP_REROLL_LIMIT_PRICE = 1000;
+// Official: up to 50 promotion points per shop pool (Hunting Task Points and Elite Bounty Points separately)
+inline constexpr uint16_t SHOP_MAX_PROMOTION_POINTS = 50;
 
 // Hunting Task Shop offer status (buttonBuyMode sent to client)
 // 0 = BUY button, no tooltip, clickable when HTP >= price (client checks automatically)
@@ -211,6 +228,12 @@ public:
 	// Buy from the hunting task shop
 	void buyShopOffer(const std::shared_ptr<Player> &player, uint8_t offerIndex);
 
+	// Winter Update 2026: offers paid with Elite Bounty Points (15.40 clients only)
+	static bool isEliteShopOffer(const HuntingTaskShopOffer &offer);
+	static uint8_t getEliteOfferStatus(const std::shared_ptr<Player> &player, const HuntingTaskShopOffer &offer);
+	// Price of the next bonus promotion point (both pools): 100 + 50 * n * (n - 1), 0 when all 50 are bought
+	static uint32_t getPromotionPointPrice(uint16_t alreadyPurchased);
+
 	// Initialize shop offers (called at server start)
 	void initializeShopOffers();
 
@@ -261,6 +284,7 @@ public:
 
 	// Get dynamic shop offer status for a player (checks if already owned)
 	uint8_t getPlayerOfferStatus(const std::shared_ptr<Player> &player, const HuntingTaskShopOffer &offer) const;
+	void buyEliteShopOffer(const std::shared_ptr<Player> &player, const HuntingTaskShopOffer &offer);
 
 private:
 	std::vector<HuntingTaskShopOffer> shopOffers;

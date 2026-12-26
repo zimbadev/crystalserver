@@ -2401,6 +2401,42 @@ void PlayerWheel::saveKVHuntingTaskShopExtraPoints() const {
 	pointsKv->set("hunting-task-shop-extra-points", m_extraPointsFromHuntingTaskShop);
 }
 
+void PlayerWheel::loadKVEliteBountyShopExtraPoints() {
+	const auto &pointsKv = m_player.kv()->scoped("wheel-of-destiny");
+	if (!pointsKv) {
+		return;
+	}
+
+	const auto value = pointsKv->get("elite-bounty-shop-extra-points");
+	if (value && value.has_value()) {
+		auto extraPoints = value->getNumber();
+		m_extraPointsFromEliteBountyShop = extraPoints > 0 ? static_cast<uint16_t>(extraPoints) : 0;
+	}
+}
+
+void PlayerWheel::saveKVEliteBountyShopExtraPoints() const {
+	if (!m_loadedFromStorage) {
+		return;
+	}
+
+	const auto &pointsKv = m_player.kv()->scoped("wheel-of-destiny");
+	if (!pointsKv) {
+		return;
+	}
+
+	pointsKv->set("elite-bounty-shop-extra-points", m_extraPointsFromEliteBountyShop);
+}
+
+uint16_t PlayerWheel::getEliteBountyShopExtraPoints() const {
+	// Not gated on level like getExtraPointsFromHuntingTaskShop: the shop counts what was bought
+	return m_extraPointsFromEliteBountyShop;
+}
+
+void PlayerWheel::addEliteBountyShopExtraPoints(uint16_t amount) {
+	const uint32_t total = static_cast<uint32_t>(m_extraPointsFromEliteBountyShop) + amount;
+	m_extraPointsFromEliteBountyShop = static_cast<uint16_t>(std::min<uint32_t>(total, 50));
+}
+
 void PlayerWheel::loadKVModGrades() {
 	for (const auto &modPosition : modsBasicPosition) {
 		const auto pos = static_cast<uint8_t>(modPosition);
@@ -2534,7 +2570,11 @@ uint16_t PlayerWheel::getExtraPoints() const {
 		totalBonus += 10;
 	}
 
-	totalBonus += getExtraPointsFromHuntingTaskShop();
+	// Hunting Task Shop bonus promotion points
+	totalBonus += m_extraPointsFromHuntingTaskShop;
+	// Winter Update 2026: the separate pool bought with Elite Bounty Points
+	totalBonus += m_extraPointsFromEliteBountyShop;
+
 	return totalBonus;
 }
 
