@@ -4069,9 +4069,15 @@ int PlayerFunctions::luaPlayerGetClient(lua_State* L) {
 	// player:getClient()
 	const auto &player = Lua::getUserdataShared<Player>(L, 1);
 	if (player) {
-		lua_createtable(L, 0, 2);
+		lua_createtable(L, 0, 3);
 		Lua::setField(L, "version", player->getProtocolVersion());
 		Lua::setField(L, "os", player->getOperatingSystem());
+		// Winter Update 2026 client (15.33 test build, 15.40 live). It cannot be derived from
+		// "version" above, which is the u16 protocol version and not the u32 client version.
+		// Pushed as a real boolean rather than through Lua::setField, which only has number and
+		// string overloads -- a 0 arriving from the number overload would still be truthy in Lua.
+		Lua::pushBoolean(L, player->isWinter2026Client());
+		lua_setfield(L, -2, "winter2026");
 	} else {
 		lua_pushnil(L);
 	}
