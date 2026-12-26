@@ -3602,6 +3602,17 @@ void ProtocolGame::parseBountyTaskAction(NetworkMessage &msg) {
 		return;
 	}
 
+	// Inbound counterpart of the 0x5B suppression above (this is 0x5F). The option bodies changed
+	// in Winter Update 2026 -- at minimum case 2 gained a byte and case 12 lost its body -- so the
+	// widths below would be read against the wrong layout. Returning early is safe here in a way it
+	// would NOT be on the outgoing side: parsePacket handles one message per packet and does not
+	// loop, so an unconsumed body is discarded with the packet rather than read as the next message.
+	// Worst case is therefore one ignored board action, not a desync. The board is empty on these
+	// clients anyway, so the only options reachable are the bodyless ones (open board / open shop).
+	if (isWinter2026()) {
+		return;
+	}
+
 	uint8_t option = msg.getByte();
 
 	// Client opcodes from TibiaTrace enum:
@@ -6462,6 +6473,22 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 	sendResourceBalance(RESOURCE_TASK_HUNTING, player->getTaskHuntingPoints());
 	sendResourceBalance(RESOURCE_SOULSEALS_POINTS, player->getSoulsealsPoints());
 
+	// Winter Update 2026 reshaped this board and we do not yet know the exact shape. Confirmed
+	// changes from the client decode: reroll counts moved OUT of this message into the resource
+	// system (RESOURCE_BOUNTY_TASK_REROLL_TOKENS is new), elite bounty points exist as a resource
+	// of their own, and the tier enum gained PLATINUM -- so the per-task entry and the trailer both
+	// moved. The field widths and ordering are NOT confirmed.
+	// This send is on the LOGIN path (sendAddCreature calls player->sendBountyTaskData()), and the
+	// client packs several server messages per packet, so a message of the wrong length leaves its
+	// reader misaligned for everything after it -- i.e. a wrong guess here breaks the very login
+	// needed to trace the other layouts. Sending nothing cannot misalign anything, so the board
+	// stays empty on 15.40 until /optrace evidence pins the real shape down.
+	// The sendResourceBalance calls above are deliberately kept: 0xEE is fixed-width in both
+	// versions, so it carries no desync risk (a shifted resource id would only mislabel a counter).
+	if (isWinter2026()) {
+		return;
+	}
+
 	NetworkMessage msg;
 	msg.addByte(0x5B);
 	msg.addByte(TASK_BOARD_BOUNTY);
@@ -6536,6 +6563,12 @@ void ProtocolGame::sendWeeklyTaskData(const WeeklyTaskData &weeklyData) {
 		return;
 	}
 
+	// See the note in sendBountyTaskData: 0x5B is suppressed for Winter Update 2026 clients until
+	// the reworked layout is confirmed. This one is also on the login path.
+	if (isWinter2026()) {
+		return;
+	}
+
 	NetworkMessage msg;
 	msg.addByte(0x5B);
 	msg.addByte(TASK_BOARD_WEEKLY);
@@ -6590,6 +6623,13 @@ void ProtocolGame::sendHuntingTaskShopData() {
 	}
 
 	sendResourceBalance(RESOURCE_TASK_HUNTING, player->getTaskHuntingPoints());
+
+	// See the note in sendBountyTaskData: 0x5B is suppressed for Winter Update 2026 clients until
+	// the reworked layout is confirmed. Not on the login path, but it shares the opcode and this
+	// body carries strings, so its length is especially easy to get wrong.
+	if (isWinter2026()) {
+		return;
+	}
 
 	const auto &shopOffers = g_ioweeklytasks().getShopOffers();
 
