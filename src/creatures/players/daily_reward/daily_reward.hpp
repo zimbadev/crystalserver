@@ -168,6 +168,8 @@ public:
 	void setStreakLevel(const std::shared_ptr<Player> &player, uint32_t value) const;
 
 private:
+	// JustRL: timestamp of the next daily server save (the daily reward resets with it)
+	time_t getNextServerSave() const;
 	bool isRewardTaken(const std::shared_ptr<Player> &player) const;
 	void refreshStreak(const std::shared_ptr<Player> &player) const;
 	void pickedReward(const std::shared_ptr<Player> &player);

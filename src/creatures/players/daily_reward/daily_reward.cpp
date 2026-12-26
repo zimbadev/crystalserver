@@ -421,25 +421,30 @@ time_t DailyRewards::getLastServerSave() const {
 	return currentTime;
 }
 
-bool DailyRewards::isRewardTaken(const std::shared_ptr<Player> &player) const {
-	const uint32_t nextReward = getNextRewardTime(player);
+time_t DailyRewards::getNextServerSave() const {
+	// JustRL: the daily reward resets with the server save, not 24 hours after the claim. The next server
+	// save is the last one plus whole days, past now -- the same rule ProtocolGame::sendOpenRewardWall uses
+	// for the 15.40 claim deadline, so the wall's countdown and the claim always agree.
 	const time_t now = std::time(nullptr);
-
-	if (nextReward > static_cast<uint32_t>(now)) {
-		return true;
+	const auto threshold = static_cast<time_t>(serverTimeThreshold);
+	time_t next = getLastServerSave() + threshold;
+	if (threshold > 0 && next <= now) {
+		next += ((now - next) / threshold + 1) * threshold;
 	}
+	return next;
+}
 
-	if (nextReward > 0 && now >= static_cast<time_t>(nextReward)) {
+bool DailyRewards::isRewardTaken(const std::shared_ptr<Player> &player) const {
+	// JustRL: one claim per server save period. A claim stores the server save it was made after
+	// (avoidDouble), so a server save since the claim opens the next one, whatever nextRewardTime says.
+	if (player->getStorageValue(storages.avoidDouble) != static_cast<int32_t>(getLastServerSave())) {
 		return false;
 	}
 
-	if (player->getDailyReward() == DAILY_REWARD_COLLECTED) {
-		return true;
-	}
-
-	const int32_t playerStorage = player->getStorageValue(storages.avoidDouble);
-	const time_t lastSave = getLastServerSave();
-	return playerStorage == static_cast<int32_t>(lastSave);
+	// Claimed in this period: taken until the next server save it scheduled (nextRewardTime). That time still
+	// opens the claim when the server save itself did not run (crash, restart without a server save).
+	const uint32_t nextReward = getNextRewardTime(player);
+	return nextReward == 0 || nextReward > static_cast<uint32_t>(std::time(nullptr));
 }
 
 void DailyRewards::insertHistory(uint32_t playerGuid, uint8_t dayStreak, const std::string &description) const {
@@ -563,9 +568,18 @@ void DailyRewards::loadPlayerBonuses(const std::shared_ptr<Player> &player) {
 }
 
 void DailyRewards::refreshStreak(const std::shared_ptr<Player> &player) const {
-	const uint32_t nextReward = getNextRewardTime(player);
+	uint32_t nextReward = getNextRewardTime(player);
 	if (nextReward == 0 || serverTimeThreshold == 0) {
 		return;
+	}
+
+	// JustRL: claims made before the server-save reset stored claim time + 24 hours. Once a server save has run
+	// since the claim, the next claim opened at that server save: cut the stored time back to it, so the wall
+	// (which shows the reward as collected while nextRewardTime is in the future) and the streak deadline follow.
+	const auto lastServerSave = static_cast<uint32_t>(getLastServerSave());
+	if (nextReward > lastServerSave && player->getStorageValue(storages.avoidDouble) != static_cast<int32_t>(lastServerSave)) {
+		nextReward = lastServerSave;
+		setNextRewardTime(player, static_cast<int32_t>(nextReward));
 	}
 
 	const time_t now = std::time(nullptr);
@@ -629,7 +643,7 @@ void DailyRewards::initPlayer(const std::shared_ptr<Player> &player) {
 	}
 
 	if (player->getDailyReward() == DAILY_REWARD_COLLECTED && getNextRewardTime(player) == 0) {
-		setNextRewardTime(player, static_cast<int32_t>(now + serverTimeThreshold));
+		setNextRewardTime(player, static_cast<int32_t>(getNextServerSave()));
 	}
 
 	refreshStreak(player);
@@ -662,7 +676,7 @@ void DailyRewards::loadDailyReward(const std::shared_ptr<Player> &player, DailyR
 	player->setDailyReward(rewardTaken ? DAILY_REWARD_COLLECTED : DAILY_REWARD_NOTCOLLECTED);
 	uint32_t nextRewardTime = getNextRewardTime(player);
 	if (rewardTaken && nextRewardTime == 0) {
-		nextRewardTime = static_cast<uint32_t>(std::time(nullptr) + serverTimeThreshold);
+		nextRewardTime = static_cast<uint32_t>(getNextServerSave());
 	}
 
 	const uint8_t shrineFlag = source == DAILY_REWARD_FROM_SHRINE ? 1 : 0;
@@ -705,7 +719,7 @@ void DailyRewards::pickedReward(const std::shared_ptr<Player> &player) {
 	setStreakLevel(player, getStreakLevel(player) + 1);
 	player->addStorageValue(storages.avoidDouble, static_cast<int32_t>(getLastServerSave()));
 	player->setDailyReward(DAILY_REWARD_COLLECTED);
-	setNextRewardTime(player, static_cast<int32_t>(std::time(nullptr) + serverTimeThreshold));
+	setNextRewardTime(player, static_cast<int32_t>(getNextServerSave()));
 	g_game().addMagicEffect(player->getPosition(), CONST_ME_FIREWORK_YELLOW);
 }
 
