@@ -358,11 +358,11 @@ private:
 	void sendMagicEffect(const Position &pos, uint16_t type, SourceEffect_t source = SourceEffect_t::GLOBAL);
 	void removeMagicEffect(const Position &pos, uint16_t type);
 	void sendRestingStatus(uint8_t protection);
-	void sendOpenRewardWall();
+	void sendOpenRewardWall(uint8_t shrine, uint8_t dayStreak, uint16_t jokerTokens, uint16_t streakLevel, uint32_t nextRewardTime, bool rewardTaken, bool testMode);
 	void sendDailyRewardBasic();
-	void sendDailyRewardCollectionState();
-	void sendDailyRewardCollectionResource();
-	void sendDailyRewardHistory();
+	void sendDailyRewardCollectionState(uint8_t state);
+	void sendDailyRewardCollectionResource(uint8_t resourceType, uint64_t value);
+	void sendDailyRewardHistory(uint32_t playerGuid);
 	void sendCreatureHealth(const std::shared_ptr<Creature> &creature);
 	void sendPartyCreatureUpdate(const std::shared_ptr<Creature> &target);
 	void sendPartyCreatureShield(const std::shared_ptr<Creature> &target);
