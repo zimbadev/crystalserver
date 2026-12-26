@@ -214,6 +214,10 @@ private:
 	void parsePreyAction(NetworkMessage &msg);
 
 	void parseBountyTaskAction(NetworkMessage &msg);
+	// Daily Reward (moved out of the Lua module into the source with the Winter Update 2026 port)
+	void parseOpenDailyReward(NetworkMessage &msg);
+	void parseOpenDailyRewardHistory(NetworkMessage &msg);
+	void parseSelectDailyReward(NetworkMessage &msg);
 	void parseSendResourceBalance();
 	void parseSendResourceBalance(NetworkMessage &msg);
 	void parseRuleViolationReport(NetworkMessage &msg);
@@ -354,6 +358,11 @@ private:
 	void sendMagicEffect(const Position &pos, uint16_t type, SourceEffect_t source = SourceEffect_t::GLOBAL);
 	void removeMagicEffect(const Position &pos, uint16_t type);
 	void sendRestingStatus(uint8_t protection);
+	void sendOpenRewardWall();
+	void sendDailyRewardBasic();
+	void sendDailyRewardCollectionState();
+	void sendDailyRewardCollectionResource();
+	void sendDailyRewardHistory();
 	void sendCreatureHealth(const std::shared_ptr<Creature> &creature);
 	void sendPartyCreatureUpdate(const std::shared_ptr<Creature> &target);
 	void sendPartyCreatureShield(const std::shared_ptr<Creature> &target);
@@ -436,6 +445,9 @@ private:
 	void sendResourcesBalance(uint64_t money = 0, uint64_t bank = 0, uint64_t preyCards = 0, uint64_t taskHunting = 0, uint64_t soulsealsPoints = 0, uint64_t forgeDust = 0, uint64_t forgeSliver = 0, uint64_t forgeCores = 0);
 	void sendResourceBalance(Resource_t resourceType);
 	void sendResourceBalance(Resource_t resourceType, uint64_t value);
+	// Width of the value in S2C 0xEE: 4 bytes for these types, 8 bytes for the rest
+	bool isResourceBalanceU32(uint8_t resourceType) const;
+	uint8_t getDailyRewardStreakLength() const;
 	void sendSoulSealsWindow();
 
 	void sendBountyTaskData(const BountyTaskData &bountyData);

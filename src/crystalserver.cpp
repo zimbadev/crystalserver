@@ -20,6 +20,7 @@
 #include "core.hpp"
 #include "config/configmanager.hpp"
 #include "creatures/npcs/npcs.hpp"
+#include "creatures/players/daily_reward/daily_reward.hpp"
 #include "creatures/players/grouping/familiars.hpp"
 #include "creatures/players/imbuements/imbuements.hpp"
 #include "creatures/players/daily_reward/daily_reward.hpp"
@@ -394,6 +395,7 @@ void CrystalServer::loadModules() {
 	modulesLoadHelper(g_dailyRewards().loadFromXml(), "XML/dailyrewards.xml");
 	modulesLoadHelper(g_proficiencies().loadFromJson(), "json/proficiencies.json");
 	modulesLoadHelper(g_storages().loadFromXML(), "XML/storages.xml");
+	modulesLoadHelper(g_dailyRewards().loadFromXml(), "XML/dailyrewards.xml");
 
 	modulesLoadHelper(Item::items.loadFromXml(), "items.xml");
 

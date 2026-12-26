@@ -17,9 +17,9 @@
 
 #pragma once
 
-static constexpr auto SOFTWARE_NAME = "Crystal Server";
-static constexpr auto SOFTWARE_VERSION = "4.1.10";
-static constexpr auto GAME_UPDATE = "Summer Update 2026";
+static constexpr auto SOFTWARE_NAME = "Better Crystal Server";
+static constexpr auto SOFTWARE_VERSION = "4.2";
+static constexpr auto GAME_UPDATE = "Winter Update 2026";
 
 static constexpr auto AUTHENTICATOR_DIGITS = 6U;
 static constexpr auto AUTHENTICATOR_PERIOD = 30U;
@@ -37,6 +37,12 @@ static constexpr auto CLIENT_VERSION_MAX = 1540;
 // test client, 15.40 the live build. Every message whose layout changed branches on
 // ProtocolGame::isWinter2026(), so 15.30 clients keep the old layout.
 static constexpr auto CLIENT_VERSION_WINTER = 1533;
+
+// Upstream PR #1103 accepts only 1530/1533 by exact match. 15.40 must be accepted too or every
+// login on the live client is refused, so the winter range is inclusive up to CLIENT_VERSION_MAX.
+constexpr bool isSupportedClientVersion(int32_t clientVersion) {
+	return clientVersion == CLIENT_VERSION || (clientVersion >= CLIENT_VERSION_WINTER && clientVersion <= CLIENT_VERSION_MAX);
+}
 
 #define CLIENT_VERSION_UPPER (CLIENT_VERSION / 100)
 #define CLIENT_VERSION_LOWER (CLIENT_VERSION % 100)

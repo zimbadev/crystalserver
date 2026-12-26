@@ -25,6 +25,7 @@ target_sources(${PROJECT_NAME}_lib PRIVATE
     players/player.cpp
     players/achievement/player_achievement.cpp
     players/attached_effects/player_attached_effects.cpp
+    players/daily_reward/daily_reward.cpp
     players/cyclopedia/player_badge.cpp
     players/cyclopedia/player_cyclopedia.cpp
     players/cyclopedia/player_title.cpp
