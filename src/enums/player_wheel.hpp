@@ -24,9 +24,10 @@
 enum class WheelGemAction_t : uint8_t {
 	Destroy,
 	Reveal,
-	Reshape, // 15.30 clients still send this value to switch the gem domain
+	Reshape, // 15.30 clients still send this value to switch the gem domain; 15.40: take the reshaped mod
 	ToggleLock,
-	ImproveGrade
+	ImproveGrade,
+	AttemptReshape, // 15.40: pay and roll a reshape, the client then shows the result (keep old / take new)
 };
 
 enum class WheelImproveGemGrade_t : uint8_t {
