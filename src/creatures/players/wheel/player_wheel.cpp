@@ -2179,7 +2179,8 @@ void PlayerWheel::migrateLegacyActiveGems() {
 	saveActiveGems();
 	m_vesselMigrationNotice = true;
 	m_vesselMigrationUnplaced = unplaced;
-	g_logger().info("[{}] Player {}: {} active gems moved to gem vessels, {} did not fit an unlocked vessel", __FUNCTION__, m_player.getName(), migrated, unplaced);
+	// `migrated` counts every old active gem, including the ones that did not fit
+	g_logger().info("[{}] Player {}: {} old active gems, {} placed in gem vessels, {} did not fit an unlocked vessel (unlocked vessels: {})", __FUNCTION__, m_player.getName(), migrated, migrated - unplaced, unplaced, getUnlockedVesselCount());
 }
 
 void PlayerWheel::sendVesselMigrationNotice() {
