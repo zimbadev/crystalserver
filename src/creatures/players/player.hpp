@@ -462,7 +462,6 @@ public:
 	// True while a 15.33 (Winter Update 2026) client is connected
 	bool isWinter2026() const;
 
-
 	bool hasSecureMode() const;
 
 	uint8_t getOpenedContainersLimit() const;
