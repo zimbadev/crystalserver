@@ -286,12 +286,12 @@ bool ConfigManager::load() {
 	loadIntConfig(L, BOSS_DEFAULT_TIME_TO_DEFEAT, "bossDefaultTimeToDefeat", 20 * 60);
 	loadIntConfig(L, BOSS_DEFAULT_TIME_TO_FIGHT_AGAIN, "bossDefaultTimeToFightAgain", 20 * 60 * 60);
 	loadIntConfig(L, BOSSTIARY_KILL_MULTIPLIER, "bosstiaryKillMultiplier", 1);
-	loadIntConfig(L, BOUNTY_TASKS_ELITE_DAMAGE_DEALT_PERCENT, "bountyTasksEliteDamageDealtPercent", 100);
-	loadIntConfig(L, BOUNTY_TASKS_ELITE_DAMAGE_TAKEN_PERCENT, "bountyTasksEliteDamageTakenPercent", 50);
-	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_ADEPT, "bountyTasksEliteDustAdept", 15);
-	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_BEGINNER, "bountyTasksEliteDustBeginner", 5);
-	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_EXPERT, "bountyTasksEliteDustExpert", 35);
-	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_MASTER, "bountyTasksEliteDustMaster", 70);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DAMAGE_DEALT_PERCENT, "bountyTasksEliteDamageDealtPercent", 75);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DAMAGE_TAKEN_PERCENT, "bountyTasksEliteDamageTakenPercent", 25);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_ADEPT, "bountyTasksEliteDustAdept", 10);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_BEGINNER, "bountyTasksEliteDustBeginner", 1);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_EXPERT, "bountyTasksEliteDustExpert", 30);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_MASTER, "bountyTasksEliteDustMaster", 60);
 	loadIntConfig(L, BOUNTY_TASKS_ELITE_EXP_PERCENT, "bountyTasksEliteExpPercent", 100);
 	loadIntConfig(L, BOUNTY_TASKS_MAX_REROLL_TOKENS, "bountyTasksMaxRerollTokens", 10);
 	loadIntConfig(L, BUY_AOL_COMMAND_FEE, "buyAolCommandFee", 0);

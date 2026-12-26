@@ -118,8 +118,9 @@ struct BountyCreatureEntry {
 	BountyClaimRewardType_t claimRewardType = BOUNTY_CLAIM_SELECT_TASK;
 	BountyTaskGrade_t taskGrade = BOUNTY_GRADE_NORMAL;
 	uint8_t taskIndex = 0; // Position in the creature list (0-2)
-	bool isElite = false; // Elite task (Winter Update 2026)
-	uint16_t rewardDust = 0; // Forge dust reward of an Elite task (granted to Premium accounts only)
+	bool isElite = false; // Unused for offers since 2026-12-16: Elite is decided when the task is selected
+	uint16_t rewardDust = 0; // Unused for offers since 2026-12-16 (see isElite)
+	BountyTaskDifficulty_t difficulty = BOUNTY_DIFFICULTY_BEGINNER; // Difficulty the creature was rolled for
 };
 
 // Active bounty task (currently being hunted)
@@ -170,11 +171,13 @@ public:
 	// Reroll info
 	uint8_t rerollTasks = 0;
 
-	// Free reroll / daily claim timestamp (24hr cooldown)
-	// Obsolete since the Winter Update 2026 (rerolls only cost tokens); still loaded and saved
+	// Next time the free Reroll Token can be claimed on the board (config bountyTasksFreeRerollTime).
+	// Official 15.40: the free token is still claimed on the Bounty Board (CipSoft reverted moving it to
+	// the daily reward during the test server).
 	int64_t freeRerollTimeStamp = 0;
 
-	// Elite checkbox of the board: while set, all newly rolled tasks are Elite
+	// Elite checkbox of the board. Official 15.40: it can be toggled at any time before a task is selected,
+	// so it is applied when the task is selected (IOBountyTasks::selectTask), not when the list is rolled.
 	bool eliteEnabled = false;
 
 	// Rarity growth per creature race id
@@ -251,6 +254,20 @@ public:
 	// Forge dust reward of an Elite task for difficulty and grade
 	uint16_t getEliteDustReward(BountyTaskDifficulty_t difficulty, BountyTaskGrade_t grade) const;
 
+	// Elite Bounty Points of an Elite task for difficulty and grade. Official: an Elite task awards the same
+	// amount of dust and Elite Bounty Points (1 / 10 / 30 / 60 times the grade multiplier)
+	uint16_t getEliteBountyPointsReward(BountyTaskDifficulty_t difficulty, BountyTaskGrade_t grade) const;
+
+	// Experience of a task when it is taken as an Elite task (config bountyTasksEliteExpPercent on top)
+	uint32_t getEliteExp(uint32_t rewardExp) const;
+
+	// Elite Bounty Points balance (player KV, scope "bounty-tasks")
+	uint32_t getEliteBountyPoints(const std::shared_ptr<Player> &player) const;
+	void addEliteBountyPoints(const std::shared_ptr<Player> &player, uint32_t amount) const;
+
+	// State of the free reroll "Claim" button (BountyRerollMode_t: 0 claimable, 1 timer running, 2 token cap reached)
+	static uint8_t getDailyRerollState(const BountyTaskData &bountyData);
+
 	// Maximum amount of reroll tokens a player can store
 	static uint8_t getMaxRerollTokens();
 
@@ -281,7 +298,7 @@ private:
 	// Roll the grade of a newly offered creature from its rarity state
 	BountyTaskGrade_t rollTaskGrade(const BountyTaskData &bountyData, uint16_t raceId) const;
 
-	// Apply grade, Elite setting and the resulting rewards to a newly offered creature
+	// Apply the grade and the resulting rewards to a newly offered creature (Elite is applied on selection)
 	void applyGradeAndElite(const BountyTaskData &bountyData, BountyCreatureEntry &creature, BountyTaskDifficulty_t difficulty) const;
 
 	// The current creature list is about to be discarded: raise the rarity of every creature that was not chosen

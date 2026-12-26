@@ -321,16 +321,19 @@ void IOBountyTasks::selectTask(const std::shared_ptr<Player> &player, uint8_t ta
 	}
 
 	const auto &creature = bountyData.currentCreaturesList[taskIndex];
+	// Official 15.40: the Elite checkbox can be toggled at any time before a task is selected, so the
+	// board's setting at this moment decides whether the task is Elite
+	const bool elite = bountyData.eliteEnabled;
 	bountyData.activeTask.raceId = creature.raceId;
 	bountyData.activeTask.requiredKills = creature.requiredKills;
 	bountyData.activeTask.currentKills = 0;
-	bountyData.activeTask.rewardExp = creature.rewardExp;
+	bountyData.activeTask.rewardExp = elite ? getEliteExp(creature.rewardExp) : creature.rewardExp;
 	bountyData.activeTask.rewardBountyPoints = creature.rewardBountyPoints;
 	bountyData.activeTask.taskGrade = creature.taskGrade;
-	bountyData.activeTask.difficulty = bountyData.selectedDifficulty;
+	bountyData.activeTask.difficulty = creature.difficulty;
 	bountyData.activeTask.taskIndex = taskIndex;
-	bountyData.activeTask.isElite = creature.isElite;
-	bountyData.activeTask.rewardDust = creature.rewardDust;
+	bountyData.activeTask.isElite = elite;
+	bountyData.activeTask.rewardDust = elite ? getEliteDustReward(creature.difficulty, creature.taskGrade) : 0;
 
 	// The creatures that were not chosen gain rarity, an improved chosen one is reset
 	growRarity(bountyData, taskIndex);
@@ -350,7 +353,8 @@ void IOBountyTasks::changeDifficulty(const std::shared_ptr<Player> &player, Boun
 
 	auto &bountyData = player->getBountyTaskData();
 
-	// The Elite setting travels with the difficulty (15.33) and applies to the next rolled tasks only
+	// The Elite setting travels with the difficulty (15.40). It is applied when a task is selected, and every
+	// offered task carries its Elite rewards, so the board only has to be sent again (below)
 	if (setElite) {
 		bountyData.eliteEnabled = elite;
 		saveExtraData(player);
@@ -416,10 +420,37 @@ void IOBountyTasks::claimDailyReroll(const std::shared_ptr<Player> &player) {
 		return;
 	}
 
-	// Winter Update 2026: the "Claim Daily" reroll is removed. Only a 15.30 client still sends this action;
-	// tell the player where tokens come from now and answer with the board.
-	player->sendTextMessage(MESSAGE_STATUS, "Reroll tokens are no longer claimed here. You receive one for every daily reward you claim and for every bounty task you complete.");
+	// Official 15.40: the free Reroll Token is claimed on the Bounty Board ("Claim"). The test server moved
+	// it to the daily reward and CipSoft reverted that before the release (tibia.com news 9085).
+	auto &bountyData = player->getBountyTaskData();
+	if (bountyData.rerollTasks >= getMaxRerollTokens()) {
+		player->sendMessageDialog("You already have the maximum number of reroll tokens.");
+		player->sendBountyTaskData();
+		return;
+	}
+
+	if (bountyData.freeRerollTimeStamp > OTSYS_TIME()) {
+		player->sendMessageDialog("You cannot claim a free reroll token right now.");
+		player->sendBountyTaskData();
+		return;
+	}
+
+	bountyData.rerollTasks++;
+	bountyData.freeRerollTimeStamp = OTSYS_TIME() + static_cast<int64_t>(g_configManager().getNumber(BOUNTY_TASKS_FREE_REROLL_TIME)) * 1000;
+
+	player->sendTextMessage(MESSAGE_STATUS, "You have claimed a free reroll token.");
 	player->sendBountyTaskData();
+}
+
+uint8_t IOBountyTasks::getDailyRerollState(const BountyTaskData &bountyData) {
+	// 15.40 reads 0..2 here; 3 or above crashes the client
+	if (bountyData.rerollTasks >= getMaxRerollTokens()) {
+		return static_cast<uint8_t>(BOUNTY_REROLL_LIMIT_REACHED);
+	}
+	if (bountyData.freeRerollTimeStamp <= OTSYS_TIME()) {
+		return static_cast<uint8_t>(BOUNTY_REROLL_DAILY_CLAIMABLE);
+	}
+	return static_cast<uint8_t>(BOUNTY_REROLL_TIMER_RUNNING);
 }
 
 void IOBountyTasks::setPreferredMonster(const std::shared_ptr<Player> &player, uint8_t listType, uint8_t slot, uint16_t raceId) {
@@ -623,8 +654,15 @@ void IOBountyTasks::claimTaskReward(const std::shared_ptr<Player> &player) {
 		}
 	}
 
+	// Elite tasks award Elite Bounty Points, to every account (official: the same amount as the dust)
+	const uint32_t rewardElitePoints = bountyData.activeTask.isElite ? getEliteBountyPointsReward(bountyData.activeTask.difficulty, bountyData.activeTask.taskGrade) : 0;
+
 	player->addExperience(nullptr, rewardExp, true);
-	player->addBountyPoints(static_cast<uint8_t>(rewardPoints));
+	// No uint8_t cast: a Platinum task or bountyTasksPointsMultiplier can go above 255 points
+	player->addBountyPoints(rewardPoints);
+	if (rewardElitePoints > 0) {
+		addEliteBountyPoints(player, rewardElitePoints);
+	}
 	// The reroll-token cap is applied above, where bountyData.rerollTasks is assigned: it is clamped
 	// to getMaxRerollTokens() (config bountyTasksMaxRerollTokens) and can never wrap, because the sum
 	// is computed in uint32_t. This fork used to clamp again here against a hardcoded
@@ -636,6 +674,9 @@ void IOBountyTasks::claimTaskReward(const std::shared_ptr<Player> &player) {
 	std::string rewardMessage = fmt::format("You have claimed your bounty task reward! (+{} exp, +{} bounty points", rewardExp, rewardPoints);
 	if (rewardDust > 0) {
 		rewardMessage += fmt::format(", +{} dust", rewardDust);
+	}
+	if (rewardElitePoints > 0) {
+		rewardMessage += fmt::format(", +{} Elite Bounty Points", rewardElitePoints);
 	}
 	if (rerollTokensGained > 0) {
 		rewardMessage += fmt::format(", +{} reroll token{}", rerollTokensGained, rerollTokensGained != 1 ? "s" : "");
@@ -791,6 +832,32 @@ uint16_t IOBountyTasks::getEliteDustReward(BountyTaskDifficulty_t difficulty, Bo
 	return static_cast<uint16_t>(std::min<int64_t>(dust, std::numeric_limits<uint16_t>::max()));
 }
 
+uint16_t IOBountyTasks::getEliteBountyPointsReward(BountyTaskDifficulty_t difficulty, BountyTaskGrade_t grade) const {
+	return getEliteDustReward(difficulty, grade);
+}
+
+uint32_t IOBountyTasks::getEliteExp(uint32_t rewardExp) const {
+	const auto eliteExpPercent = static_cast<uint64_t>(std::max<int32_t>(g_configManager().getNumber(BOUNTY_TASKS_ELITE_EXP_PERCENT), 0));
+	const uint64_t eliteExp = static_cast<uint64_t>(rewardExp) + static_cast<uint64_t>(rewardExp) * eliteExpPercent / 100;
+	// `active_reward_exp` is a signed int column
+	return static_cast<uint32_t>(std::min<uint64_t>(eliteExp, std::numeric_limits<int32_t>::max()));
+}
+
+uint32_t IOBountyTasks::getEliteBountyPoints(const std::shared_ptr<Player> &player) const {
+	if (!player) {
+		return 0;
+	}
+	return static_cast<uint32_t>(std::max<int32_t>(getBountyKVNumber(player->kv()->scoped(BOUNTY_KV_SCOPE), "elite-points"), 0));
+}
+
+void IOBountyTasks::addEliteBountyPoints(const std::shared_ptr<Player> &player, uint32_t amount) const {
+	if (!player || amount == 0) {
+		return;
+	}
+	const uint64_t total = std::min<uint64_t>(static_cast<uint64_t>(getEliteBountyPoints(player)) + amount, std::numeric_limits<int32_t>::max());
+	player->kv()->scoped(BOUNTY_KV_SCOPE)->set("elite-points", ValueWrapper(static_cast<int>(total)));
+}
+
 uint8_t IOBountyTasks::getMaxRerollTokens() {
 	// `reroll_tokens` is a signed tinyint column
 	return static_cast<uint8_t>(std::clamp<int32_t>(g_configManager().getNumber(BOUNTY_TASKS_MAX_REROLL_TOKENS), 0, BOUNTY_MAX_COLUMN_REROLL_TOKENS));
@@ -837,18 +904,15 @@ BountyTaskGrade_t IOBountyTasks::rollTaskGrade(const BountyTaskData &bountyData,
 
 void IOBountyTasks::applyGradeAndElite(const BountyTaskData &bountyData, BountyCreatureEntry &creature, BountyTaskDifficulty_t difficulty) const {
 	creature.taskGrade = rollTaskGrade(bountyData, creature.raceId);
-	creature.isElite = bountyData.eliteEnabled;
+	creature.difficulty = difficulty;
+	// Elite is decided when the task is selected (selectTask); the offer keeps the plain values and the
+	// board shows its Elite values next to them
+	creature.isElite = false;
+	creature.rewardDust = 0;
 
-	// The grade multiplies experience, bounty points and Elite dust; Elite adds experience on top
+	// The grade multiplies experience and bounty points (and, on selection, the Elite dust and points)
 	const uint64_t gradeMultiplier = getGradeMultiplier(creature.taskGrade);
-	uint64_t rewardExp = creature.rewardExp * gradeMultiplier;
-	if (creature.isElite) {
-		const auto eliteExpPercent = static_cast<uint64_t>(std::max<int32_t>(g_configManager().getNumber(BOUNTY_TASKS_ELITE_EXP_PERCENT), 0));
-		rewardExp += rewardExp * eliteExpPercent / 100;
-		creature.rewardDust = getEliteDustReward(difficulty, creature.taskGrade);
-	} else {
-		creature.rewardDust = 0;
-	}
+	const uint64_t rewardExp = static_cast<uint64_t>(creature.rewardExp) * gradeMultiplier;
 
 	// `active_reward_exp` is a signed int column
 	creature.rewardExp = static_cast<uint32_t>(std::min<uint64_t>(rewardExp, std::numeric_limits<int32_t>::max()));
@@ -899,7 +963,10 @@ void IOBountyTasks::loadExtraData(const std::shared_ptr<Player> &player) const {
 		}
 	}
 
-	// Offered creatures: "raceId,isElite,rewardDust;" in list order
+	// Offered creatures: "raceId,isElite,rewardDust,difficulty;" in list order (no difficulty before 2026-12-16)
+	for (auto &creature : bountyData.currentCreaturesList) {
+		creature.difficulty = bountyData.selectedDifficulty;
+	}
 	const auto offers = explodeString(getBountyKVString(scope, "offers"), ";");
 	for (size_t i = 0; i < bountyData.currentCreaturesList.size() && i < offers.size(); ++i) {
 		const auto fields = parseBountyKVNumbers(offers[i]);
@@ -907,8 +974,17 @@ void IOBountyTasks::loadExtraData(const std::shared_ptr<Player> &player) const {
 		if (fields.size() < 3 || fields[0] != creature.raceId) {
 			continue;
 		}
-		creature.isElite = fields[1] != 0;
-		creature.rewardDust = static_cast<uint16_t>(std::min<uint32_t>(fields[2], std::numeric_limits<uint16_t>::max()));
+		if (fields.size() >= 4 && fields[3] <= static_cast<uint32_t>(BOUNTY_DIFFICULTY_LAST)) {
+			creature.difficulty = static_cast<BountyTaskDifficulty_t>(fields[3]);
+		}
+		// Until 2026-12-16 an offer rolled with the Elite checkbox set had the Elite experience bonus already
+		// added to its experience. Take it out again: Elite is now applied when the task is selected.
+		if (fields[1] != 0) {
+			const auto eliteExpPercent = static_cast<uint64_t>(std::max<int32_t>(g_configManager().getNumber(BOUNTY_TASKS_ELITE_EXP_PERCENT), 0));
+			creature.rewardExp = static_cast<uint32_t>(static_cast<uint64_t>(creature.rewardExp) * 100 / (100 + eliteExpPercent));
+		}
+		creature.isElite = false;
+		creature.rewardDust = 0;
 	}
 
 	// Rarity growth: "raceId,steps,rerolled;"
@@ -941,7 +1017,8 @@ void IOBountyTasks::saveExtraData(const std::shared_ptr<Player> &player) const {
 
 	std::string offers;
 	for (const auto &creature : bountyData.currentCreaturesList) {
-		offers += fmt::format("{},{},{};", creature.raceId, creature.isElite ? 1 : 0, creature.rewardDust);
+		// isElite and rewardDust stay 0 (Elite is applied on selection); the fields are kept for the format
+		offers += fmt::format("{},{},{},{};", creature.raceId, 0, 0, static_cast<uint32_t>(creature.difficulty));
 	}
 	scope->set("offers", ValueWrapper(offers));
 

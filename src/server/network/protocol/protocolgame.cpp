@@ -100,9 +100,15 @@ namespace {
 					msg.add<uint16_t>(entry.percent);
 				}
 				break;
+			case DAILY_REWARD_KIND_BOUNTY_REROLL_TOKENS:
+				// 15.40: no payload, the client always shows 1 (a u8, u16 or u32 count all desync it - probed on
+				// the 15.40 client by a reference server). A 15.30 client never gets this kind (writeDailyRewardDay).
+				if (!winter) {
+					msg.addByte(entry.count);
+				}
+				break;
 			case DAILY_REWARD_KIND_PREY_WILDCARDS:
 			case DAILY_REWARD_KIND_COSMETIC_TOKENS:
-			case DAILY_REWARD_KIND_BOUNTY_REROLL_TOKENS:
 			default:
 				msg.addByte(entry.count);
 				break;
@@ -3682,9 +3688,9 @@ void ProtocolGame::parseBountyTaskAction(NetworkMessage &msg) {
 			break;
 		}
 		case 4: {
-			// The daily reroll claim is gone in 15.33 and that client never sends it; a 15.30 client
-			// gets a message and the board as answer (see IOBountyTasks::claimDailyReroll)
-			if (isWinter2026() || !g_configManager().getBoolean(BOUNTY_TASKS_ENABLED)) {
+			// "Claim" of the free Reroll Token, no body. Official 15.40 keeps it on the board: CipSoft moved it to
+			// the daily reward on the test server and reverted that before the release (tibia.com news 9085).
+			if (!g_configManager().getBoolean(BOUNTY_TASKS_ENABLED)) {
 				return;
 			}
 			g_game().playerBountyTaskClaimReroll(player->getID());
@@ -6582,21 +6588,16 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 	sendResourceBalance(RESOURCE_BOUNTY_REROLL_TOKENS, bountyData.rerollTasks);
 	sendResourceBalance(RESOURCE_COSMETIC_TOKENS, player->getCosmeticTokens());
 
-	if (isWinter2026()) {
-		// 15.40 BOUNTY BOARD. Layout taken from a working 15.40 server whose own notes record it as
-		// "worked out on the 15.40 client", probe series dated 05.12.2026. The 15.30 path below is
-		// left exactly as it was, so old clients are unaffected.
-		//
+	if (winter) {
+		// 15.40 BOUNTY BOARD (layout worked out on the 15.40 client by a reference server, probe series 05.12.2026).
 		// Task entry, 26 bytes:
-		//   u8 index, u16 raceId, u16 requiredKills, u32 exp (offered), u32 exp (Elite),
-		//   u16 bountyPoints, u16 currentKills, u8 state (0 offered / 1 active / 2 finished),
-		//   u8 grade, u8 isElite, u16 dust, u8 gradeRaisedByRarity, u8 bestiaryCompleted,
-		//   u16 eliteTaskPoints
-		// Versus 15.30 this widens bountyPoints from u8 to u16 and adds the second experience value,
-		// isElite, dust, the rarity mark, the bestiary flag and the Elite points -- 14 bytes to 26.
-		// This server has no Elite task system, so isElite, dust and eliteTaskPoints go out as 0 and
-		// the Elite experience repeats the base value. What the client parses is the LENGTH; the
-		// zeroes simply mean "no Elite reward to show".
+		//   u8 index, u16 raceId, u16 requiredKills, u32 experience, u32 Elite experience, u16 bountyPoints,
+		//   u16 currentKills, u8 state (0 offered / 1 active / 2 finished), u8 grade (0..3), u8 isElite,
+		//   u16 dust, u8 grade raised by the rarity growth, u8 bestiary completed, u16 Elite Bounty Points
+		// Offered tasks: the client shows the first experience value, or the second one while the Elite
+		// checkbox is set, and the dust / Elite Bounty Points only while it is set. So every offer carries its
+		// Elite rewards (isElite 1) and Elite is decided when the task is selected - official 15.40: Elite can
+		// be toggled at any time before a task is selected.
 		NetworkMessage msg;
 		msg.addByte(0x5B);
 		msg.addByte(TASK_BOARD_BOUNTY);
@@ -6606,51 +6607,47 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 			return std::ranges::find(finishedBestiary, raceId) != finishedBestiary.end();
 		};
 
-		const auto writeTask = [&](uint8_t index, uint16_t raceId, uint16_t requiredKills, uint32_t rewardExp, uint8_t rewardBountyPoints, uint16_t currentKills, uint8_t state, uint8_t grade) {
+		const auto writeTask = [&](uint8_t index, uint16_t raceId, uint16_t requiredKills, uint32_t rewardExp, uint32_t rewardEliteExp, uint16_t rewardBountyPoints, uint16_t currentKills, uint8_t state, BountyTaskGrade_t grade, bool isElite, uint16_t rewardDust, uint16_t rewardElitePoints) {
 			msg.addByte(index);
 			msg.add<uint16_t>(raceId);
 			msg.add<uint16_t>(requiredKills);
 			msg.add<uint32_t>(rewardExp);
-			msg.add<uint32_t>(rewardExp); // Elite experience -- same value, no Elite system here
-			msg.add<uint16_t>(rewardBountyPoints); // widened from u8 in the 15.30 layout
+			msg.add<uint32_t>(rewardEliteExp);
+			msg.add<uint16_t>(rewardBountyPoints);
 			msg.add<uint16_t>(currentKills);
 			msg.addByte(state);
-			msg.addByte(grade);
-			msg.addByte(0x00); // isElite
-			msg.add<uint16_t>(0x00); // Elite dust reward
-			msg.addByte(0x00); // grade raised by rarity growth (mark on the shield)
+			msg.addByte(std::min<uint8_t>(static_cast<uint8_t>(grade), static_cast<uint8_t>(BOUNTY_GRADE_PLATINUM)));
+			msg.addByte(isElite ? 0x01 : 0x00);
+			// The dust of an Elite task is only granted to Premium accounts, so it is only shown to them
+			msg.add<uint16_t>(isElite && showDust ? rewardDust : 0);
+			msg.addByte(0x00); // grade raised by the rarity growth (mark on the shield) - not tracked here
 			msg.addByte(isBestiaryFinished(raceId) ? 0x01 : 0x00);
-			msg.add<uint16_t>(0x00); // Elite task points reward
+			msg.add<uint16_t>(isElite ? rewardElitePoints : 0);
 		};
 
 		if (bountyData.state == BOUNTY_STATE_ACTIVE || bountyData.state == BOUNTY_STATE_COMPLETED) {
 			const auto &task = bountyData.activeTask;
+			const uint16_t elitePoints = task.isElite ? g_iobountytasks().getEliteBountyPointsReward(task.difficulty, task.taskGrade) : 0;
 			msg.addByte(1);
-			writeTask(task.taskIndex, task.raceId, task.requiredKills, task.rewardExp, task.rewardBountyPoints, task.currentKills, bountyData.state == BOUNTY_STATE_COMPLETED ? 2 : 1, static_cast<uint8_t>(task.taskGrade));
+			writeTask(task.taskIndex, task.raceId, task.requiredKills, task.rewardExp, task.rewardExp, task.rewardBountyPoints, task.currentKills, bountyData.state == BOUNTY_STATE_COMPLETED ? 2 : 1, task.taskGrade, task.isElite, task.rewardDust, elitePoints);
 		} else if (bountyData.state == BOUNTY_STATE_SELECTION && !bountyData.currentCreaturesList.empty()) {
 			msg.addByte(static_cast<uint8_t>(bountyData.currentCreaturesList.size()));
 			uint8_t index = 0;
 			for (const auto &creature : bountyData.currentCreaturesList) {
-				writeTask(index++, creature.raceId, creature.requiredKills, creature.rewardExp, creature.rewardBountyPoints, creature.currentKills, 0, static_cast<uint8_t>(creature.taskGrade));
+				const auto eliteDust = g_iobountytasks().getEliteDustReward(creature.difficulty, creature.taskGrade);
+				const auto elitePoints = g_iobountytasks().getEliteBountyPointsReward(creature.difficulty, creature.taskGrade);
+				writeTask(index++, creature.raceId, creature.requiredKills, creature.rewardExp, g_iobountytasks().getEliteExp(creature.rewardExp), creature.rewardBountyPoints, creature.currentKills, 0, creature.taskGrade, true, eliteDust, elitePoints);
 			}
 		} else {
 			msg.addByte(0);
 		}
 
-		// Trailer: u8 reroll tokens, u8 free-reroll claim state, u8 selectedDifficulty, u8 Elite checkbox.
-		// 15.30 sent (rerollTasks, rerollMode, difficulty) -- the Elite checkbox byte is the new one.
-		// Claim state: 0 = claimable, 1 = not available, 2 = no visible effect, and 3 or above CRASHES
-		// the client -- BountyRerollMode_t only yields 0..2, so reusing it here is safe.
+		// Trailer: u8 reroll tokens, u8 free reroll claim state (0 claimable, 1 not available, 2 no visible
+		// effect; 3 or above crashes the client), u8 selectedDifficulty, u8 Elite checkbox
 		msg.addByte(bountyData.rerollTasks);
-		uint8_t winterRerollMode = static_cast<uint8_t>(BOUNTY_REROLL_TIMER_RUNNING);
-		if (bountyData.rerollTasks >= BOUNTY_MAX_REROLL_TASKS) {
-			winterRerollMode = static_cast<uint8_t>(BOUNTY_REROLL_LIMIT_REACHED);
-		} else if (bountyData.freeRerollTimeStamp <= OTSYS_TIME()) {
-			winterRerollMode = static_cast<uint8_t>(BOUNTY_REROLL_DAILY_CLAIMABLE);
-		}
-		msg.addByte(winterRerollMode);
-		msg.addByte(static_cast<uint8_t>(bountyData.selectedDifficulty));
-		msg.addByte(0x00); // Elite checkbox state
+		msg.addByte(IOBountyTasks::getDailyRerollState(bountyData));
+		msg.addByte(std::min<uint8_t>(static_cast<uint8_t>(bountyData.selectedDifficulty), static_cast<uint8_t>(BOUNTY_DIFFICULTY_LAST)));
+		msg.addByte(bountyData.eliteEnabled ? 0x01 : 0x00);
 
 		for (uint8_t i = 0; i < TALISMAN_PATH_COUNT; ++i) {
 			const auto &tier = bountyData.talismanTiers[i];
@@ -6667,9 +6664,9 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 			msg.add<uint16_t>(slot.unwantedRaceId);
 		}
 
-		// 15.40: the final byte is the reroll token CAP. Sent as 0, the client shows "(Limit reached!)"
-		// on every token reward and warns at Claim whatever the real count is, so it must be the cap.
-		msg.addByte(static_cast<uint8_t>(std::min<uint32_t>(BOUNTY_MAX_REROLL_TASKS, std::numeric_limits<uint8_t>::max())));
+		// The last byte is the reroll token CAP. Sent as 0 the client shows "(Limit reached!)" on every token
+		// reward and warns at Claim whatever the real count is.
+		msg.addByte(IOBountyTasks::getMaxRerollTokens());
 
 		writeToOutputBuffer(msg);
 		return;
@@ -6722,13 +6719,8 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 		msg.addByte(bountyData.eliteEnabled ? 0x01 : 0x00);
 	} else {
 		// 15.30 trailer: u8 rerollTasks, u8 rerollMode, u8 selectedDifficulty
-		// Rerolls only cost tokens now and the daily claim is gone, so the claim is never reported as available
 		msg.addByte(bountyData.rerollTasks);
-		uint8_t rerollMode = static_cast<uint8_t>(BOUNTY_REROLL_TIMER_RUNNING);
-		if (bountyData.rerollTasks >= IOBountyTasks::getMaxRerollTokens()) {
-			rerollMode = static_cast<uint8_t>(BOUNTY_REROLL_LIMIT_REACHED);
-		}
-		msg.addByte(rerollMode);
+		msg.addByte(IOBountyTasks::getDailyRerollState(bountyData));
 		msg.addByte(static_cast<uint8_t>(bountyData.selectedDifficulty));
 	}
 
@@ -10353,11 +10345,17 @@ void ProtocolGame::sendDailyRewardBasic() {
 
 	if (winter) {
 		// 15.33: u8 n, n x u32 percent - the streak bonus per streak day (chance for double weapon
-		// proficiency experience: 1% per day up to 7%). No trailing byte.
+		// proficiency experience: 1% per day up to 7%)
 		msg.addByte(DailyRewards::MAX_STREAK_BONUS_CHANCE);
 		for (uint8_t day = 1; day <= DailyRewards::MAX_STREAK_BONUS_CHANCE; ++day) {
 			msg.add<uint32_t>(day);
 		}
+		// 15.40: two more bytes after the streak list (PR #1103 has none). Without them the client takes the
+		// first two bytes of the next message as these and then reads the third as an opcode: the
+		// "Unknown Gameserver Message: 0" crash on opening the reward wall (client dump 2026-12-16, it read
+		// "e2 00" of the following 0xE2). Meaning unknown; 00 00 shows nothing (reference server probes 07.12).
+		msg.addByte(0x00);
+		msg.addByte(0x00);
 		writeToOutputBuffer(msg);
 		return;
 	}
@@ -10401,6 +10399,33 @@ void ProtocolGame::sendOpenRewardWall(uint8_t shrine, uint8_t dayStreak, uint16_
 		msg.add<uint32_t>(nextRewardTime);
 	}
 	msg.addByte(dayStreak);
+	if (isWinter2026()) {
+		// 15.40: u8 message flag (0 = no text), u8 streak state (client enum EDailyRewardStreakState:
+		// 0 AlreadyCollected, 1 Expired, 2 Running, 3 Frozen, 4 NeverCollected), the fields of that state,
+		// u16 streak length (reference server, probed on the 15.40 client 07.12.2026).
+		if (!testMode && collected) {
+			// Already collected: state 0 without fields (green tick); the u32 above drives the countdown
+			msg.addByte(0);
+			msg.addByte(0);
+			msg.add<uint16_t>(streakLevel);
+			writeToOutputBuffer(msg);
+			return;
+		}
+		// Claimable: state 2 (Running) with u32 deadline and u16 jokers. The deadline is the next server save,
+		// shown as "Hurry! Claim ... at latest in X"; a past value would show a deadline that has passed.
+		const uint32_t threshold = g_dailyRewards().getServerTimeThreshold();
+		uint32_t deadline = static_cast<uint32_t>(g_dailyRewards().getLastServerSave() + threshold);
+		while (threshold > 0 && deadline <= now) {
+			deadline += threshold;
+		}
+		msg.addByte(0);
+		msg.addByte(2);
+		msg.add<uint32_t>(deadline);
+		msg.add<uint16_t>(jokerTokens);
+		msg.add<uint16_t>(streakLevel);
+		writeToOutputBuffer(msg);
+		return;
+	}
 	if (collected) {
 		msg.addByte(1);
 		msg.addString("Sorry, you have already taken your daily reward or you are unable to collect it.");
