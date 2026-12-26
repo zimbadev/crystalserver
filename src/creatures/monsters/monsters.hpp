@@ -266,11 +266,25 @@ public:
 	std::vector<std::shared_ptr<MonsterType>> getMonstersByRace(BestiaryType_t race) const;
 	std::vector<std::shared_ptr<MonsterType>> getMonstersByBestiaryStars(uint8_t stars) const;
 
+	// Creature events attached to a monster type from OUTSIDE its monster file: MonsterType:registerEvent
+	// called by an onStartup global event (the custom task system's "TaskCreature"), a lib or a running
+	// script. A scripts or monster reload rebuilds every MonsterType from the monster files and those
+	// callers never run again, so the new types silently lost the events. They are recorded here and
+	// re-attached after every reload. Registrations made by the monster files themselves (monster.events)
+	// are not recorded, so an event removed from a monster file is really gone after a reload.
+	void setLoadingMonsterFiles(bool loading);
+	void recordScriptEvent(const std::shared_ptr<MonsterType> &mType, const std::string &eventName);
+	void restoreScriptEvents() const;
+
 	std::unique_ptr<LuaScriptInterface> scriptInterface;
 	std::map<std::string, std::shared_ptr<MonsterType>> monsters;
 
 private:
 	std::shared_ptr<ConditionDamage> getDamageCondition(ConditionType_t conditionType, int32_t maxDamage, int32_t minDamage, int32_t startDamage, uint32_t tickInterval) const;
+
+	bool loadingMonsterFiles = false;
+	// Lower-case registry key ("variant|name" or "name") -> event names. Survives clear() on purpose.
+	std::map<std::string, std::set<std::string>> scriptEvents;
 };
 
 constexpr auto g_monsters = Monsters::getInstance;

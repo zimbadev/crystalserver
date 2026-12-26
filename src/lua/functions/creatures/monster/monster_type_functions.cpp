@@ -1247,6 +1247,8 @@ int MonsterTypeFunctions::luaMonsterTypeRegisterEvent(lua_State* L) {
 	if (monsterType) {
 		const auto eventName = Lua::getString(L, 2);
 		monsterType->info.scripts.insert(eventName);
+		// Remembered unless a monster file is registering its own monster.events, so reloads can put it back.
+		g_monsters().recordScriptEvent(monsterType, eventName);
 		for (const auto &[_, monster] : g_game().getMonsters()) {
 			if (monster->getMonsterType() == monsterType) {
 				monster->registerCreatureEvent(eventName);

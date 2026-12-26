@@ -19,6 +19,7 @@
 
 #include "core.hpp"
 #include "config/configmanager.hpp"
+#include "creatures/monsters/monsters.hpp"
 #include "creatures/npcs/npcs.hpp"
 #include "creatures/players/daily_reward/daily_reward.hpp"
 #include "creatures/players/grouping/familiars.hpp"
@@ -416,8 +417,12 @@ void CrystalServer::loadModules() {
 	// Load scripts
 	modulesLoadHelper(g_scripts().loadScripts(datapackFolder + "/scripts", false, false), datapackFolder + "/scripts");
 
-	// Load monsters
-	modulesLoadHelper(g_scripts().loadScripts(datapackFolder + "/monster", false, false), datapackFolder + "/monster");
+	// Load monsters. The flag keeps the monster files' own monster.events out of the record of
+	// script-attached events that reloads restore (Monsters::recordScriptEvent).
+	g_monsters().setLoadingMonsterFiles(true);
+	const bool monstersLoaded = g_scripts().loadScripts(datapackFolder + "/monster", false, false);
+	g_monsters().setLoadingMonsterFiles(false);
+	modulesLoadHelper(monstersLoaded, datapackFolder + "/monster");
 	modulesLoadHelper((g_npcs().load(false, true)), "npc");
 #ifdef FEATURE_EXTENSIONS
 	modulesLoadHelper(g_extensions().loadScripts(false), "extensions scripts");

@@ -121,9 +121,17 @@ namespace {
 	// at the new types. Spawn blocks hold the shared_ptr<MonsterType> captured when the map loaded, so
 	// without the refresh every respawn kept the boot-time type and a monster reload only affected
 	// creatures created by name from Lua. Creatures already alive keep their type until they die.
+	//
+	// restoreScriptEvents() re-attaches the creature events that scripts put on monster types from
+	// outside the monster files (onStartup MonsterType:registerEvent, e.g. the custom task system's
+	// "TaskCreature" kill counter). Those startup events never run again on a reload, so without it every
+	// monster spawned after /reload scripts or /reload monsters came without them.
 	bool loadMonsterFolder() {
 		const auto &datapackFolder = g_configManager().getString(DATA_DIRECTORY);
+		g_monsters().setLoadingMonsterFiles(true);
 		const bool result = g_scripts().loadScripts(datapackFolder + "/monster", false, true);
+		g_monsters().setLoadingMonsterFiles(false);
+		g_monsters().restoreScriptEvents();
 
 		g_game().map.spawnsMonster.refreshMonsterTypes();
 		for (auto &customSpawns : g_game().map.spawnsMonsterCustomMaps) {
