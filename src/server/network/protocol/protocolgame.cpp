@@ -6432,6 +6432,12 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 
 	NetworkMessage out;
 	out.addByte(0xC5);
+	if (isWinter2026()) {
+		// 15.40: S2C 0xC5 is GemAtelierGemResponse (the client has no GemAtelierGemRevealed any more) and starts
+		// with a response type: 0 reveal, 1 reshape (reference server, verified on the 15.40 client). Without
+		// this byte the client takes the index as the type and desyncs.
+		out.addByte(0x00);
+	}
 	out.add<uint16_t>(gemIndex);
 	writeToOutputBuffer(out);
 }
@@ -7031,7 +7037,12 @@ void ProtocolGame::sendCoinBalance() {
 
 	writeToOutputBuffer(msg);
 
-	if (!oldProtocol) {
+	// 15.40 reads resource 0x5A with 4 bytes, not 8: opening the market crashed the client with "Unknown
+	// Gameserver Message: 0" (client dump 2026-12-16: F2 01 | DF 01 + 3 x u32 | EE 5A + u64 | EE 5B + u64 - the
+	// client took 59 FE 00 00 as the value and the next 00 as an opcode). The same F2/DF pair without these two
+	// works in the store, so the balance still reaches the client through 0xDF. Whether 0x5A/0x5B are still the
+	// coins in 15.40 (one new 15.40 resource may have taken 0x5A) is not known, so they are not sent to it at all.
+	if (!oldProtocol && !isWinter2026()) {
 		sendResourceBalance(RESOURCE_COIN_NORMAL, player->coinBalance);
 		sendResourceBalance(RESOURCE_COIN_TRANSFERRABLE, player->coinTransferableBalance);
 	}
