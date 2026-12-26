@@ -8637,9 +8637,15 @@ void ProtocolGame::sendAddCreature(const std::shared_ptr<Creature> &creature, co
 	}
 
 	if (isWinter2026()) {
-		// 15.33+: daily reward streak length. LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED
-		// against a real client -- verify with /optrace on 0x17 before trusting it.
-		msg.addByte(getDailyRewardStreak(player));
+		// 15.33+: daily reward streak length, per upstream PR #1103.
+		// PROVEN WRONG BY A CRASH DUMP (2026-12-14) -- do not put this back.
+		// PR #1103 appends a daily-reward streak byte to 0x17 for winter clients. The 15.40 client
+		// does NOT read it: on login it ended 0x17 at the exiva byte and then read this byte as the
+		// next opcode, failing with "Unknown Gameserver Message: 0" and crashing. The dump put a 0x00
+		// at exactly the offset where 0x17 ends under the 15.30 layout, and the client had stayed in
+		// alignment for the preceding 665 bytes, which also confirms the 0xA0 winter fields ARE right.
+		// The 15.40 streak almost certainly travels in the reworked reward-wall messages instead.
+		static_cast<void>(&getDailyRewardStreak); // keep the helper referenced; no byte is emitted
 	}
 
 	writeToOutputBuffer(msg);
