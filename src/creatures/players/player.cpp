@@ -2300,6 +2300,12 @@ void Player::sendClientCheck() const {
 	}
 }
 
+void Player::sendHirelingNameChange(uint32_t creatureId, uint32_t objectId) const {
+	if (client) {
+		client->sendHirelingNameChange(creatureId, objectId);
+	}
+}
+
 bool Player::turnTowardsRefusedStep(Direction dir, ReturnValue result) {
 	if (!turnTowardsMoveDirection || (result != RETURNVALUE_NOTPOSSIBLE && result != RETURNVALUE_NOTENOUGHROOM)) {
 		return false;

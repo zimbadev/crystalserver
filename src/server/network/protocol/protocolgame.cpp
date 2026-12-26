@@ -6400,8 +6400,9 @@ void ProtocolGame::sendHirelingNameChange(uint32_t creatureId, uint32_t objectId
 		return;
 	}
 
-	// CIP HirelingNameChange (S 0xDB): creature + appearance instance ids for the
-	// configuration dialog; zeros open a store-style name prompt only.
+	// CIP HirelingNameChange (S 0xDB): u32, u32 (15.40 client: GameserverMessageHirelingNameChange, two uint32).
+	// Zeros open the name prompt only; the client answers with SetHirelingName (C 0xEC: string name, u32, u32),
+	// handled in data/modules/scripts/gamestore/init.lua.
 	NetworkMessage out;
 	out.addByte(0xDB);
 	out.add<uint32_t>(creatureId);
