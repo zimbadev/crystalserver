@@ -48,32 +48,50 @@ npcType.onCloseChannel = function(npc, creature)
 	npcHandler:onCloseChannel(npc, creature)
 end
 
+local offers = {
+	{ keyword = "seal", id = 55775, name = "Omega Knight Arms Seal", price = 120000 },
+	{ keyword = "draining", id = 55236, name = "Draining Ring of the Gullet", price = 3500 },
+	{ keyword = "siphoning", id = 55242, name = "Siphoning Ring of the Gullet", price = 3500 },
+	{ keyword = "rending", id = 55244, name = "Rending Ring of the Gullet", price = 5000 },
+	{ keyword = "warding", id = 55555, name = "Warding Ring of the Gullet", price = 3500 },
+}
+
 local function creatureSayCallback(npc, creature, type, message)
 	local player = Player(creature)
 	if not player or not npcHandler:checkInteraction(npc, creature) then
 		return false
 	end
 
+	local playerId = player:getId()
+	local pending = offers[npcHandler:getTopic(playerId)]
+	for topic, offer in ipairs(offers) do
+		if MsgContains(message, offer.keyword) then
+			npcHandler:setTopic(playerId, topic)
+			npcHandler:say(string.format("Buy %s for %d Blood Cinders? {yes} or {no}?", offer.name, offer.price), npc, creature)
+			return true
+		end
+	end
+
 	local reply
 	if MsgContains(message, "job") or MsgContains(message, "mission") then
 		reply = "I watch the gorge. Watch for the Omega Battlers before you move past the sentries."
-	elseif MsgContains(message, "seal") then
-		npcHandler:setTopic(player:getId(), 1)
-		reply = "Buy an Omega Knight Arms Seal for 120000 Blood Cinders? Say {yes} to confirm or {no} to cancel."
-	elseif MsgContains(message, "yes") and npcHandler:getTopic(player:getId()) == 1 then
-		npcHandler:setTopic(player:getId(), 0)
+	elseif MsgContains(message, "rings") or MsgContains(message, "ring") then
+		npcHandler:setTopic(playerId, 0)
+		reply = "Choose a {draining}, {siphoning}, {rending} or {warding} ring. Their powers work only in the Red Gullet."
+	elseif pending and MsgContains(message, "yes") then
+		npcHandler:setTopic(playerId, 0)
 		local kv = player:kv()
 		local balance = kv:get("blood-cinders") or 0
-		if balance < 120000 then
-			reply = "You need 120000 Blood Cinders."
-		elseif player:addItem(55775, 1, false) then
-			kv:set("blood-cinders", balance - 120000)
-			reply = "Here is your seal. Use it after unlocking the Omega Knight outfit."
+		if balance < pending.price then
+			reply = string.format("You need %d Blood Cinders.", pending.price)
+		elseif player:addItem(pending.id, 1, false) then
+			kv:set("blood-cinders", balance - pending.price)
+			reply = "Here is your " .. pending.name .. "."
 		else
 			reply = "Make room in your backpack and check your capacity."
 		end
-	elseif MsgContains(message, "no") and npcHandler:getTopic(player:getId()) == 1 then
-		npcHandler:setTopic(player:getId(), 0)
+	elseif pending and MsgContains(message, "no") then
+		npcHandler:setTopic(playerId, 0)
 		reply = "Very well."
 	elseif MsgContains(message, "cinders") then
 		reply = string.format("You have %d Blood Cinders and %d charges. Hunt Omega Ramparts, Moonbreakers and Cinderflayers in the Red Gullet with more than 14 hours of stamina.", player:kv():get("blood-cinders") or 0, player:kv():get("red-gullet-charges") or 0)
@@ -88,8 +106,8 @@ local function creatureSayCallback(npc, creature, type, message)
 	return true
 end
 
-npcHandler:setMessage(MESSAGE_GREET, "Hello, |PLAYERNAME|. Ask me about the {seal}, {cinders}, my {job}, your {tasks} or {rewards}.")
+npcHandler:setMessage(MESSAGE_GREET, "Hello, |PLAYERNAME|. Ask me about the {seal}, {rings}, {cinders}, my {job}, your {tasks} or {rewards}.")
 npcHandler:setCallback(CALLBACK_MESSAGE_DEFAULT, creatureSayCallback)
 npcHandler:addModule(FocusModule:new(), internalNpcName, true, true, false)
-npcType:addDialogOptions("job", "cinders", "tasks", "rewards", "seal", "bye")
+npcType:addDialogOptions("job", "cinders", "tasks", "rewards", "seal", "rings", "bye")
 npcType:register(npcConfig)

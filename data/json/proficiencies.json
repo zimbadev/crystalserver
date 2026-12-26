@@ -29756,5 +29756,74 @@
     "Name": "Stellar Moonsilver 2H Sword",
     "ProficiencyId": 496,
     "Version": 7
+  },
+  {
+    "Levels": [
+      {
+        "Perks": [
+          {
+            "Type": 1,
+            "Value": 1
+          }
+        ]
+      },
+      {
+        "Perks": [
+          {
+            "SkillId": 11,
+            "Type": 3,
+            "Value": 1
+          },
+          {
+            "BestiaryId": 2,
+            "BestiaryName": "Aquatic",
+            "Type": 6,
+            "Value": 0.02
+          }
+        ]
+      },
+      {
+        "Perks": [
+          {
+            "SkillId": 11,
+            "Type": 25,
+            "Value": 0.05
+          },
+          {
+            "Type": 21,
+            "Value": 16
+          },
+          {
+            "Type": 20,
+            "Value": 8
+          }
+        ]
+      },
+      {
+        "Perks": [
+          {
+            "Type": 15,
+            "Value": 0.1
+          },
+          {
+            "BestiaryId": 19,
+            "BestiaryName": "Undead",
+            "Type": 6,
+            "Value": 0.025
+          }
+        ]
+      },
+      {
+        "Perks": [
+          {
+            "Type": 11,
+            "Value": 0.025
+          }
+        ]
+      }
+    ],
+    "Name": "Rat Claws 2H Fist",
+    "ProficiencyId": 497,
+    "Version": 1
   }
 ]

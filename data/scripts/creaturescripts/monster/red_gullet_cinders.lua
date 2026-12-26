@@ -21,7 +21,7 @@ function event.onDeath(creature, corpse, killer, mostDamage)
 		return true
 	end
 
-	for _, zone in ipairs(creature:getPosition():getZones() or {}) do
+	for _, zone in ipairs(creature:getZones() or {}) do
 		if zone:getName() == "red-gullet" then
 			local kv = player:kv()
 			local charges = math.min(250, (kv:get("red-gullet-charges") or 0) + 1)
