@@ -19,6 +19,7 @@
 
 #include "creatures/appearance/mounts/mounts.hpp"
 #include "creatures/monsters/monsters.hpp"
+#include "creatures/players/achievement/player_achievement.hpp"
 #include "creatures/players/player.hpp"
 #include "enums/account_group_type.hpp"
 #include "game/game.hpp"
@@ -323,7 +324,9 @@ bool PlayerTitle::checkOther(const std::string &name) const {
 		// Kill Gaz'haragoth one time.
 		return m_player.getBestiaryKillCount(1003) >= 1;
 	} else if (name == "Hero of Bounac") {
-		// Complete The Order of the Lion Quest.
+		// Complete The Order of the Lion Quest: Kesar the Younger gives Lionheart when Drume's defeat is reported
+		// (data-global/npc/kesar_the_younger_day.lua). TibiaWiki: the title follows on the next login.
+		return m_player.achiev()->isUnlocked(g_game().getAchievementByName("Lionheart").id);
 	} else if (name == "King of Demon") {
 		// Defeat Morshabaal 5 times.
 		return m_player.getBestiaryKillCount(2118) >= 5;
