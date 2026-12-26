@@ -293,6 +293,16 @@ bool Protocol::XTEA_decrypt(NetworkMessage &msg) const {
 	XTEA_transform(buffer, messageLength, false);
 
 	uint8_t paddingSize = msg.getByte();
+	// A client only pads up to the next multiple of 8, so a real padding count is 0-7: the 15.40 client's
+	// TGameserverNetworkPacketRawDataProcessor prepends 0, pads with random bytes while size % 8 != 0 and
+	// writes back how many it added; OTClient writes 8 - size % 8 - 1. A higher count means the frame was not
+	// encrypted with this connection's key. The inner-length check alone only refused a count larger than the
+	// packet, so about (msgLength + 1) / 256 of such frames got through and ran as random commands.
+	if (paddingSize > 7) {
+		g_logger().error("XTEA_decrypt Failed - invalid padding: {} > 7 (length {}) from IP {}", paddingSize, msgLength, convertIPToString(getIP()));
+		return false;
+	}
+
 	uint16_t innerLength = messageLength - paddingSize;
 	if (innerLength + paddingSize > msgLength) {
 		g_logger().error("XTEA_decrypt Failed - invalid inner length: {} + {} > {}", innerLength, paddingSize, msgLength);
