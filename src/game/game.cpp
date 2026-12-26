@@ -8719,7 +8719,14 @@ void Game::applyManaLeech(
 
 	uint16_t manaChance = attackerPlayer->getSkillLevel(SKILL_MANA_LEECH_CHANCE) + wheelLeechChance + damage.manaLeechChance;
 	uint16_t manaSkill = attackerPlayer->getSkillLevel(SKILL_MANA_LEECH_AMOUNT) + wheelLeechAmount + damage.manaLeech;
-	if (normal_random(0, 100) >= manaChance) {
+	// A chance of zero used to abort here, which silently discarded every source that
+	// contributes only an AMOUNT: the wheel's MANA_LEECH stat, the proficiency
+	// manaLeech perk, and the Voidscall charm (added to manaSkill further down, past
+	// this point). Imbuements and every leech item in items.xml set a chance of 100 or
+	// 10000 - always - so nothing relies on a partial roll. Roll only when a chance was
+	// actually configured; with no amount to leech, calculateLeechAmount returns 0 and
+	// the guard before doCombatMana stops it there.
+	if (manaChance > 0 && normal_random(0, 100) >= manaChance) {
 		return;
 	}
 
@@ -8760,7 +8767,14 @@ void Game::applyLifeLeech(
 	auto wheelLeechAmount = attackerPlayer->wheel()->checkDrainBodyLeech(target, SKILL_LIFE_LEECH_AMOUNT);
 	uint16_t lifeChance = attackerPlayer->getSkillLevel(SKILL_LIFE_LEECH_CHANCE) + wheelLeechChance + damage.lifeLeechChance;
 	uint16_t lifeSkill = attackerPlayer->getSkillLevel(SKILL_LIFE_LEECH_AMOUNT) + wheelLeechAmount + damage.lifeLeech;
-	if (normal_random(0, 100) >= lifeChance) {
+	// A chance of zero used to abort here, which silently discarded every source that
+	// contributes only an AMOUNT: the wheel's LIFE_LEECH stat, the proficiency
+	// lifeLeech perk, and the Vampiric charm (added to lifeSkill further down, past
+	// this point). Imbuements and every leech item in items.xml set a chance of 100 or
+	// 10000 - always - so nothing relies on a partial roll. Roll only when a chance was
+	// actually configured; with no amount to leech, calculateLeechAmount returns 0 and
+	// the guard before doCombatHealth stops it there.
+	if (lifeChance > 0 && normal_random(0, 100) >= lifeChance) {
 		return;
 	}
 
