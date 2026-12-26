@@ -9913,7 +9913,6 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 		msg.add<uint16_t>(getDailyXpBoostTime(player)); // remaining daily-reward XP boost time
 		msg.add<uint16_t>(0); // Anniversary Calendar XP bonus percent (no calendar on this server)
 	}
-
 }
 
 void ProtocolGame::AddPlayerSkills(NetworkMessage &msg) {
