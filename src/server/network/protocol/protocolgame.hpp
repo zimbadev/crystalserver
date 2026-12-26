@@ -440,8 +440,8 @@ private:
 	void sendSpellDataModification(const std::vector<std::tuple<uint16_t, uint8_t, uint32_t>> &entries);
 	/// CIP GemAtelierGemRevealed (S 0xC5): u32 gem id (atelier inventory index).
 	void sendGemAtelierGemRevealed(uint16_t gemIndex);
-	void sendEditGuildMessage(const std::string &message);
-	void sendTextForReport(uint32_t textId, const std::string &text, const std::string &author);
+	// 15.40: S2C 0xC5 type 1 - the mods of a gem with the rolled one in place (reshape attempt)
+	void sendGemAtelierGemReshaped(uint8_t quality, uint8_t basicModifier1, uint8_t basicModifier2, uint8_t supremeModifier);
 	void sendResourcesBalance(uint64_t money = 0, uint64_t bank = 0, uint64_t preyCards = 0, uint64_t taskHunting = 0, uint64_t soulsealsPoints = 0, uint64_t forgeDust = 0, uint64_t forgeSliver = 0, uint64_t forgeCores = 0);
 	void sendResourceBalance(Resource_t resourceType);
 	void sendResourceBalance(Resource_t resourceType, uint64_t value);

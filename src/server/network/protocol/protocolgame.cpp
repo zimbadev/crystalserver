@@ -6442,30 +6442,26 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 	writeToOutputBuffer(out);
 }
 
-void ProtocolGame::sendEditGuildMessage(const std::string &message) {
-	if (!player || oldProtocol) {
+void ProtocolGame::sendGemAtelierGemReshaped(uint8_t quality, uint8_t basicModifier1, uint8_t basicModifier2, uint8_t supremeModifier) {
+	if (!player || oldProtocol || !isWinter2026()) {
 		return;
 	}
 
-	// CIP EditGuildMessage (S 0xAE) — MOTD editor body (not C 0xAE Bosstiary).
-	NetworkMessage msg;
-	msg.addByte(0xAE);
-	msg.addString(message);
-	writeToOutputBuffer(msg);
-}
-
-void ProtocolGame::sendTextForReport(uint32_t textId, const std::string &text, const std::string &author) {
-	if (!player || oldProtocol) {
-		return;
+	// 15.40 GemAtelierGemResponse, type 1 (reshape): u8 quality, u8 basic mod 1, u8 basic mod 2 (Regular and
+	// Greater), u8 supreme mod (Greater) - the rolled mod in place. The client then opens the dialog to keep the
+	// old mod or take the new one (reference server, verified on the 15.40 client).
+	NetworkMessage out;
+	out.addByte(0xC5);
+	out.addByte(0x01);
+	out.addByte(quality);
+	out.addByte(basicModifier1);
+	if (quality >= static_cast<uint8_t>(WheelGemQuality_t::Regular)) {
+		out.addByte(basicModifier2);
 	}
-
-	// CIP TextForReport (S 0x81) — not C 0x81 FriendSystemAction.
-	NetworkMessage msg;
-	msg.addByte(0x81);
-	msg.add<uint32_t>(textId);
-	msg.addString(text);
-	msg.addString(author);
-	writeToOutputBuffer(msg);
+	if (quality >= static_cast<uint8_t>(WheelGemQuality_t::Greater)) {
+		out.addByte(supremeModifier);
+	}
+	writeToOutputBuffer(out);
 }
 
 void ProtocolGame::sendGameNews() {

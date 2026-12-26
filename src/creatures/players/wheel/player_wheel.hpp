@@ -454,6 +454,18 @@ public:
 	 * @param modIndex 0 = first basic mod, 1 = second basic mod, 2 = supreme mod.
 	 */
 	void reshapeGem(uint16_t index, uint8_t modIndex);
+
+	/**
+	 * @brief Reshape on 15.40, step 1 (C2S 0xE7 action 5: u16 gem index, u8 mod position): takes the price,
+	 * rolls the mod and answers with the result (S2C 0xC5 type 1). Nothing changes on the gem yet.
+	 */
+	void attemptReshapeGem(uint16_t index, uint8_t modIndex);
+
+	/**
+	 * @brief Reshape on 15.40, step 2 ("take the new mod"): puts the mod rolled by the last attempt on the gem.
+	 * Charges nothing; "keep the old mod" sends nothing, so the paid roll is simply dropped.
+	 */
+	void commitReshapeGem(uint16_t index, uint8_t modIndex);
 	void toggleGemLock(uint16_t index);
 	/// Number of unlocked gem vessels: one for every full Gem Vessel slice, vessels unlock in order 0..7.
 	uint8_t getUnlockedVesselCount() const;
@@ -544,6 +556,17 @@ public:
 private:
 	// uuid of the gem in each vessel, empty string for an empty vessel
 	std::array<std::string, WHEEL_GEM_VESSEL_COUNT> m_vesselGems;
+	// 15.40 reshape: the mod rolled (and paid for) by the last attempt, until the player takes it or attempts again
+	struct PendingGemReshape {
+		std::string uuid;
+		uint8_t modIndex = 0;
+		uint8_t modifier = 0;
+	};
+	std::optional<PendingGemReshape> m_pendingReshape;
+	// Checks and price of a reshape, then the rolled mod value; nothing is changed on the gem
+	std::optional<uint8_t> chargeAndRollReshape(const PlayerWheelGem &gem, uint16_t index, uint8_t modIndex);
+	// Puts a rolled mod value on the gem and refreshes what depends on it
+	void applyReshapedMod(PlayerWheelGem &gem, uint8_t modIndex, uint8_t modifier);
 	// Set by the vessel migration, the message is sent on the next think with a client
 	bool m_vesselMigrationNotice = false;
 	uint8_t m_vesselMigrationUnplaced = 0;

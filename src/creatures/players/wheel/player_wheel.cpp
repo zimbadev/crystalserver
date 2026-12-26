@@ -1571,21 +1571,16 @@ void PlayerWheel::toggleGemLock(uint16_t index) {
 	sendOpenWheelWindow(m_player.getID());
 }
 
-void PlayerWheel::reshapeGem(uint16_t index, uint8_t modIndex) {
-	auto &gem = getGem(index);
-	if (!gem) {
-		return;
-	}
-
+std::optional<uint8_t> PlayerWheel::chargeAndRollReshape(const PlayerWheelGem &gem, uint16_t index, uint8_t modIndex) {
 	// Reshape is a premium feature (canOpenWheel) and only works inside a temple, like changing points (option 1)
 	if (!canOpenWheel() || !m_player.isPremium() || getOptions(m_player.getID()) != 1) {
 		m_player.sendTextMessage(MESSAGE_FAILURE, "You need to be inside a temple to reshape gems.");
-		return;
+		return std::nullopt;
 	}
 
 	if (gem.locked) {
 		m_player.sendTextMessage(MESSAGE_FAILURE, "Before you can reshape the gem, you must unlock it.");
-		return;
+		return std::nullopt;
 	}
 
 	// Price of the Winter Update 2026 per mod position: gold and fragments
@@ -1601,7 +1596,7 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modIndex) {
 		case 1:
 			if (gem.quality < WheelGemQuality_t::Regular) {
 				g_logger().error("[{}] Player {} tried to reshape the second basic mod of the lesser gem {}", __FUNCTION__, m_player.getName(), index);
-				return;
+				return std::nullopt;
 			}
 			goldCost = 1000000;
 			fragmentId = ITEM_LESSER_FRAGMENT;
@@ -1610,7 +1605,7 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modIndex) {
 		case 2:
 			if (gem.quality < WheelGemQuality_t::Greater) {
 				g_logger().error("[{}] Player {} tried to reshape the supreme mod of gem {}, which has none", __FUNCTION__, m_player.getName(), index);
-				return;
+				return std::nullopt;
 			}
 			goldCost = 5000000;
 			fragmentId = ITEM_GREATER_FRAGMENT;
@@ -1618,28 +1613,28 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modIndex) {
 			break;
 		default:
 			g_logger().error("[{}] Player {} sent the invalid mod position {} for gem {}", __FUNCTION__, m_player.getName(), modIndex, index);
-			return;
+			return std::nullopt;
 	}
 
 	const auto supremeModifiers = m_player.getVocation()->getSupremeGemModifiers();
 	if (modIndex == 2 && supremeModifiers.empty()) {
 		g_logger().error("[{}] No supreme modifiers for the vocation of player {}", __FUNCTION__, m_player.getName());
-		return;
+		return std::nullopt;
 	}
 
 	if (!m_player.hasItemCountById(fragmentId, fragmentCount, true)) {
 		m_player.sendTextMessage(MESSAGE_FAILURE, "You do not have enough fragments to reshape this gem.");
-		return;
+		return std::nullopt;
 	}
 
 	if (!g_game().removeMoney(m_player.getPlayer(), goldCost, 0, true)) {
 		m_player.sendTextMessage(MESSAGE_FAILURE, "You do not have enough gold to reshape this gem.");
-		return;
+		return std::nullopt;
 	}
 
 	if (!m_player.removeItemCountById(fragmentId, fragmentCount, true)) {
 		g_logger().error("[{}] Failed to remove {} fragments with id {} from player {}", __FUNCTION__, fragmentCount, fragmentId, m_player.getName());
-		return;
+		return std::nullopt;
 	}
 
 	// Only the chosen mod is rolled again, the two basic mods of a gem always stay different
@@ -1648,11 +1643,21 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modIndex) {
 		while (gem.quality >= WheelGemQuality_t::Regular && modifier == gem.basicModifier2) {
 			modifier = wheelGemBasicSlot1Allowed[uniform_random(0, wheelGemBasicSlot1Allowed.size() - 1)];
 		}
-		gem.basicModifier1 = modifier;
+		return static_cast<uint8_t>(modifier);
+	}
+	if (modIndex == 1) {
+		return static_cast<uint8_t>(selectBasicModifier2(gem.basicModifier1));
+	}
+	return static_cast<uint8_t>(supremeModifiers[uniform_random(0, supremeModifiers.size() - 1)]);
+}
+
+void PlayerWheel::applyReshapedMod(PlayerWheelGem &gem, uint8_t modIndex, uint8_t modifier) {
+	if (modIndex == 0) {
+		gem.basicModifier1 = static_cast<WheelGemBasicModifier_t>(modifier);
 	} else if (modIndex == 1) {
-		gem.basicModifier2 = selectBasicModifier2(gem.basicModifier1);
+		gem.basicModifier2 = static_cast<WheelGemBasicModifier_t>(modifier);
 	} else {
-		gem.supremeModifier = supremeModifiers[uniform_random(0, supremeModifiers.size() - 1)];
+		gem.supremeModifier = static_cast<WheelGemSupremeModifier_t>(modifier);
 	}
 	g_logger().debug("[{}] {}", __FUNCTION__, gem.toString());
 
@@ -1662,6 +1667,74 @@ void PlayerWheel::reshapeGem(uint16_t index, uint8_t modIndex) {
 	}
 
 	sendOpenWheelWindow(m_player.getID());
+}
+
+void PlayerWheel::reshapeGem(uint16_t index, uint8_t modIndex) {
+	// 15.33 (test server): one step, the rolled mod is taken at once
+	auto &gem = getGem(index);
+	if (!gem) {
+		return;
+	}
+
+	const auto modifier = chargeAndRollReshape(gem, index, modIndex);
+	if (!modifier) {
+		return;
+	}
+	applyReshapedMod(gem, modIndex, *modifier);
+}
+
+void PlayerWheel::attemptReshapeGem(uint16_t index, uint8_t modIndex) {
+	const auto &gem = getGem(index);
+	if (!gem) {
+		return;
+	}
+
+	const auto modifier = chargeAndRollReshape(gem, index, modIndex);
+	if (!modifier) {
+		return;
+	}
+
+	// A new attempt replaces an earlier roll that was not taken
+	m_pendingReshape = PendingGemReshape { gem.uuid, modIndex, *modifier };
+
+	if (m_player.client && !m_player.client->oldProtocol) {
+		// All mods of the gem with the rolled one in place; the client opens the dialog (keep old / take new)
+		const uint8_t basic1 = modIndex == 0 ? *modifier : static_cast<uint8_t>(gem.basicModifier1);
+		const uint8_t basic2 = modIndex == 1 ? *modifier : static_cast<uint8_t>(gem.basicModifier2);
+		const uint8_t supreme = modIndex == 2 ? *modifier : static_cast<uint8_t>(gem.supremeModifier);
+		m_player.client->sendGemAtelierGemReshaped(static_cast<uint8_t>(gem.quality), basic1, basic2, supreme);
+
+		// The price was paid: gold and fragments (the same resources the wheel window sends)
+		const auto totalLesserFragment = m_player.getItemTypeCount(ITEM_LESSER_FRAGMENT) + m_player.getStashItemCount(ITEM_LESSER_FRAGMENT);
+		const auto totalGreaterFragment = m_player.getItemTypeCount(ITEM_GREATER_FRAGMENT) + m_player.getStashItemCount(ITEM_GREATER_FRAGMENT);
+		m_player.client->sendResourceBalance(RESOURCE_BANK, m_player.getBankBalance());
+		m_player.client->sendResourceBalance(RESOURCE_INVENTORY_MONEY, m_player.getMoney());
+		m_player.client->sendResourceBalance(RESOURCE_LESSER_FRAGMENT, totalLesserFragment);
+		m_player.client->sendResourceBalance(RESOURCE_GREATER_FRAGMENT, totalGreaterFragment);
+	}
+}
+
+void PlayerWheel::commitReshapeGem(uint16_t index, uint8_t modIndex) {
+	if (!m_pendingReshape) {
+		g_logger().warn("[{}] Player {} took a reshaped mod of gem {} without a reshape attempt", __FUNCTION__, m_player.getName(), index);
+		return;
+	}
+
+	const auto pending = *m_pendingReshape;
+	m_pendingReshape.reset();
+
+	// By uuid: the position the client sent is checked as well, but the list can be renumbered in between
+	const int32_t gemIndex = findRevealedGemIndex(pending.uuid);
+	if (gemIndex < 0 || pending.modIndex != modIndex) {
+		g_logger().warn("[{}] Player {} took the reshaped mod {} of gem {}, the attempt was mod {} of another gem or a dismantled one", __FUNCTION__, m_player.getName(), modIndex, index, pending.modIndex);
+		return;
+	}
+	if (static_cast<uint16_t>(gemIndex) != index) {
+		g_logger().debug("[{}] Player {}: gem position {} sent, the attempted gem is at {}", __FUNCTION__, m_player.getName(), index, gemIndex);
+	}
+
+	auto &gem = m_revealedGems[gemIndex];
+	applyReshapedMod(gem, pending.modIndex, pending.modifier);
 }
 
 void PlayerWheel::addRevelationBonus(WheelGemAffinity_t affinity, uint16_t points) {
