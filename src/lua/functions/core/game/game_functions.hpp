@@ -43,6 +43,12 @@ private:
 	static int luaGameGetMonsterTypes(lua_State* L);
 
 	static int luaGameGetTowns(lua_State* L);
+	static int luaGameWorldAreaReset(lua_State* L);
+	static int luaGameWorldAreaAdd(lua_State* L);
+	static int luaGameWorldAreaAddBox(lua_State* L);
+	static int luaGameWorldAreaSetCity(lua_State* L);
+	static int luaGameWorldAreaBuild(lua_State* L);
+	static int luaGameGetWorldArea(lua_State* L);
 	static int luaGameGetHouses(lua_State* L);
 
 	static int luaGameGetGameState(lua_State* L);
