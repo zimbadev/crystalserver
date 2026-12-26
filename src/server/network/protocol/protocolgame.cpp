@@ -6479,6 +6479,32 @@ void ProtocolGame::sendGemAtelierGemReshaped(uint8_t quality, uint8_t basicModif
 	writeToOutputBuffer(out);
 }
 
+void ProtocolGame::sendEditGuildMessage(const std::string &message) {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	// CIP EditGuildMessage (S 0xAE) — MOTD editor body (not C 0xAE Bosstiary).
+	NetworkMessage msg;
+	msg.addByte(0xAE);
+	msg.addString(message);
+	writeToOutputBuffer(msg);
+}
+
+void ProtocolGame::sendTextForReport(uint32_t textId, const std::string &text, const std::string &author) {
+	if (!player || oldProtocol) {
+		return;
+	}
+
+	// CIP TextForReport (S 0x81) — not C 0x81 FriendSystemAction.
+	NetworkMessage msg;
+	msg.addByte(0x81);
+	msg.add<uint32_t>(textId);
+	msg.addString(text);
+	msg.addString(author);
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendGameNews() {
 	if (!player || oldProtocol) {
 		return;

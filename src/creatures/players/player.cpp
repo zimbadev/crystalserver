@@ -2300,12 +2300,6 @@ void Player::sendClientCheck() const {
 	}
 }
 
-void Player::sendHirelingNameChange(uint32_t creatureId, uint32_t objectId) const {
-	if (client) {
-		client->sendHirelingNameChange(creatureId, objectId);
-	}
-}
-
 bool Player::turnTowardsRefusedStep(Direction dir, ReturnValue result) {
 	if (!turnTowardsMoveDirection || (result != RETURNVALUE_NOTPOSSIBLE && result != RETURNVALUE_NOTENOUGHROOM)) {
 		return false;
@@ -2970,6 +2964,17 @@ void Player::onChangeZone(ZoneType_t zone) {
 			g_game().internalCreatureChangeOutfit(getPlayer(), defaultOutfit);
 			wasMounted = true;
 		}
+		if (!isPzLocked()) {
+			removeCondition(CONDITION_INFIGHT);
+		}
+		removeCondition(CONDITION_POISON);
+		removeCondition(CONDITION_FIRE);
+		removeCondition(CONDITION_ENERGY);
+		removeCondition(CONDITION_FREEZING);
+		removeCondition(CONDITION_DAZZLED);
+		removeCondition(CONDITION_CURSED);
+		removeCondition(CONDITION_BLEEDING);
+		removeCondition(CONDITION_DROWN);
 	} else {
 		int32_t ticks = g_configManager().getNumber(STAIRHOP_DELAY);
 		if (ticks > 0) {
