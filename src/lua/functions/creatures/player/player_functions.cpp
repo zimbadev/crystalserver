@@ -414,6 +414,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "avatarTimer", PlayerFunctions::luaPlayerAvatarTimer);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalArea", PlayerFunctions::luaPlayerGetWheelSpellAdditionalArea);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalTarget", PlayerFunctions::luaPlayerGetWheelSpellAdditionalTarget);
+	Lua::registerMethod(L, "Player", "getWheelSpellChainRange", PlayerFunctions::luaPlayerGetWheelSpellChainRange);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalDuration", PlayerFunctions::luaPlayerGetWheelSpellAdditionalDuration);
 	Lua::registerMethod(L, "Player", "wheelUnlockScroll", PlayerFunctions::luaPlayerWheelUnlockScroll);
 
@@ -5504,6 +5505,27 @@ int PlayerFunctions::luaPlayerGetWheelSpellAdditionalTarget(lua_State* L) {
 	}
 
 	lua_pushnumber(L, player->wheel()->getSpellAdditionalTarget(spellName));
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetWheelSpellChainRange(lua_State* L) {
+	// player:getWheelSpellChainRange(spellname)
+	// Extra launch and jump range of a chain spell from a socketed gem's chain augment (Winter Update 2026)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (!player) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 0;
+	}
+
+	const auto spellName = Lua::getString(L, 2);
+	if (spellName.empty()) {
+		Lua::reportErrorFunc("Spell name is empty");
+		Lua::pushBoolean(L, false);
+		return 0;
+	}
+
+	lua_pushnumber(L, player->wheel()->getSpellChainRange(spellName));
 	return 1;
 }
 

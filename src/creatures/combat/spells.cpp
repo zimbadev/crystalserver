@@ -1330,7 +1330,15 @@ bool InstantSpell::playerCastInstant(const std::shared_ptr<Player> &player, std:
 bool InstantSpell::canThrowSpell(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Creature> &target) const {
 	const Position &fromPos = creature->getPosition();
 	const Position &toPos = target->getPosition();
-	if (fromPos.z != toPos.z || (range == -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck)) || (range != -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck, range, range))) {
+	int32_t throwRange = range;
+	if (throwRange > 0) {
+		if (const auto &player = creature->getPlayer()) {
+			// Chain augment of a socketed gem (Winter Update 2026, e.g. Lightning): extra launch range, at most
+			// double the spell's own range
+			throwRange += std::min<int32_t>(range, player->wheel()->getSpellChainRange(getName()));
+		}
+	}
+	if (fromPos.z != toPos.z || (throwRange == -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck)) || (throwRange != -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck, throwRange, throwRange))) {
 		return false;
 	}
 	return true;

@@ -69,6 +69,10 @@ enum class WheelSlots_t : uint8_t {
 
 // Winter Update 2026: gems are socketed in 8 vessels instead of one per domain
 inline constexpr uint8_t WHEEL_GEM_VESSEL_COUNT = 8;
+// Supreme gem mods (WheelGemSupremeModifier_t): 114 since the Winter Update 2026, 15.30 clients know the first 94
+// (their client rejects a higher id with "Invalid SupremeMod value").
+inline constexpr uint8_t WHEEL_GEM_SUPREME_MODIFIER_COUNT = 114;
+inline constexpr uint8_t WHEEL_GEM_SUPREME_MODIFIER_COUNT_15_30 = 94;
 
 enum class WheelStageEnum_t {
 	NONE = 0,
@@ -304,6 +308,7 @@ namespace WheelSpells {
 		int duration = 0;
 		float criticalDamage = 0;
 		float criticalChance = 0;
+		int chainRange = 0; // extra launch and jump range of a chain spell (Winter Update 2026 chain augment)
 	};
 
 	struct Decrease {

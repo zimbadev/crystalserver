@@ -174,6 +174,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeKnightPosition = 
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_AvatarOfSteel,
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_ExecutionersThrow,
 	WheelGemSupremeModifier_t::Knight_RevelationMastery_CombatMastery,
+	WheelGemSupremeModifier_t::Knight_ShieldSlam_DamageIncrease,
+	WheelGemSupremeModifier_t::Knight_ShieldSlam_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Knight_IntenseWoundCleansing_HealingIncrease,
+	WheelGemSupremeModifier_t::Knight_ChivalrousChallenge_Chain,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition = {
@@ -184,7 +188,7 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition =
 	WheelGemSupremeModifier_t::General_RevelationMastery_GiftOfLife,
 
 	WheelGemSupremeModifier_t::Paladin_AvatarOfLight_Cooldown,
-	WheelGemSupremeModifier_t::Paladin_DivineDazzle_Cooldown,
+	WheelGemSupremeModifier_t::Paladin_DivineDazzle_Chain,
 	WheelGemSupremeModifier_t::Paladin_DivineGrenade_DamageIncrease,
 	WheelGemSupremeModifier_t::Paladin_DivineGrenade_CriticalExtraDamage,
 	WheelGemSupremeModifier_t::Paladin_DivineCaldera_DamageIncrease,
@@ -201,6 +205,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremePaladinPosition =
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_AvatarOfLight,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineGrenade,
 	WheelGemSupremeModifier_t::Paladin_RevelationMastery_DivineEmpowerment,
+	WheelGemSupremeModifier_t::Paladin_DivineBarrage_DamageIncrease,
+	WheelGemSupremeModifier_t::Paladin_DivineBarrage_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_DamageIncrease,
+	WheelGemSupremeModifier_t::Paladin_EtherealBarrage_CriticalExtraDamage,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremeSorcererPosition = {
@@ -228,6 +236,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeSorcererPosition 
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_AvatarOfStorm,
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_BeamMastery,
 	WheelGemSupremeModifier_t::Sorcerer_RevelationMastery_DrainBody,
+	WheelGemSupremeModifier_t::Sorcerer_DeathEcho_DamageIncrease,
+	WheelGemSupremeModifier_t::Sorcerer_DeathEcho_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Sorcerer_Lightning_DamageIncrease,
+	WheelGemSupremeModifier_t::Sorcerer_Lightning_Chain,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremeDruidPosition = {
@@ -255,6 +267,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeDruidPosition = {
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_AvatarOfNature,
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_BlessingOfTheGrove,
 	WheelGemSupremeModifier_t::Druid_RevelationMastery_TwinBursts,
+	WheelGemSupremeModifier_t::Druid_ForkedGlacier_DamageIncrease,
+	WheelGemSupremeModifier_t::Druid_ForkedGlacier_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Druid_ForkedThorns_DamageIncrease,
+	WheelGemSupremeModifier_t::Druid_ForkedThorns_CriticalExtraDamage,
 };
 
 const static std::vector<WheelGemSupremeModifier_t> modsSupremeMonkPosition = {
@@ -282,6 +298,10 @@ const static std::vector<WheelGemSupremeModifier_t> modsSupremeMonkPosition = {
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_AvatarOfBalance,
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_SpiritualOutburst,
 	WheelGemSupremeModifier_t::Monk_RevelationMastery_Ascetic,
+	WheelGemSupremeModifier_t::Monk_ChainedPenance_DamageIncrease,
+	WheelGemSupremeModifier_t::Monk_ChainedPenance_CriticalExtraDamage,
+	WheelGemSupremeModifier_t::Monk_ThousandFistBlows_DamageIncrease,
+	WheelGemSupremeModifier_t::Monk_ThousandFistBlows_CriticalExtraDamage,
 };
 
 // Winter Update 2026: gem quality each vessel accepts. Vessels unlock in this order.
@@ -1063,22 +1083,36 @@ bool PlayerWheel::getSpellAdditionalArea(const std::string &spellName) const {
 }
 
 int PlayerWheel::getSpellAdditionalTarget(const std::string &spellName) const {
+	// Chain augment of a socketed gem (Winter Update 2026 supreme mods), on top of the wheel's own augment
+	int gemTargets = 0;
+	if (const auto it = m_spellsBonuses.find(spellName); it != m_spellsBonuses.end()) {
+		gemTargets = it->second.increase.aditionalTarget;
+	}
+
 	const auto stage = static_cast<uint8_t>(getSpellUpgrade(spellName));
 	if (stage == 0) {
-		return 0;
+		return gemTargets;
 	}
 
 	const auto vocationEnum = m_player.getPlayerVocationEnum();
 	if (vocationEnum == Vocation_t::VOCATION_KNIGHT_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.knight, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.knight, tableName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_PALADIN_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.paladin, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.paladin, tableName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_DRUID_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.druid, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.druid, tableName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_SORCERER_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.sorcerer, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.sorcerer, tableName, stage);
 	} else if (vocationEnum == Vocation_t::VOCATION_MONK_CIP) {
-		return checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.monk, spellName, stage);
+		return gemTargets + checkSpellAdditionalTarget(g_game().getIOWheel()->getWheelBonusData().spells.monk, tableName, stage);
+	}
+	return gemTargets;
+}
+
+int PlayerWheel::getSpellChainRange(const std::string &spellName) const {
+	// Extra launch and jump range from the chain augment of a socketed gem (Winter Update 2026 supreme mods)
+	if (const auto it = m_spellsBonuses.find(spellName); it != m_spellsBonuses.end()) {
+		return it->second.increase.chainRange;
 	}
 	return 0;
 }
@@ -1754,6 +1788,7 @@ void PlayerWheel::addSpellBonus(const std::string &spellName, const WheelSpells:
 		m_spellsBonuses[spellName].increase.area = m_spellsBonuses[spellName].increase.area || bonus.increase.area;
 		m_spellsBonuses[spellName].increase.criticalChance += bonus.increase.criticalChance;
 		m_spellsBonuses[spellName].increase.criticalDamage += bonus.increase.criticalDamage;
+		m_spellsBonuses[spellName].increase.chainRange += bonus.increase.chainRange;
 		m_spellsBonuses[spellName].increase.damage += bonus.increase.damage;
 		m_spellsBonuses[spellName].increase.damageReduction += bonus.increase.damageReduction;
 		m_spellsBonuses[spellName].increase.duration += bonus.increase.duration;
@@ -1848,7 +1883,13 @@ void PlayerWheel::addGems(NetworkMessage &msg) const {
 			msg.addByte(static_cast<uint8_t>(gem.basicModifier2));
 		}
 		if (quality >= static_cast<uint8_t>(WheelGemQuality_t::Greater)) {
-			msg.addByte(static_cast<uint8_t>(gem.supremeModifier));
+			auto supremeModifier = static_cast<uint8_t>(gem.supremeModifier);
+			if (!isWinter && supremeModifier >= WHEEL_GEM_SUPREME_MODIFIER_COUNT_15_30) {
+				// 15.30 clients throw on a supreme mod id they do not know (the Winter Update 2026 ones, 94+),
+				// so they are shown as Dodge there. Display only, the gem keeps its real mod.
+				supremeModifier = static_cast<uint8_t>(WheelGemSupremeModifier_t::General_Dodge);
+			}
+			msg.addByte(supremeModifier);
 		}
 	}
 }
@@ -1862,18 +1903,28 @@ void PlayerWheel::addGradeModifiers(NetworkMessage &msg) const {
 		msg.addByte(m_basicGrades[pos]);
 	}
 
-	msg.addByte(23); // Modifiers for specific per Vocations
-
 	const auto vocationBaseId = m_player.getVocation()->getBaseId();
 	const auto modsSupremeIt = modsSupremePositionByVocation.find(vocationBaseId);
 
 	if (modsSupremeIt != modsSupremePositionByVocation.end()) {
-		for (const auto &modPosition : modsSupremeIt->second.get()) {
+		// Modifiers for specific per Vocations: 27 since the Winter Update 2026, 15.30 clients get their 23
+		// (their client rejects the newer mod ids)
+		const uint8_t maxModifier = m_player.isWinter2026() ? WHEEL_GEM_SUPREME_MODIFIER_COUNT : WHEEL_GEM_SUPREME_MODIFIER_COUNT_15_30;
+		const auto &mods = modsSupremeIt->second.get();
+		const auto count = std::ranges::count_if(mods, [maxModifier](const auto &modPosition) {
+			return static_cast<uint8_t>(modPosition) < maxModifier;
+		});
+		msg.addByte(static_cast<uint8_t>(count));
+		for (const auto &modPosition : mods) {
 			const auto pos = static_cast<uint8_t>(modPosition);
+			if (pos >= maxModifier) {
+				continue;
+			}
 			msg.addByte(pos);
 			msg.addByte(m_supremeGrades[pos]);
 		}
 	} else {
+		msg.addByte(0);
 		g_logger().error("[{}] vocation base id: {}", std::source_location::current().function_name(), m_player.getVocation()->getBaseId());
 	}
 }

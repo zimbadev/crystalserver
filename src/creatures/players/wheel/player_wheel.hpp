@@ -148,6 +148,7 @@ public:
 	 * Wheel Spells Methods
 	 */
 	int getSpellAdditionalTarget(const std::string &spellName) const;
+	int getSpellChainRange(const std::string &spellName) const;
 	int getSpellAdditionalDuration(const std::string &spellName) const;
 	bool getSpellAdditionalArea(const std::string &spellName) const;
 
@@ -521,7 +522,7 @@ private:
 
 	uint8_t m_modsMaxGrade = {};
 	std::array<uint8_t, 49> m_basicGrades = { 0 };
-	std::array<uint8_t, 99> m_supremeGrades = { 0 };
+	std::array<uint8_t, WHEEL_GEM_SUPREME_MODIFIER_COUNT> m_supremeGrades = { 0 };
 
 	std::array<uint8_t, static_cast<size_t>(WheelStage_t::STAGE_COUNT)> m_stages = { 0 };
 	std::array<int64_t, static_cast<size_t>(WheelOnThink_t::TOTAL_COUNT)> m_onThink = { 0 };

@@ -138,7 +138,7 @@ enum class WheelGemSupremeModifier_t : uint8_t {
 	Knight_RevelationMastery_CombatMastery,
 
 	Paladin_AvatarOfLight_Cooldown,
-	Paladin_DivineDazzle_Cooldown,
+	Paladin_DivineDazzle_Chain, // 15.40 client id 25: Divine Dazzle chain augment (15.30: Divine Dazzle cooldown)
 	Paladin_DivineGrenade_DamageIncrease,
 	Paladin_DivineGrenade_CriticalExtraDamage,
 	Paladin_DivineCaldera_DamageIncrease,
@@ -210,4 +210,31 @@ enum class WheelGemSupremeModifier_t : uint8_t {
 	Monk_RevelationMastery_AvatarOfBalance,
 	Monk_RevelationMastery_SpiritualOutburst,
 	Monk_RevelationMastery_Ascetic,
+
+	// Winter Update 2026 (15.40 client ids 94-113, read from the client's supreme mod table). 15.30 clients
+	// only know ids 0-93, see WHEEL_GEM_SUPREME_MODIFIER_COUNT_15_30.
+	Knight_ShieldSlam_DamageIncrease,
+	Knight_ShieldSlam_CriticalExtraDamage,
+	Knight_IntenseWoundCleansing_HealingIncrease,
+	Knight_ChivalrousChallenge_Chain,
+
+	Paladin_DivineBarrage_DamageIncrease,
+	Paladin_DivineBarrage_CriticalExtraDamage,
+	Paladin_EtherealBarrage_DamageIncrease,
+	Paladin_EtherealBarrage_CriticalExtraDamage,
+
+	Sorcerer_DeathEcho_DamageIncrease,
+	Sorcerer_DeathEcho_CriticalExtraDamage,
+	Sorcerer_Lightning_DamageIncrease,
+	Sorcerer_Lightning_Chain,
+
+	Druid_ForkedGlacier_DamageIncrease,
+	Druid_ForkedGlacier_CriticalExtraDamage,
+	Druid_ForkedThorns_DamageIncrease,
+	Druid_ForkedThorns_CriticalExtraDamage,
+
+	Monk_ChainedPenance_DamageIncrease,
+	Monk_ChainedPenance_CriticalExtraDamage,
+	Monk_ThousandFistBlows_DamageIncrease,
+	Monk_ThousandFistBlows_CriticalExtraDamage,
 };
