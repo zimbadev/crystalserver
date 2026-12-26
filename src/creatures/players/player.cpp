@@ -4664,22 +4664,6 @@ uint8_t Player::getDailyReward() const {
 	return isDailyReward;
 }
 
-uint32_t Player::getCollectionTokens() const {
-	return std::max<int32_t>(0, getStorageValue(g_dailyRewards().getStorages().collectionTokens));
-}
-
-void Player::setCollectionTokens(uint32_t value) {
-	addStorageValue(g_dailyRewards().getStorages().collectionTokens, static_cast<int32_t>(value));
-}
-
-uint32_t Player::getJokerTokens() const {
-	return std::max<int32_t>(0, getStorageValue(g_dailyRewards().getStorages().jokerTokens));
-}
-
-void Player::setJokerTokens(uint32_t value) {
-	addStorageValue(g_dailyRewards().getStorages().jokerTokens, static_cast<int32_t>(value));
-}
-
 void Player::removeList() {
 	g_game().removePlayer(static_self_cast<Player>());
 

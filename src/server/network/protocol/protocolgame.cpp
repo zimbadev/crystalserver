@@ -9979,6 +9979,7 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 		msg.add<uint16_t>(player->getDailyXpBoostTime()); // remaining SECONDS (not minutes)
 		msg.add<uint16_t>(0); // Anniversary Calendar XP bonus percent (no calendar on this server)
 	}
+
 }
 
 void ProtocolGame::AddPlayerSkills(NetworkMessage &msg) {
@@ -11027,7 +11028,11 @@ void ProtocolGame::parseStashWithdraw(NetworkMessage &msg) {
 		return;
 	}
 
-	if (!player->canDoExAction()) {
+	// The action byte is read at the top of this function, before the reopen gate: a reopen request
+	// moves nothing, so it must neither be refused by the UI-action timer nor arm it. Arming it would
+	// simply relocate the complaint -- with uiActionsDelay at 500ms the stow a player makes right
+	// after closing the market would be the one told to wait.
+	if (action != STASH_ACTION_REOPEN && !player->canDoExAction()) {
 		player->sendCancelMessage("You need to wait to do this again.");
 		return;
 	}
