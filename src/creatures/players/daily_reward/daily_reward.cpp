@@ -803,7 +803,16 @@ void DailyRewards::playerSelectReward(const std::shared_ptr<Player> &player, Net
 					if (entry.itemCharges > 0 && !itemType.stackable) {
 						inboxItem->setAttribute(ItemAttribute_t::CHARGES, entry.itemCharges);
 					}
-					inbox->addItemBack(inboxItem);
+					// JustRL: same path as every other store inbox writer (store Lua addItemStoreInbox,
+					// market, bosstiary, hunting shop). Container::addThing inserts at the FRONT, which is
+					// the slot Player::sendAddContainerItem tells the client (it assumes front insertion
+					// for every container but the browse field). addItemBack appended at the END while the
+					// client was still told the first slot, so an open store inbox drew the item in the
+					// first row while the server held it in the last one, and every later click in that
+					// window hit the wrong slot until it was reopened.
+					if (g_game().internalAddItem(inbox, inboxItem, INDEX_WHEREEVER, FLAG_NOLIMIT) != RETURNVALUE_NOERROR) {
+						g_logger().error("[DailyRewards::playerSelectReward] - Could not add item {} to the store inbox of player {}", entry.itemId, player->getName());
+					}
 				}
 				describe(fmt::format("{}x {}", entry.count, itemType.name));
 				break;
