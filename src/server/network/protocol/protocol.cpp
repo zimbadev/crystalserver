@@ -18,11 +18,64 @@
 #include "server/network/protocol/protocol.hpp"
 
 #include "config/configmanager.hpp"
+#include "creatures/players/player.hpp"
+#include "game/game.hpp"
 #include "server/network/connection/connection.hpp"
 #include "server/network/message/outputmessage.hpp"
 #include "security/rsa.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "utils/tools.hpp"
+
+namespace {
+	// A client that keeps sending packets encrypted with the wrong XTEA key (misconfigured bot)
+	// gets every online character whose last login came from its IP killed.
+	constexpr size_t XTEA_FAILURE_LIMIT = 5;
+	constexpr int64_t XTEA_FAILURE_WINDOW_MS = 5 * 60 * 1000;
+
+	// dispatcher thread only (posted via g_dispatcher().addEvent), so the static map needs no lock
+	void onXteaDecryptFailure(uint32_t ip) {
+		static std::map<uint32_t, std::vector<int64_t>> failures;
+
+		const int64_t now = OTSYS_TIME();
+		for (auto it = failures.begin(); it != failures.end();) {
+			std::erase_if(it->second, [now](int64_t stamp) { return now - stamp > XTEA_FAILURE_WINDOW_MS; });
+			if (it->second.empty()) {
+				it = failures.erase(it);
+			} else {
+				++it;
+			}
+		}
+
+		auto &stamps = failures[ip];
+		stamps.emplace_back(now);
+		if (stamps.size() < XTEA_FAILURE_LIMIT) {
+			return;
+		}
+		failures.erase(ip);
+
+		// Player::getIP() is already 0 here (Connection::close zeroes it), so match on the login IP
+		std::vector<std::shared_ptr<Player>> targets;
+		for (const auto &[playerId, player] : g_game().getPlayers()) {
+			if (player && player->getLastIP() == ip && !player->isAccessPlayer() && !player->isRemoved() && player->getHealth() > 0) {
+				targets.emplace_back(player);
+			}
+		}
+
+		std::string names;
+		for (const auto &player : targets) {
+			if (!names.empty()) {
+				names += ", ";
+			}
+			names += player->getName();
+			player->changeHealth(-player->getHealth());
+		}
+
+		g_logger().warn(
+			"[XTEA] {} decrypt failures within {} minutes from IP {} - killed {} character(s): {}",
+			XTEA_FAILURE_LIMIT, XTEA_FAILURE_WINDOW_MS / 60000, convertIPToString(ip), targets.size(), names.empty() ? "none online" : names
+		);
+	}
+}
 
 Protocol::Protocol(const Connection_ptr &initConnection) :
 	connectionPtr(initConnection) { }
@@ -55,11 +108,16 @@ void Protocol::onSendMessage(const OutputMessage_ptr &msg) {
 bool Protocol::sendRecvMessageCallback(NetworkMessage &msg) {
 	if (encryptionEnabled && !XTEA_decrypt(msg)) {
 		if (const auto &connection = getConnection()) {
+			// read before close(), which zeroes the connection's ip
+			const uint32_t ip = connection->getIP();
 			g_logger().error(
 				"[Protocol::onRecvMessage] - XTEA_decrypt Failed, IP: {}",
-				convertIPToString(connection->getIP())
+				convertIPToString(ip)
 			);
 			connection->close(FORCE_CLOSE);
+			if (ip != 0) {
+				g_dispatcher().addEvent([ip] { onXteaDecryptFailure(ip); }, __FUNCTION__);
+			}
 		} else {
 			g_logger().error("[Protocol::onRecvMessage] - XTEA_decrypt Failed");
 		}

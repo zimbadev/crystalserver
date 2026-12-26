@@ -536,6 +536,10 @@ public:
 	void disconnect() const;
 
 	uint32_t getIP() const;
+	// IP of the last successful login; stays valid after the client detaches (getIP() then returns 0)
+	uint32_t getLastIP() const {
+		return lastIP;
+	}
 
 	bool isDisconnected() const {
 		return getIP() == 0;
