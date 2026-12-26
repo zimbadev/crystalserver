@@ -461,6 +461,29 @@ namespace {
 			msg.addDouble(concoctionBonus / 10000.); // Concoction Bonus
 		}
 	}
+	// Winter Update 2026 (client 15.33+) added two values that 15.30 does not read: the daily
+	// reward streak length in S2C 0x17 and the daily reward XP boost in S2C 0xA0. Upstream keeps
+	// both on Player; here the daily reward system is the Lua module, so they come from the same
+	// KV entries that module writes and that sendRestingStatus already reads.
+	uint8_t getDailyRewardStreak(const std::shared_ptr<Player> &player) {
+		const auto streakKV = player->kv()->scoped("daily-reward")->get("streak");
+		if (!streakKV || !streakKV.has_value()) {
+			return 0;
+		}
+
+		const auto streak = static_cast<int64_t>(streakKV->getNumber());
+		return static_cast<uint8_t>(streak < 0 ? 0 : (streak > 255 ? 255 : streak));
+	}
+
+	uint16_t getDailyXpBoostTime(const std::shared_ptr<Player> &player) {
+		const auto remaining = player->kv()->get("daily-reward-xp-boost");
+		if (!remaining || !remaining.has_value()) {
+			return 0;
+		}
+
+		const auto seconds = static_cast<int64_t>(remaining->getNumber());
+		return static_cast<uint16_t>(seconds < 0 ? 0 : (seconds > 65535 ? 65535 : seconds));
+	}
 } // namespace
 
 ProtocolGame::ProtocolGame(const Connection_ptr &initConnection) :
@@ -1031,7 +1054,10 @@ void ProtocolGame::onRecvFirstMessage(NetworkMessage &msg) {
 
 	if (!oldProtocol && clientVersion != CLIENT_VERSION) {
 		ss.str(std::string());
-		ss << "Only clients with protocol " << CLIENT_VERSION_UPPER << "." << CLIENT_VERSION_LOWER;
+		ss << "Only clients with protocol " << (CLIENT_VERSION_MIN / 100) << "." << (CLIENT_VERSION_MIN % 100);
+		if constexpr (CLIENT_VERSION_MAX != CLIENT_VERSION_MIN) {
+			ss << " to " << (CLIENT_VERSION_MAX / 100) << "." << (CLIENT_VERSION_MAX % 100);
+		}
 		if (g_configManager().getBoolean(OLD_PROTOCOL)) {
 			ss << " or 11.00";
 		}
@@ -4664,8 +4690,19 @@ void ProtocolGame::sendCyclopediaCharacterGeneralStats() {
 			msg.add<uint16_t>(specializedMagicLevel);
 		}
 	}
+	const auto endPosition = msg.getBufferPosition();
 	msg.setBufferPosition(bufferPosition);
 	msg.addByte(total);
+	if (isWinter2026()) {
+		// 15.33+: the daily reward XP boost closes the message, the same pair as the end of 0xA0.
+		// The list count was back-patched on the line above, which leaves the write cursor just
+		// after it -- setBufferPosition moves the cursor only, while add<T> is what advances the
+		// length -- so appending from here would overwrite the list. Go back to its end first.
+		// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED.
+		msg.setBufferPosition(endPosition);
+		msg.add<uint16_t>(0); // daily reward xp boost percent, see AddPlayerStats
+		msg.add<uint16_t>(getDailyXpBoostTime(player)); // remaining seconds
+	}
 	writeToOutputBuffer(msg);
 }
 
@@ -5251,6 +5288,11 @@ void ProtocolGame::sendCyclopediaCharacterOffenceStats() {
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
 	addCyclopediaSkills(player, msg, SKILL_CRITICAL_HIT_CHANCE);
+	if (isWinter2026()) {
+		// 15.33+: a 7th critical hit chance value (event bonus), after the concoction bonus.
+		// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED.
+		msg.addDouble(0.00);
+	}
 	addCyclopediaSkills(player, msg, SKILL_CRITICAL_HIT_DAMAGE);
 	addCyclopediaSkills(player, msg, SKILL_LIFE_LEECH_AMOUNT);
 	addCyclopediaSkills(player, msg, SKILL_MANA_LEECH_AMOUNT);
@@ -8112,6 +8154,14 @@ void ProtocolGame::sendRestingStatus(uint8_t protection) {
 	msg.addByte(0xA9);
 	msg.addByte(protection); // 1 / 0
 
+	if (isWinter2026()) {
+		// 15.33+: only the bool is left. The resting area bonuses no longer depend on the reward
+		// streak, so the client supplies the text itself and no string follows.
+		// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED -- verify with /optrace on 0xA9.
+		writeToOutputBuffer(msg);
+		return;
+	}
+
 	uint8_t dailyStreak = 0;
 	auto dailyRewardKV = player->kv()->scoped("daily-reward")->get("streak");
 	if (dailyRewardKV && dailyRewardKV.has_value()) {
@@ -8544,6 +8594,12 @@ void ProtocolGame::sendAddCreature(const std::shared_ptr<Creature> &creature, co
 		if (exivaEnabled) {
 			sendExivaRestrictions(true);
 		}
+	}
+
+	if (isWinter2026()) {
+		// 15.33+: daily reward streak length. LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED
+		// against a real client -- verify with /optrace on 0x17 before trusting it.
+		msg.addByte(getDailyRewardStreak(player));
 	}
 
 	writeToOutputBuffer(msg);
@@ -9688,6 +9744,15 @@ void ProtocolGame::AddPlayerStats(NetworkMessage &msg) {
 		msg.add<uint32_t>(player->getManaShield()); // remaining mana shield
 		msg.add<uint32_t>(player->getMaxManaShield()); // total mana shield
 	}
+
+	if (isWinter2026()) {
+		// 15.33+: the daily reward XP boost is a pair of its own, separate from the store boost
+		// above. LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED against a real client.
+		// The percent is not tracked anywhere here (the Lua daily reward module stores only the
+		// remaining time), so it goes out as 0 -- the client reads 0 as "no active boost".
+		msg.add<uint16_t>(0); // daily reward xp boost percent
+		msg.add<uint16_t>(getDailyXpBoostTime(player)); // daily reward xp boost, remaining seconds
+	}
 }
 
 void ProtocolGame::AddPlayerSkills(NetworkMessage &msg) {
@@ -10329,7 +10394,16 @@ void ProtocolGame::sendUpdateImpactTracker(CombatType_t type, int32_t amount) {
 		msg.add<uint32_t>(amount);
 	} else {
 		msg.addByte(ANALYZER_DAMAGE_DEALT);
-		msg.add<uint32_t>(amount);
+		if (isWinter2026()) {
+			// 15.33+: the hit is split into a physical part and an elemental part, and the element
+			// byte then names the elemental one.
+			// LAYOUT FROM UPSTREAM PR #1103, NOT YET CONFIRMED -- verify with /optrace on 0xCC.
+			const bool isPhysical = clientElement == CIPBIA_ELEMENTAL_PHYSICAL;
+			msg.add<uint32_t>(isPhysical ? amount : 0);
+			msg.add<uint32_t>(isPhysical ? 0 : amount);
+		} else {
+			msg.add<uint32_t>(amount);
+		}
 		msg.addByte(clientElement);
 	}
 	writeToOutputBuffer(msg);

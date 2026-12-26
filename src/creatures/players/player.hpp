@@ -463,6 +463,10 @@ public:
 
 	uint32_t getProtocolVersion() const;
 
+	// True for Winter Update 2026 clients (15.33 test build, 15.40 live). Note this is NOT
+	// getProtocolVersion(), which returns the u16 protocol version, not the u32 client version.
+	bool isWinter2026Client() const;
+
 	bool hasSecureMode() const;
 
 	uint8_t getOpenedContainersLimit() const;

@@ -19,6 +19,7 @@
 
 #include <unordered_map>
 
+#include "core.hpp"
 #include "server/network/protocol/protocol.hpp"
 #include "creatures/creatures_definitions.hpp"
 #include "enums/disconnect_client.hpp"
@@ -126,6 +127,16 @@ public:
 
 	uint16_t getVersion() const {
 		return version;
+	}
+
+	int32_t getClientVersion() const {
+		return clientVersion;
+	}
+
+	// True for Winter Update 2026 clients (15.33 test build, 15.40 live).
+	// Use it for every message whose layout differs from 15.30.
+	bool isWinter2026() const {
+		return !oldProtocol && clientVersion >= CLIENT_VERSION_WINTER;
 	}
 
 private:

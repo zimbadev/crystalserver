@@ -1808,6 +1808,25 @@ void PlayerWheel::saveSlotPointsOnPressSaveButton(NetworkMessage &msg) {
 	// Gem Vessels
 	for (const auto &affinity : magic_enum::enum_values<WheelGemAffinity_t>()) {
 		const bool hasGem = msg.getByte();
+		uint16_t gemIndex = 0;
+		if (hasGem) {
+			// Zero-based position in m_revealedGems, as the client received it in the last
+			// wheel window. It goes stale the moment the list is renumbered underneath an
+			// open atelier (destroyGem erases, shifting every later gem down by one), which
+			// is what the setActiveGem affinity/range errors below are reporting.
+			gemIndex = msg.get<uint16_t>();
+		}
+		// Winter Update 2026 replaced the four affinity vessels with eight quality-keyed ones,
+		// so the gem block a 15.33+ client sends does not match the four entries read here.
+		// Misreading it yields wrong or unresolvable indices, and an unresolvable index falls
+		// through to removeActiveGem() -- which, per the note above, PERMANENTLY DELETES the
+		// gem via saveActiveGems(). Discard the mutations for those clients exactly the way a
+		// failed slot save does. REMOVE THIS once the eight-vessel model is ported; until then a
+		// 15.40 player cannot change gems, which is much the lesser harm of the two.
+		if (slotSaveFailed || m_player.isWinter2026Client()) {
+			// Skip gem mutation entirely; active gems stay exactly as they were.
+			continue;
+		}
 		if (!hasGem) {
 			removeActiveGem(affinity);
 			continue;

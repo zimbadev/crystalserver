@@ -903,6 +903,10 @@ uint32_t Player::getProtocolVersion() const {
 	return client->getVersion();
 }
 
+bool Player::isWinter2026Client() const {
+	return client && client->isWinter2026();
+}
+
 bool Player::hasSecureMode() const {
 	return secureMode;
 }
