@@ -11585,10 +11585,22 @@ void Game::playerWheelGemAction(uint32_t playerId, NetworkMessage &msg) {
 			case WheelGemAction_t::Reveal:
 				player->wheel()->revealGem(static_cast<WheelGemQuality_t>(msg.getByte()));
 				break;
-			case WheelGemAction_t::Reshape: {
+			case WheelGemAction_t::AttemptReshape: {
+				// 15.40, client trace: E7 05 | u16 gem index | u8 mod position (0, 1, 2)
 				const auto gemIndex = msg.get<uint16_t>();
 				const auto modIndex = msg.getByte();
-				player->wheel()->reshapeGem(gemIndex, modIndex);
+				player->wheel()->attemptReshapeGem(gemIndex, modIndex);
+				break;
+			}
+			case WheelGemAction_t::Reshape:
+			case static_cast<WheelGemAction_t>(6): {
+				// 15.40: "take the new mod" after an attempt, same fields as the attempt (the client's reshapeGem and
+				// attemptReshapeGem both take GemId, ModIdx). Action 2 is the 15.33 Reshape id; 6 is accepted too.
+				// Logged until a trace confirms which id the 15.40 client uses.
+				const auto gemIndex = msg.get<uint16_t>();
+				const auto modIndex = msg.getByte();
+				g_logger().info("[{}] Player {} takes the reshaped mod: action {}, gem {}, mod {}", __FUNCTION__, player->getName(), action, gemIndex, modIndex);
+				player->wheel()->commitReshapeGem(gemIndex, modIndex);
 				break;
 			}
 			case WheelGemAction_t::ToggleLock:
