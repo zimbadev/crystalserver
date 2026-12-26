@@ -21,6 +21,10 @@
 
 #include <map>
 
+// 15.40 resource id of the Elite Bounty Points balance (S2C 0xEE, u32). Same name and value as the reference
+// server. On this server 0x5A is also RESOURCE_COIN_NORMAL, which is therefore no longer sent to 15.40 clients.
+inline constexpr uint8_t RESOURCE_ELITE_TASK_POINTS_ID = 0x5A;
+
 class Player;
 class NetworkMessage;
 

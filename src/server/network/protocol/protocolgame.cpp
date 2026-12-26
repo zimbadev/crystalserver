@@ -6442,6 +6442,21 @@ void ProtocolGame::sendGemAtelierGemRevealed(uint16_t gemIndex) {
 	writeToOutputBuffer(out);
 }
 
+void ProtocolGame::sendEliteBountyPoints() {
+	if (!player || oldProtocol || !isWinter2026()) {
+		return;
+	}
+
+	// Resource 0x5A is the Elite Bounty Points balance on 15.40, a u32 (reference server:
+	// RESOURCE_ELITE_TASK_POINTS_ID = 0x5A, sent with the bounty board and the Hunting Task Shop). Written here
+	// directly, because 0x5A is RESOURCE_COIN_NORMAL (u64) in this server's Resource_t.
+	NetworkMessage msg;
+	msg.addByte(0xEE);
+	msg.addByte(RESOURCE_ELITE_TASK_POINTS_ID);
+	msg.add<uint32_t>(g_iobountytasks().getEliteBountyPoints(player));
+	writeToOutputBuffer(msg);
+}
+
 void ProtocolGame::sendGemAtelierGemReshaped(uint8_t quality, uint8_t basicModifier1, uint8_t basicModifier2, uint8_t supremeModifier) {
 	if (!player || oldProtocol || !isWinter2026()) {
 		return;
@@ -6589,6 +6604,7 @@ void ProtocolGame::sendBountyTaskData(const BountyTaskData &bountyData) {
 	// the board, so it has to be sent first. Both calls send nothing to a 15.30 client.
 	sendResourceBalance(RESOURCE_BOUNTY_REROLL_TOKENS, bountyData.rerollTasks);
 	sendResourceBalance(RESOURCE_COSMETIC_TOKENS, player->getCosmeticTokens());
+	sendEliteBountyPoints();
 
 	if (winter) {
 		// 15.40 BOUNTY BOARD (layout worked out on the 15.40 client by a reference server, probe series 05.12.2026).
@@ -6814,6 +6830,7 @@ void ProtocolGame::sendHuntingTaskShopData() {
 	}
 
 	sendResourceBalance(RESOURCE_TASK_HUNTING, player->getTaskHuntingPoints());
+	sendEliteBountyPoints();
 
 	// No winter gate here on purpose: compared against a working 15.40 server, the hunting task
 	// shop layout is UNCHANGED between 15.30 and 15.40 for the offer types this server has. That
@@ -7033,11 +7050,10 @@ void ProtocolGame::sendCoinBalance() {
 
 	writeToOutputBuffer(msg);
 
-	// 15.40 reads resource 0x5A with 4 bytes, not 8: opening the market crashed the client with "Unknown
-	// Gameserver Message: 0" (client dump 2026-12-16: F2 01 | DF 01 + 3 x u32 | EE 5A + u64 | EE 5B + u64 - the
-	// client took 59 FE 00 00 as the value and the next 00 as an opcode). The same F2/DF pair without these two
-	// works in the store, so the balance still reaches the client through 0xDF. Whether 0x5A/0x5B are still the
-	// coins in 15.40 (one new 15.40 resource may have taken 0x5A) is not known, so they are not sent to it at all.
+	// 15.40: resource 0x5A is the Elite Bounty Points balance (u32, RESOURCE_ELITE_TASK_POINTS_ID - see
+	// sendEliteBountyPoints), not the coins. Sending the coins there crashed the client on opening the market
+	// (client dump 2026-12-16: EE 5A + u64 read as u32, the next 00 taken as an opcode). The coin balance reaches
+	// a 15.40 client through 0xDF above, so neither coin resource is sent to it.
 	if (!oldProtocol && !isWinter2026()) {
 		sendResourceBalance(RESOURCE_COIN_NORMAL, player->coinBalance);
 		sendResourceBalance(RESOURCE_COIN_TRANSFERRABLE, player->coinTransferableBalance);
