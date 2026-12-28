@@ -1421,7 +1421,7 @@ npcConfig.shop = {
 	{ itemName = "broodrider saddle", clientId = 50058, sell = 2800 },
 	{ itemName = "churro heart", clientId = 48254, sell = 2680 },
 	{ itemName = "cobalt ridge", clientId = 39037, sell = 1490000 },
-	{ itemName = "crystallised dragon blood", clientId = 44752, sell = 270000 },
+	{ itemName = "crystallised blood", clientId = 44752, sell = 270000 },
 	{ itemName = "demon root", clientId = 48510, sell = 950 },
 	{ itemName = "dracoyle statue (enchanted)", clientId = 9035, sell = 5000 },
 	{ itemName = "fish eye", clientId = 48517, sell = 500000 },
