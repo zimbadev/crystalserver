@@ -648,6 +648,21 @@ suite<"account"> accountTest = [] {
 		expect(acc.authenticate("123456"));
 	};
 
+	test("Account::authenticate does not log the stored password hash if the password is wrong") = [&injectionFixture] {
+		auto [logger, accountRepository] = injectionFixture.get<Logger, AccountRepository>();
+
+		Account acc { 1 };
+		accountRepository.addAccount(
+			"crystal@test.com",
+			AccountInfo { 1, 1, 1, AccountType::ACCOUNT_TYPE_GOD, { { "Crystal", Character { 1, 1 } } } }
+		);
+
+		expect(eqEnum(acc.load(), AccountErrors_t::Ok));
+		accountRepository.password_ = "7c4a8d09ca3762af61e59520943dc26494f8941b";
+		expect(!acc.authenticate("wrong"));
+		expect(eq(logger.logs.back().message, std::string { "Password doesn't match for account[1]!" }));
+	};
+
 	test("Account::authenticate using sessions") = [&injectionFixture] {
 		auto [accountRepository] = injectionFixture.get<AccountRepository>();
 
