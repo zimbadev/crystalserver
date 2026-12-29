@@ -2434,6 +2434,14 @@ Storage = {
 				AstralPowerCounter = 45509,
 				AstralGlyph = 45510,
 				ForbiddenFruit = 193226,
+				-- Powerful imbuements unlocked by each boss, the "storage" values of data/XML/imbuements.xml
+				LadyTenebrisImbuements = 50488,
+				LloydImbuements = 50490,
+				ThornKnightImbuements = 50492,
+				DragonkingImbuements = 50494,
+				HorrorImbuements = 50496,
+				TimeGuardianImbuements = 50498,
+				LastLoreImbuements = 50501,
 			},
 		},
 		U11_40 = { -- update 11.40 - Reserved Storages 45651 - 45850
@@ -2905,7 +2913,7 @@ Storage = {
 					PlagueRootTimer = 46351,
 					IzcandarTimer = 46352,
 					MalofurTimer = 46353,
-					NightmareTimer = 46354,
+					NightmareTimer = 46354, -- also unlocks powerful Vibrancy, see data/XML/imbuements.xml
 					LastBossCurse = 46355,
 				},
 				BurriedCatedralGlobal = {

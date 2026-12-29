@@ -1,14 +1,14 @@
 local bosses = {
 	-- bosses
-	["lady tenebris"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.LadyTenebrisKilled },
-	["the enraged thorn knight"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.ThornKnightKilled },
-	["lloyd"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.LloydKilled },
-	["soul of dragonking zyrtarch"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.DragonkingKilled },
-	["melting frozen horror"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.HorrorKilled },
-	["the time guardian"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianKilled },
-	["the blazing time guardian"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianKilled },
-	["the freezing time guardian"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianKilled },
-	["the last lore keeper"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.LastLoreKilled },
+	["lady tenebris"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.LadyTenebrisKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.LadyTenebrisImbuements },
+	["the enraged thorn knight"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.ThornKnightKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.ThornKnightImbuements },
+	["lloyd"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.LloydKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.LloydImbuements },
+	["soul of dragonking zyrtarch"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.DragonkingKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.DragonkingImbuements },
+	["melting frozen horror"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.HorrorKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.HorrorImbuements },
+	["the time guardian"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianImbuements },
+	["the blazing time guardian"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianImbuements },
+	["the freezing time guardian"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.TimeGuardianImbuements },
+	["the last lore keeper"] = { storage = Storage.Quest.U11_02.ForgottenKnowledge.LastLoreKilled, imbuements = Storage.Quest.U11_02.ForgottenKnowledge.LastLoreImbuements },
 	-- IA interactions
 	["an astral glyph"] = {},
 }
@@ -28,6 +28,7 @@ function bossesForgottenKill.onDeath(creature)
 			else
 				player:setStorageValue(bossConfig.storage, os.time() + 20 * 3600)
 			end
+			player:setStorageValue(bossConfig.imbuements, 1)
 		elseif creature:getName():lower() == "the enraged thorn knight" then
 			player:setStorageValue(Storage.Quest.U11_02.ForgottenKnowledge.PlantCounter, 0)
 			player:setStorageValue(Storage.Quest.U11_02.ForgottenKnowledge.BirdCounter, 0)
