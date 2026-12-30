@@ -5440,7 +5440,7 @@ void ProtocolGame::sendCyclopediaCharacterDefenceStats() {
 	msg.addDouble(0.00);
 	msg.addDouble(dodgeWheel);
 
-	msg.add<uint32_t>(player->getMagicShieldCapacityFlat() * (1 + player->getMagicShieldCapacityPercent()));
+	msg.add<uint32_t>(player->getMagicShieldCapacityFlat() * (100 + player->getMagicShieldCapacityPercent()) / 100);
 	msg.add<uint16_t>(static_cast<uint16_t>(player->getMagicShieldCapacityFlat())); // Direct bonus
 	msg.addDouble(player->getMagicShieldCapacityPercent()); // Percentage bonus
 
@@ -5499,17 +5499,18 @@ void ProtocolGame::sendCyclopediaCharacterMiscStats() {
 	msg.addByte(CYCLOPEDIA_CHARACTERINFO_MISCSTATS);
 	msg.addByte(0x00); // 0x00 Here means 'no error'
 
-	const double momentumTotal = getForgeSkillStat(CONST_SLOT_HEAD) + player->wheel()->getBonusData().momentum;
+	const double momentumWheel = player->wheel()->getBonusData().momentum / 100.0;
+	const double momentumTotal = getForgeSkillStat(CONST_SLOT_HEAD) + momentumWheel;
 	msg.addDouble(momentumTotal);
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_HEAD) - getForgeSkillStat(CONST_SLOT_HEAD, false));
-	msg.addDouble(player->wheel()->getBonusData().momentum);
+	msg.addDouble(momentumWheel);
 	msg.addDouble(0.00);
 
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS));
-	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS), false);
+	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_LEGS) - getForgeSkillStat(CONST_SLOT_LEGS, false));
-	msg.addDouble(0.09);
+	msg.addDouble(0.00);
 
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
 	msg.addDouble(getForgeSkillStat(CONST_SLOT_FEET, false));
@@ -6026,8 +6027,10 @@ void ProtocolGame::sendContainer(uint8_t cid, const std::shared_ptr<Container> &
 		msg.addByte(0x00);
 	} else if (container->getID() == ITEM_STORE_INBOX && !itemsStoreInboxToSend.empty()) {
 		msg.addByte(std::min<uint32_t>(maxItemsToSend, containerSize));
-		for (const auto &item : itemsStoreInboxToSend) {
-			AddItem(msg, item);
+
+		uint32_t i = 0;
+		for (auto it = itemsStoreInboxToSend.begin() + firstIndex, end = itemsStoreInboxToSend.end(); i < maxItemsToSend && it != end; ++it, ++i) {
+			AddItem(msg, *it);
 		}
 	} else {
 		msg.addByte(std::min<uint32_t>(maxItemsToSend, containerSize));
@@ -7712,7 +7715,7 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 		if (it.abilities) {
 			std::ostringstream string;
 			if (it.abilities->magicShieldCapacityFlat > 0) {
-				string.clear();
+				string.str("");
 				string << std::showpos << it.abilities->magicShieldCapacityFlat << std::noshowpos << " and " << it.abilities->magicShieldCapacityPercent << "%";
 				msg.addString(string.str());
 			} else {
@@ -7720,7 +7723,7 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 			}
 
 			if (it.abilities->cleavePercent > 0) {
-				string.clear();
+				string.str("");
 				string << it.abilities->cleavePercent << "%";
 				msg.addString(string.str());
 			} else {
@@ -7728,7 +7731,7 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 			}
 
 			if (it.abilities->reflectFlat[COMBAT_PHYSICALDAMAGE] > 0) {
-				string.clear();
+				string.str("");
 				string << it.abilities->reflectFlat[COMBAT_PHYSICALDAMAGE];
 				msg.addString(string.str());
 			} else {
@@ -7736,7 +7739,7 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 			}
 
 			if (it.abilities->perfectShotDamage > 0) {
-				string.clear();
+				string.str("");
 				string << std::showpos << it.abilities->perfectShotDamage << std::noshowpos << " at range " << unsigned(it.abilities->perfectShotRange);
 				msg.addString(string.str());
 			} else {
@@ -9496,7 +9499,7 @@ void ProtocolGame::parseStartOfflineTraining(NetworkMessage &msg) {
 			break;
 		default:
 			g_logger().error("[ProtocolGame::parseStartOfflineTraining] - Unknown skill type: {}", skillType);
-			break;
+			return;
 	}
 
 	g_game().playerStartOfflineTraining(player->getID(), skill);
