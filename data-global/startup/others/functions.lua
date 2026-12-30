@@ -53,8 +53,10 @@ function loadLuaMapAction(tablename)
 		-- sits on several different items -- action id 100, the unmovable convention --
 		-- the key cannot repeat, so the entry is a list of blocks instead.
 		for _, value in ipairs(blocks.itemPos and { blocks } or blocks) do
-			for i = 1, #value.itemPos do
-				local tile = Tile(value.itemPos[i])
+			-- One position or a list of them. The length of a single one is 0, so it needs wrapping.
+			local positions = value.itemPos.x and { value.itemPos } or value.itemPos
+			for i = 1, #positions do
+				local tile = Tile(positions[i])
 				local item
 				-- Checks if the position is valid
 				if tile then
