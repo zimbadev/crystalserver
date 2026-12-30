@@ -7173,6 +7173,7 @@ void Player::sendUpdateTileItem(const std::shared_ptr<Tile> &updateTile, const P
 void Player::sendRemoveTileThing(const Position &pos, int32_t stackpos) const {
 	if (stackpos != -1 && client) {
 		client->sendRemoveTileThing(pos, stackpos);
+		client->refreshCrowdedTile(pos);
 	}
 }
 
@@ -8992,6 +8993,7 @@ void Player::sendCreatureAppear(const std::shared_ptr<Creature> &creature, const
 
 	client->sendAddCreature(creature, pos, stackpos, isLogin);
 }
+
 void Player::sendCreatureMove(const std::shared_ptr<Creature> &creature, const Position &newPos, int32_t newStackPos, const Position &oldPos, int32_t oldStackPos, bool teleport) const {
 	if (client) {
 		client->sendMoveCreature(creature, newPos, newStackPos, oldPos, oldStackPos, teleport);
@@ -9082,6 +9084,7 @@ void Player::sendCreatureChangeVisible(const std::shared_ptr<Creature> &creature
 			client->sendAddCreature(creature, creature->getPosition(), stackpos, false);
 		} else {
 			client->sendRemoveTileThing(creature->getPosition(), stackpos);
+			client->refreshCrowdedTile(creature->getPosition());
 		}
 	}
 }
