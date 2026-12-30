@@ -42,6 +42,22 @@ function GetFormattedShopCategoryNames(itemsTable)
 	end
 end
 
+-- Check the whole hand-in before removing any of its distinct item types.
+function Npc:takeItems(player, requirements)
+	for itemId, count in pairs(requirements) do
+		if player:getItemCount(itemId) < count then
+			return false
+		end
+	end
+
+	for itemId, count in pairs(requirements) do
+		if not player:removeItem(itemId, count) then
+			return false
+		end
+	end
+	return true
+end
+
 function Npc:getRemainingShopCategories(selectedCategory, itemsTable)
 	local remainingCategories = {}
 	for categoryName, _ in pairs(itemsTable) do
