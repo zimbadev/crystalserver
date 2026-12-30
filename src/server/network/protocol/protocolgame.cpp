@@ -7929,6 +7929,11 @@ void ProtocolGame::sendCreatureTurn(const std::shared_ptr<Creature> &creature, u
 }
 
 void ProtocolGame::sendCreatureSay(const std::shared_ptr<Creature> &creature, SpeakClasses type, const std::string &text, const Position* pos /* = nullptr*/) {
+	// Without the spell words extended opcode the color has to come from the message type
+	if (type == TALKTYPE_SPELL_USE && !acceptsSpellWords) {
+		type = g_configManager().getBoolean(EMOTE_SPELLS) ? TALKTYPE_MONSTER_SAY : TALKTYPE_SAY;
+	}
+
 	NetworkMessage msg;
 	msg.addByte(0xAA);
 
@@ -10483,6 +10488,19 @@ void ProtocolGame::AddShopItem(NetworkMessage &msg, const ShopBlock &shopBlock) 
 void ProtocolGame::parseExtendedOpcode(NetworkMessage &msg) {
 	uint8_t opcode = msg.getByte();
 	const std::string &buffer = msg.getString();
+
+	// The client can tell spells from speech: it gets the spell words as TALKTYPE_SPELL_USE and the color to draw them in
+	static constexpr uint8_t SPELL_WORDS_OPCODE = 121;
+	if (opcode == SPELL_WORDS_OPCODE) {
+		acceptsSpellWords = true;
+
+		NetworkMessage reply;
+		reply.addByte(0x32);
+		reply.addByte(SPELL_WORDS_OPCODE);
+		reply.addString(g_configManager().getBoolean(EMOTE_SPELLS) ? "1" : "0"); // 1 = orange, 0 = yellow
+		writeToOutputBuffer(reply);
+		return;
+	}
 
 	// process additional opcodes via lua script event
 	g_game().parsePlayerExtendedOpcode(player->getID(), opcode, buffer);
