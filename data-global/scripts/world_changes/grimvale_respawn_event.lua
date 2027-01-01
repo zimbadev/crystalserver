@@ -1,6 +1,5 @@
 local grimvaleConfig = {
 	position = { fromPosition = Position(33330, 31670, 7), toPosition = Position(33350, 31690, 7) },
-	spawnDay = 13,
 }
 
 local function createRandomMonster(position, availableMonsters)
@@ -32,8 +31,13 @@ end
 
 local grimvaleRespawnEvent = GlobalEvent("GrimvaleRespawnEvent")
 
+-- The full moon's dates are in data/XML/events.xml ("full_moon").
+local function isFullMoon()
+	return EventsScheduler.isActive("full_moon")
+end
+
 function grimvaleRespawnEvent.onStartup()
-	spawnMonsters(grimvaleConfig.spawnDay == tonumber(os.date("%d")) and { "wereboar", "werebadger" } or { "bandit", "badger", "blue butterfly", "yellow butterfly" })
+	spawnMonsters(isFullMoon() and { "wereboar", "werebadger" } or { "bandit", "badger", "blue butterfly", "yellow butterfly" })
 	return true
 end
 

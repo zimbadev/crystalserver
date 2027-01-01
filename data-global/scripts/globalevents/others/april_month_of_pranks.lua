@@ -1,5 +1,3 @@
-local EVENT_FROM, EVENT_TO = { month = 4, day = 1 }, { month = 4, day = 15 }
-
 local WAVE_SIZE = 50
 local CHANCE = 2
 
@@ -17,15 +15,17 @@ local cities = {
 	{ name = "Port Hope", fromPos = Position(32515, 32724, 7), toPos = Position(32708, 32810, 7) },
 }
 
-local function inRange(from, to)
-	local d = os.date("*t")
-	local value = d.month * 100 + d.day
-	return value >= from.month * 100 + from.day and value <= to.month * 100 + to.day
+-- The dates are in data/XML/events.xml ("april_month_of_pranks").
+local function inRange()
+	return EventsScheduler.isActive("april_month_of_pranks")
 end
+
+-- The raids check the schedule every hour.
+EventCommands["april_month_of_pranks"] = { live = true }
 
 local jesterStartup = GlobalEvent("UndeadJesterStartup")
 function jesterStartup.onStartup()
-	if inRange(EVENT_FROM, EVENT_TO) then
+	if inRange() then
 		local d = os.date("*t")
 		print(string.format("[%04d-%02d-%02d %02d:%02d:%02d.000] [info] [World Change] April Month of Pranks is active.", d.year, d.month, d.day, d.hour, d.min, d.sec))
 	end
@@ -44,7 +44,7 @@ end
 
 local jesterRaid = GlobalEvent("UndeadJesterRaid")
 function jesterRaid.onThink(interval)
-	if not inRange(EVENT_FROM, EVENT_TO) then
+	if not inRange() then
 		return true
 	end
 

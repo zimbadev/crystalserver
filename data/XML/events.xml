@@ -1,22 +1,93 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The event schedule. Each <event> is one window; entries that share an id are one event.
+	  startdate="12/12" enddate="01/01"            every year (an end before the start ends next year)
+	  day="12" days="3" months="1,2,4-8,11,12"     every listed month (all months without months)
+	  weekday="friday" week="2" days="7" months="3,10"   from the n-th weekday of the month
+	  startdate="01/08/2025" enddate="01/15/2025"  once (00:00 -> 23:59:59 unless starthour/endhour)
+	Repeating windows run from server save to server save. rewarddays = reward period after the end,
+	hidden="1" = never on the client calendar, enabled="0" = switched off.
+	Scripts ask EventsScheduler.isActive("<id>") instead of checking dates themselves.
+	The client calendar is data/XML/events_calendar.xml, written at startup.
+-->
 <events>
-	<event name="Eexample 1" startdate="01/01/2024" enddate="12/31/2024">
-		<ingame exprate="100" lootrate="100" bosslootrate="100" spawnrate="100" skillrate="100"/>
-		<description
-			description="Eexample 1 description double exp and a half, double loot !chance!, regular spawn and double skill"/>
-		<colors colordark="#235c00" colorlight="#2d7400"/>
-		<details displaypriority="6" isseasonal="0" specialevent="0"/>
+	<event id="a_piece_of_cake" name="A Piece of Cake" startdate="02/21" enddate="02/26" rewarddays="7">
+		<description description="World Quest: Cake Golems raid the cities. Deliver sweet substances, lure golems into the extraction machines and eat the cake on Cake Keep Isle."/>
+		<colors colordark="#8a4560" colorlight="#d77b9b"/>
+		<details displaypriority="8" isseasonal="0" specialevent="0"/>
 	</event>
-	<event name="Eexample 2" startdate="01/01/2024" enddate="12/31/2024" script="">
-		<ingame exprate="100" lootrate="100" bosslootrate="100" spawnrate="100" skillrate="100"/>
-		<description
-			description="Eexample 2 description 50% less exp, triple loot !chance!, 50% faster spawn and regular skill"/>
-		<colors colordark="#735D10" colorlight="#8B6D05"/>
-		<details displaypriority="6" isseasonal="0" specialevent="0"/>
+	<event id="christmas" name="Christmas" startdate="12/12" enddate="01/01">
+		<description description="Santa Claus and his messengers visit the major cities. Grynch Clan goblins raid the cities from Dec 20 to Dec 28."/>
+		<colors colordark="#7b241c" colorlight="#c0392b"/>
+		<details displaypriority="4" isseasonal="1" specialevent="0"/>
 	</event>
-	<event name="Double Fiendish Weekend" startdate="01/08/2025" enddate="01/15/2025">
-		<ingame fiendishrate="200" />
-		<colors colordark="#735D10" colorlight="#8B6D05" />
-		<description description="Find more Fiendish monsters on the map. Double Fiendish Rate: 200%" />
+	<event id="christmas_raids" name="Grynch Clan Raids" startdate="12/20" enddate="12/29" hidden="1"/>
+	<event id="halloween" name="Halloween" startdate="10/31" enddate="11/04">
+		<description description="The Halloween Hare and the Mutated Pumpkin west of Darashia."/>
+		<colors colordark="#9a5216" colorlight="#e67e22"/>
+		<details displaypriority="4" isseasonal="1" specialevent="0"/>
 	</event>
+	<event id="halloween_hare" name="Halloween Hare" startdate="10/31" enddate="11/01" hidden="1"/>
+	<event id="april_month_of_pranks" name="Month of Pranks" startdate="04/01" enddate="04/16">
+		<description description="Undead Jesters haunt the cities from Apr 1 to Apr 15."/>
+		<colors colordark="#5b2c6f" colorlight="#8e44ad"/>
+		<details displaypriority="4" isseasonal="1" specialevent="0"/>
+	</event>
+	<event id="flower_month" name="Flower Month" startdate="06/01" enddate="07/01">
+		<description description="Rosemarie visits Tiquanda and dryads raid the forests."/>
+		<colors colordark="#93285d" colorlight="#e84393"/>
+		<details displaypriority="4" isseasonal="1" specialevent="0"/>
+	</event>
+	<event id="the_first_dragon" name="The First Dragon" startdate="01/14" enddate="02/12">
+		<description description="World Quest: Tamoril in Yalahar sends you after the four Archfoes and the First Dragon. The quest can only be started now."/>
+		<colors colordark="#641e16" colorlight="#a93226"/>
+		<details displaypriority="8" isseasonal="0" specialevent="0"/>
+	</event>
+	<event id="hot_cuisine" name="Hot Cuisine" startdate="08/01" enddate="09/01">
+		<description description="Jean Pierre near the Blue Djinn Fortress teaches the Hot Cuisine recipes."/>
+		<colors colordark="#873600" colorlight="#d35400"/>
+		<details displaypriority="3" isseasonal="1" specialevent="0"/>
+	</event>
+	<event id="full_moon" name="Full Moon" day="12" days="3">
+		<description description="Full moon on Grimvale: werecreatures roam and Feroxa may rise."/>
+		<colors colordark="#34495e" colorlight="#5d6d7e"/>
+		<details displaypriority="5" isseasonal="0" specialevent="0"/>
+	</event>
+	<!-- the Chyllfroest area (Tinder Box quest) is open in this window; not a calendar event -->
+	<event id="chyllfroest" name="Chyllfroest" startdate="04/01" enddate="05/01" hidden="1"/>
+	<!-- Bonus weekends: Global announces each one a few weeks ahead; these repeat its pattern every year
+	     (first Friday of the month, Friday to Monday server save; the Christmas XP/Skill Event Dec 23 to 29). -->
+	<event id="xp_skill_event" name="XP/Skill Event" weekday="friday" week="1" days="3" months="3,5,7,9">
+		<ingame exprate="200" skillrate="200"/>
+		<description description="Double experience and skill progression."/>
+		<colors colordark="#b9770e" colorlight="#f39c12"/>
+		<details displaypriority="9" isseasonal="0" specialevent="0"/>
+	</event>
+	<event id="xp_skill_event" name="XP/Skill Event" weekday="friday" week="3" days="3" months="11">
+		<ingame exprate="200" skillrate="200"/>
+		<description description="Double experience and skill progression."/>
+		<colors colordark="#b9770e" colorlight="#f39c12"/>
+		<details displaypriority="9" isseasonal="0" specialevent="0"/>
+	</event>
+	<event id="xp_skill_event" name="XP/Skill Event" startdate="12/23" enddate="12/29">
+		<ingame exprate="200" skillrate="200"/>
+		<description description="Double experience and skill progression."/>
+		<colors colordark="#b9770e" colorlight="#f39c12"/>
+		<details displaypriority="9" isseasonal="0" specialevent="0"/>
+	</event>
+	<event id="double_skill_event" name="Double Skill Event" weekday="friday" week="1" days="3" months="6">
+		<ingame skillrate="200"/>
+		<description description="Double skill progression."/>
+		<colors colordark="#b9770e" colorlight="#f39c12"/>
+		<details displaypriority="9" isseasonal="0" specialevent="0"/>
+	</event>
+	<event id="rapid_respawn" name="Rapid Respawn" weekday="friday" week="1" days="3" months="2,6,8,12">
+		<ingame spawnrate="500"/>
+		<description description="Creatures respawn five times faster."/>
+		<colors colordark="#0e6655" colorlight="#16a085"/>
+		<details displaypriority="9" isseasonal="0" specialevent="0"/>
+	</event>
+	<!-- Other rates for a one-off entry: lootrate, bosslootrate, fiendishrate, influencedrate, e.g.
+	<event name="Double Loot" startdate="MM/DD/YYYY" enddate="MM/DD/YYYY"><ingame lootrate="200"/> ... </event>
+	<event name="Double Fiendish Weekend" startdate="MM/DD/YYYY" enddate="MM/DD/YYYY"><ingame fiendishrate="200"/> ... </event> -->
 </events>

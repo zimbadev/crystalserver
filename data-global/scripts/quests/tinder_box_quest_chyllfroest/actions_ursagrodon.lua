@@ -1,3 +1,8 @@
+-- Chyllfroest is open during "chyllfroest" (data/XML/events.xml).
+local function chyllfroestOpen()
+	return EventsScheduler.isActive("chyllfroest")
+end
+
 local config = {
 	item1 = 20358,
 	item2 = 20359,
@@ -21,9 +26,8 @@ local ursagrodon = Action()
 
 function ursagrodon.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	local rand = math.random(1, 100)
-	local currentDate = os.date("*t")
 
-	if currentDate.month < 4 or currentDate.month > 5 or (currentDate.month == 5 and currentDate.day > 1) then
+	if not chyllfroestOpen() then
 		return player:sendCancelMessage("This can only be used between 1st of April and 1st of May.")
 	end
 
