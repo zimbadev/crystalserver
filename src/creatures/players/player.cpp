@@ -13248,6 +13248,9 @@ void Player::addWeaponProficiencyExperience(const std::shared_ptr<MonsterType> &
 				case BosstiaryRarity_t::RARITY_NEMESIS:
 					addProficiencyExperience = 15000;
 					break;
+				case BosstiaryRarity_t::BOSS_INVALID:
+					// A boss without a Bosstiary entry gives no proficiency progress.
+					break;
 				default:
 					g_logger().error("[{}] Monster {} Invalid bosstiaryRace value: {}.", __FUNCTION__, mType->name, bosstiaryRace);
 					addProficiencyExperience = 0;
