@@ -1367,6 +1367,36 @@ function Monster:resetHatredDamageMultiplier()
 	self:getSoulWarKV():remove("burning-hatred-empowered")
 end
 
+local splinterOfMadnessStages = {
+	["Lesser Splinter of Madness"] = "Greater Splinter of Madness",
+	["Greater Splinter of Madness"] = "Mighty Splinter of Madness",
+}
+
+-- setType does not call the onSpawn of the new type, so each stage starts the timer of the next one
+function Monster:startSplinterOfMadnessTimer()
+	addEvent(function(monsterId)
+		local splinter = Monster(monsterId)
+		if not splinter then
+			return
+		end
+
+		local nextStage = splinterOfMadnessStages[splinter:getName()]
+		if nextStage then
+			splinter:setType(nextStage, true)
+			splinter:startSplinterOfMadnessTimer()
+			return
+		end
+
+		splinter:say("Goshnar's Megalomania feeds on its own madness and becomes stronger!", TALKTYPE_MONSTER_SAY, 0, 0, Position(34091, 31026, 9))
+		splinter:remove()
+		local boss = Creature("Goshnar's Megalomania")
+		if boss then
+			boss:increaseHatredDamageMultiplier(5)
+			logger.debug("Goshnar's Megalomania has increased its damage multiplier by 5.")
+		end
+	end, 2 * 60 * 1000, self:getId())
+end
+
 function Position:increaseNecromaticMegalomaniaStrength()
 	local tile = Tile(self)
 	if tile then
