@@ -21,7 +21,17 @@
 #include "lua/functions/lua_functions_loader.hpp"
 #include "lua/scripts/script_environment.hpp"
 #include "lua/global/lua_timer_event_descr.hpp"
+#include "game/game.hpp"
+#include "game/scheduling/dispatcher.hpp"
 #include "lib/di/container.hpp"
+
+namespace {
+	constexpr auto GARBAGE_SLICE_BUDGET = std::chrono::milliseconds(2);
+	constexpr uint32_t GARBAGE_SLICE_INTERVAL_MS = 50;
+	// One piece of a cycle can't be split, and it grows with the garbage since the last cycle. So the cycles follow the
+	// amount of garbage and not the clock: the less there is, the shorter that piece.
+	constexpr int GARBAGE_GROWTH_KB = 4096;
+}
 
 bool LuaEnvironment::shuttingDown = false;
 
@@ -86,6 +96,8 @@ bool LuaEnvironment::closeState() {
 	timerEvents.clear();
 	cacheFiles.clear();
 
+	garbageCycle.reset();
+	garbageStartKb = 0;
 	lua_close(luaState);
 	luaState = nullptr;
 	return true;
@@ -178,4 +190,42 @@ void LuaEnvironment::collectGarbage() const {
 
 		collecting = false;
 	}
+}
+
+bool LuaEnvironment::canRunGarbageSlice() const {
+	// The dispatcher still runs events for a while after Game::shutdown, when the Lua state may already be closing.
+	return luaState && g_game().getGameState() != GAME_STATE_SHUTDOWN;
+}
+
+void LuaEnvironment::checkGarbage() {
+	if (!canRunGarbageSlice()) {
+		return;
+	}
+
+	if (garbageCycle.running()) {
+		if (garbageSliceEventId == 0) {
+			runGarbageSlice(); // its next slice got lost
+		}
+	} else if (lua_gc(luaState, LUA_GCCOUNT, 0) >= garbageStartKb) {
+		garbageCycle.start(luaState);
+		runGarbageSlice();
+	}
+}
+
+void LuaEnvironment::runGarbageSlice() {
+	garbageSliceEventId = 0;
+	if (!canRunGarbageSlice() || !garbageCycle.running()) {
+		return;
+	}
+
+	if (!garbageCycle.runSlice(luaState, GARBAGE_SLICE_BUDGET)) {
+		garbageSliceEventId = g_dispatcher().scheduleEvent(
+			GARBAGE_SLICE_INTERVAL_MS, [] { g_luaEnvironment().runGarbageSlice(); }, "LuaEnvironment::runGarbageSlice"
+		);
+		return;
+	}
+
+	const auto &report = garbageCycle.report();
+	garbageStartKb = report.heapAfterKb + GARBAGE_GROWTH_KB;
+	g_logger().debug("[LuaEnvironment] garbage cycle: {} slices, {:.1f} ms in total, longest {:.1f} ms, heap {} KB -> {} KB", report.slices, report.totalUs / 1000.0, report.longestUs / 1000.0, report.heapBeforeKb, report.heapAfterKb);
 }
