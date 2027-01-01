@@ -30,7 +30,7 @@ local crystalsChance = {
 	[27503] = 1, -- Large Crystal
 	[27505] = 5, -- Medium Crystal
 	[14831] = 5, -- Medium Crystal
-	[28705] = 7, -- Small Crystal
+	[27507] = 7, -- Small Crystal
 }
 
 local function createCrystal(crystalId, player)
