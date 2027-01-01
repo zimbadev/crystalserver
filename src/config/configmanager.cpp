@@ -92,6 +92,8 @@ bool ConfigManager::load() {
 	loadBoolConfig(L, ALLOW_LURE_CREATURES, "allowLureCreatures", true);
 	loadBoolConfig(L, ALLOW_RELOAD, "allowReload", false);
 	loadBoolConfig(L, ALWAYS_MOUNT_LOGIN, "playerAlwaysLoginMounted", false);
+	loadBoolConfig(L, AREA_AMBIENCE_ENABLE, "areaAmbienceEnable", true);
+	loadBoolConfig(L, AREA_MUSIC_ENABLE, "areaMusicEnable", true);
 	loadBoolConfig(L, AUTOBANK, "autoBank", false);
 	loadBoolConfig(L, AUTOLOOT, "autoLoot", false);
 	loadBoolConfig(L, BEDS_ONLY_PREMIUM, "bedsOnlyPremium", true);
@@ -262,6 +264,8 @@ bool ConfigManager::load() {
 	loadIntConfig(L, ACTIONS_DELAY_INTERVAL, "timeBetweenActions", 200);
 	loadIntConfig(L, ADVENTURERSBLESSING_LEVEL, "adventurersBlessingLevel", 21);
 	loadIntConfig(L, ANIMUS_MASTERY_MONSTERS_TO_INCREASE_XP_MULTIPLIER, "animusMasteryMonstersToIncreaseXpMultiplier", 10);
+	loadIntConfig(L, AREA_MUSIC_COOLDOWN_MAX_SEC, "areaMusicCooldownMaxSec", 1200);
+	loadIntConfig(L, AREA_MUSIC_COOLDOWN_MIN_SEC, "areaMusicCooldownMinSec", 600);
 	loadIntConfig(L, AUGMENT_INCREASED_DAMAGE_PERCENT, "augmentIncreasedDamagePercent", 5);
 	loadIntConfig(L, AUGMENT_POWERFUL_IMPACT_PERCENT, "augmentPowerfulImpactPercent", 10);
 	loadIntConfig(L, AUGMENT_STRONG_IMPACT_PERCENT, "augmentStrongImpactPercent", 7);

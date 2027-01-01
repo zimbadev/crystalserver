@@ -181,6 +181,11 @@ for _, sid in ipairs(sortedKeys(DiscoveryGeometry.approx or {})) do
 	})
 end
 
+-- The same footprints feed the C++ area index (area music, city ambience): data/scripts/lib/world_areas.lua.
+if WorldAreas and WorldAreas.register then
+	WorldAreas.register(SUBAREA_LIST)
+end
+
 local sessions = {} -- guid -> { subId, def, pois = { {x, y, z, found} }, foundCount, completed }
 
 -- ===== Area donations -> "Improved Respawn Rate" (0xDD sub 9) =====
