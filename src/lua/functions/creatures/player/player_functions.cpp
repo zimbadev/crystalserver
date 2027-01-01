@@ -28,6 +28,7 @@
 #include "creatures/players/cyclopedia/player_cyclopedia.hpp"
 #include "creatures/players/cyclopedia/player_title.hpp"
 #include "creatures/players/animus_mastery/animus_mastery.hpp"
+#include "creatures/players/daily_reward/daily_reward.hpp"
 #include "creatures/players/player.hpp"
 #include "creatures/players/vip/player_vip.hpp"
 #include "creatures/players/vocations/vocation.hpp"
@@ -101,6 +102,15 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getRerollTasks", PlayerFunctions::luaPlayerGetRerollTasks);
 	Lua::registerMethod(L, "Player", "addRerollTasks", PlayerFunctions::luaPlayerAddRerollTasks);
 	Lua::registerMethod(L, "Player", "removeRerollTasks", PlayerFunctions::luaPlayerRemoveRerollTasks);
+	Lua::registerMethod(L, "Player", "getCosmeticTokens", PlayerFunctions::luaPlayerGetCosmeticTokens);
+	Lua::registerMethod(L, "Player", "addCosmeticTokens", PlayerFunctions::luaPlayerAddCosmeticTokens);
+	Lua::registerMethod(L, "Player", "removeCosmeticTokens", PlayerFunctions::luaPlayerRemoveCosmeticTokens);
+	Lua::registerMethod(L, "Player", "getCollectionTokens", PlayerFunctions::luaPlayerGetCollectionTokens);
+	Lua::registerMethod(L, "Player", "setCollectionTokens", PlayerFunctions::luaPlayerSetCollectionTokens);
+	Lua::registerMethod(L, "Player", "getJokerTokens", PlayerFunctions::luaPlayerGetJokerTokens);
+	Lua::registerMethod(L, "Player", "setJokerTokens", PlayerFunctions::luaPlayerSetJokerTokens);
+	Lua::registerMethod(L, "Player", "getStreakLevel", PlayerFunctions::luaPlayerGetStreakLevel);
+	Lua::registerMethod(L, "Player", "setStreakLevel", PlayerFunctions::luaPlayerSetStreakLevel);
 	Lua::registerMethod(L, "Player", "getSoulsealsPoints", PlayerFunctions::luaPlayerGetSoulsealsPoints);
 	Lua::registerMethod(L, "Player", "addSoulsealsPoints", PlayerFunctions::luaPlayerAddSoulsealsPoints);
 	Lua::registerMethod(L, "Player", "removeSoulsealsPoints", PlayerFunctions::luaPlayerRemoveSoulsealsPoints);
@@ -155,10 +165,6 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getRewardList", PlayerFunctions::luaPlayerGetRewardList);
 
 	Lua::registerMethod(L, "Player", "setDailyReward", PlayerFunctions::luaPlayerSetDailyReward);
-	Lua::registerMethod(L, "Player", "getCollectionTokens", PlayerFunctions::luaPlayerGetCollectionTokens);
-	Lua::registerMethod(L, "Player", "setCollectionTokens", PlayerFunctions::luaPlayerSetCollectionTokens);
-	Lua::registerMethod(L, "Player", "getJokerTokens", PlayerFunctions::luaPlayerGetJokerTokens);
-	Lua::registerMethod(L, "Player", "setJokerTokens", PlayerFunctions::luaPlayerSetJokerTokens);
 
 	Lua::registerMethod(L, "Player", "sendInventory", PlayerFunctions::luaPlayerSendInventory);
 	Lua::registerMethod(L, "Player", "sendLootStats", PlayerFunctions::luaPlayerSendLootStats);
@@ -384,6 +390,10 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "setStaminaXpBoost", PlayerFunctions::luaPlayerSetStaminaXpBoost);
 	Lua::registerMethod(L, "Player", "getXpBoostTime", PlayerFunctions::luaPlayerGetXpBoostTime);
 	Lua::registerMethod(L, "Player", "setXpBoostTime", PlayerFunctions::luaPlayerSetXpBoostTime);
+	Lua::registerMethod(L, "Player", "getDailyXpBoostPercent", PlayerFunctions::luaPlayerGetDailyXpBoostPercent);
+	Lua::registerMethod(L, "Player", "setDailyXpBoostPercent", PlayerFunctions::luaPlayerSetDailyXpBoostPercent);
+	Lua::registerMethod(L, "Player", "getDailyXpBoostTime", PlayerFunctions::luaPlayerGetDailyXpBoostTime);
+	Lua::registerMethod(L, "Player", "setDailyXpBoostTime", PlayerFunctions::luaPlayerSetDailyXpBoostTime);
 
 	Lua::registerMethod(L, "Player", "getIdleTime", PlayerFunctions::luaPlayerGetIdleTime);
 	Lua::registerMethod(L, "Player", "getFreeBackpackSlots", PlayerFunctions::luaPlayerGetFreeBackpackSlots);
@@ -400,6 +410,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "avatarTimer", PlayerFunctions::luaPlayerAvatarTimer);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalArea", PlayerFunctions::luaPlayerGetWheelSpellAdditionalArea);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalTarget", PlayerFunctions::luaPlayerGetWheelSpellAdditionalTarget);
+	Lua::registerMethod(L, "Player", "getWheelSpellChainRange", PlayerFunctions::luaPlayerGetWheelSpellChainRange);
 	Lua::registerMethod(L, "Player", "getWheelSpellAdditionalDuration", PlayerFunctions::luaPlayerGetWheelSpellAdditionalDuration);
 	Lua::registerMethod(L, "Player", "wheelUnlockScroll", PlayerFunctions::luaPlayerWheelUnlockScroll);
 
@@ -1180,6 +1191,113 @@ int PlayerFunctions::luaPlayerRemoveRerollTasks(lua_State* L) {
 	return 1;
 }
 
+int PlayerFunctions::luaPlayerGetCosmeticTokens(lua_State* L) {
+	// player:getCosmeticTokens()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player == nullptr) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_pushnumber(L, static_cast<lua_Number>(player->getCosmeticTokens()));
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerAddCosmeticTokens(lua_State* L) {
+	// player:addCosmeticTokens(amount)
+	if (const auto &player = Lua::getUserdataShared<Player>(L, 1)) {
+		const auto tokens = Lua::getNumber<uint32_t>(L, 2);
+		player->addCosmeticTokens(tokens);
+		lua_pushnumber(L, static_cast<lua_Number>(tokens));
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerRemoveCosmeticTokens(lua_State* L) {
+	// player:removeCosmeticTokens(amount)
+	// Returns false when the balance is too low (nothing is removed then)
+	if (const auto &player = Lua::getUserdataShared<Player>(L, 1)) {
+		Lua::pushBoolean(L, player->removeCosmeticTokens(Lua::getNumber<uint32_t>(L, 2)));
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetCollectionTokens(lua_State* L) {
+	// player:getCollectionTokens()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, player->getCollectionTokens());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetCollectionTokens(lua_State* L) {
+	// player:setCollectionTokens(value)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		player->setCollectionTokens(Lua::getNumber<uint32_t>(L, 2));
+		Lua::pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetJokerTokens(lua_State* L) {
+	// player:getJokerTokens()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, player->getJokerTokens());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetJokerTokens(lua_State* L) {
+	// player:setJokerTokens(value)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		player->setJokerTokens(Lua::getNumber<uint32_t>(L, 2));
+		Lua::pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetStreakLevel(lua_State* L) {
+	// player:getStreakLevel()
+	// Kept in this fork although upstream dropped it: login.lua calls player:setStreakLevel for new
+	// characters (startStreakLevel). Backed by the C++ module; setStreakLevel refuses a decrease.
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, g_dailyRewards().getStreakLevel(player));
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetStreakLevel(lua_State* L) {
+	// player:setStreakLevel(value)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		g_dailyRewards().setStreakLevel(player, Lua::getNumber<uint32_t>(L, 2));
+		Lua::pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
 int PlayerFunctions::luaPlayerGetSoulsealsPoints(lua_State* L) {
 	// player:getSoulsealsPoints()
 	const auto &player = Lua::getUserdataShared<Player>(L, 1);
@@ -1696,52 +1814,6 @@ int PlayerFunctions::luaPlayerSetDailyReward(lua_State* L) {
 	const auto &player = Lua::getUserdataShared<Player>(L, 1);
 	if (player) {
 		player->setDailyReward(Lua::getNumber<uint8_t>(L, 2));
-		Lua::pushBoolean(L, true);
-	} else {
-		lua_pushnil(L);
-	}
-	return 1;
-}
-
-int PlayerFunctions::luaPlayerGetCollectionTokens(lua_State* L) {
-	// player:getCollectionTokens()
-	const auto &player = Lua::getUserdataShared<Player>(L, 1);
-	if (player) {
-		lua_pushnumber(L, player->getCollectionTokens());
-	} else {
-		lua_pushnil(L);
-	}
-	return 1;
-}
-
-int PlayerFunctions::luaPlayerSetCollectionTokens(lua_State* L) {
-	// player:setCollectionTokens(value)
-	const auto &player = Lua::getUserdataShared<Player>(L, 1);
-	if (player) {
-		player->setCollectionTokens(Lua::getNumber<uint32_t>(L, 2));
-		Lua::pushBoolean(L, true);
-	} else {
-		lua_pushnil(L);
-	}
-	return 1;
-}
-
-int PlayerFunctions::luaPlayerGetJokerTokens(lua_State* L) {
-	// player:getJokerTokens()
-	const auto &player = Lua::getUserdataShared<Player>(L, 1);
-	if (player) {
-		lua_pushnumber(L, player->getJokerTokens());
-	} else {
-		lua_pushnil(L);
-	}
-	return 1;
-}
-
-int PlayerFunctions::luaPlayerSetJokerTokens(lua_State* L) {
-	// player:setJokerTokens(value)
-	const auto &player = Lua::getUserdataShared<Player>(L, 1);
-	if (player) {
-		player->setJokerTokens(Lua::getNumber<uint32_t>(L, 2));
 		Lua::pushBoolean(L, true);
 	} else {
 		lua_pushnil(L);
@@ -4069,9 +4141,15 @@ int PlayerFunctions::luaPlayerGetClient(lua_State* L) {
 	// player:getClient()
 	const auto &player = Lua::getUserdataShared<Player>(L, 1);
 	if (player) {
-		lua_createtable(L, 0, 2);
+		lua_createtable(L, 0, 4);
 		Lua::setField(L, "version", player->getProtocolVersion());
 		Lua::setField(L, "os", player->getOperatingSystem());
+		// 15.40: u32 client version (1530 / 1533 / 1540) and a ready flag for the layouts that changed.
+		// The flag is pushed as a REAL boolean, not via Lua::setField, which only has number and string
+		// overloads -- a 0 arriving from the number overload would still be truthy in Lua.
+		Lua::setField(L, "clientVersion", player->getClientVersion());
+		lua_pushboolean(L, player->isWinter2026());
+		lua_setfield(L, -2, "winter2026");
 	} else {
 		lua_pushnil(L);
 	}
@@ -4515,6 +4593,57 @@ int PlayerFunctions::luaPlayerGetXpBoostTime(lua_State* L) {
 	const auto &player = Lua::getUserdataShared<Player>(L, 1);
 	if (player) {
 		lua_pushnumber(L, player->getXpBoostTime());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetDailyXpBoostPercent(lua_State* L) {
+	// player:getDailyXpBoostPercent()
+	// Percent of the daily reward XP boost, 0 when no boost time is left
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, player->getDailyXpBoostPercent());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetDailyXpBoostPercent(lua_State* L) {
+	// player:setDailyXpBoostPercent(value)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		const uint16_t percent = Lua::getNumber<uint16_t>(L, 2);
+		player->setDailyXpBoostPercent(percent);
+		player->sendStats();
+		Lua::pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetDailyXpBoostTime(lua_State* L) {
+	// player:getDailyXpBoostTime()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		lua_pushnumber(L, player->getDailyXpBoostTime());
+	} else {
+		lua_pushnil(L);
+	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerSetDailyXpBoostTime(lua_State* L) {
+	// player:setDailyXpBoostTime(timeLeft)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (player) {
+		const uint16_t timeLeft = Lua::getNumber<uint16_t>(L, 2);
+		player->setDailyXpBoostTime(timeLeft);
+		player->sendStats();
+		Lua::pushBoolean(L, true);
 	} else {
 		lua_pushnil(L);
 	}
@@ -5326,6 +5455,27 @@ int PlayerFunctions::luaPlayerGetWheelSpellAdditionalTarget(lua_State* L) {
 	}
 
 	lua_pushnumber(L, player->wheel()->getSpellAdditionalTarget(spellName));
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerGetWheelSpellChainRange(lua_State* L) {
+	// player:getWheelSpellChainRange(spellname)
+	// Extra launch and jump range of a chain spell from a socketed gem's chain augment (Winter Update 2026)
+	const auto &player = Lua::getUserdataShared<Player>(L, 1);
+	if (!player) {
+		Lua::reportErrorFunc(Lua::getErrorDesc(LUA_ERROR_PLAYER_NOT_FOUND));
+		Lua::pushBoolean(L, false);
+		return 0;
+	}
+
+	const auto spellName = Lua::getString(L, 2);
+	if (spellName.empty()) {
+		Lua::reportErrorFunc("Spell name is empty");
+		Lua::pushBoolean(L, false);
+		return 0;
+	}
+
+	lua_pushnumber(L, player->wheel()->getSpellChainRange(spellName));
 	return 1;
 }
 
@@ -6322,7 +6472,7 @@ int PlayerFunctions::luaPlayerSetBountyActiveTask(lua_State* L) {
 		bountyData.activeTask.requiredKills = Lua::getNumber<uint16_t>(L, 3);
 		bountyData.activeTask.currentKills = Lua::getNumber<uint16_t>(L, 4, 0);
 		bountyData.activeTask.rewardExp = Lua::getNumber<uint32_t>(L, 5, 0);
-		bountyData.activeTask.rewardBountyPoints = Lua::getNumber<uint8_t>(L, 6, 0);
+		bountyData.activeTask.rewardBountyPoints = Lua::getNumber<uint16_t>(L, 6, 0);
 		bountyData.activeTask.taskGrade = static_cast<BountyTaskGrade_t>(Lua::getNumber<uint8_t>(L, 7, 0));
 		bountyData.activeTask.difficulty = static_cast<BountyTaskDifficulty_t>(Lua::getNumber<uint8_t>(L, 8, 0));
 		Lua::pushBoolean(L, true);
@@ -6355,7 +6505,7 @@ int PlayerFunctions::luaPlayerAddBountyCreature(lua_State* L) {
 		creature.requiredKills = Lua::getNumber<uint16_t>(L, 3);
 		creature.currentKills = Lua::getNumber<uint16_t>(L, 4, 0);
 		creature.rewardExp = Lua::getNumber<uint32_t>(L, 5, 0);
-		creature.rewardBountyPoints = Lua::getNumber<uint8_t>(L, 6, 0);
+		creature.rewardBountyPoints = Lua::getNumber<uint16_t>(L, 6, 0);
 		creature.claimRewardType = static_cast<BountyClaimRewardType_t>(Lua::getNumber<uint8_t>(L, 7, 0));
 		creature.taskGrade = static_cast<BountyTaskGrade_t>(Lua::getNumber<uint8_t>(L, 8, 0));
 		creature.taskIndex = static_cast<uint8_t>(bountyData.currentCreaturesList.size());

@@ -377,7 +377,6 @@ public:
 
 	void setDailyReward(uint8_t reward);
 	uint8_t getDailyReward() const;
-
 	uint32_t getCollectionTokens() const;
 	void setCollectionTokens(uint32_t value);
 	uint32_t getJokerTokens() const;
@@ -462,6 +461,10 @@ public:
 	bool isOldProtocol() const;
 
 	uint32_t getProtocolVersion() const;
+	// u32 client version of the login packet (1530 or 1533); 0 without a connection
+	uint32_t getClientVersion() const;
+	// True while a 15.33 (Winter Update 2026) client is connected
+	bool isWinter2026() const;
 
 	bool hasSecureMode() const;
 
@@ -533,6 +536,10 @@ public:
 	void disconnect() const;
 
 	uint32_t getIP() const;
+	// IP of the last successful login; stays valid after the client detaches (getIP() then returns 0)
+	uint32_t getLastIP() const {
+		return lastIP;
+	}
 
 	bool isDisconnected() const {
 		return getIP() == 0;
@@ -697,6 +704,14 @@ public:
 	}
 	const Position &getSpellAimPosition() const {
 		return m_spellAimPosition;
+	}
+	// 15.33: aim mode of the last say packet, set per action button by the client
+	// (0 = facing direction, 1 = cursor tile, 2 = crosshair tile, 3 = towards the selected target).
+	void setSpellAimMode(uint8_t aimMode) {
+		m_spellAimMode = aimMode;
+	}
+	uint8_t getSpellAimMode() const {
+		return m_spellAimMode;
 	}
 
 	// Vocation Adjustment: Mana Buffer (Sorcerer/Druid) -- gates the 25% max-mana tax to once per 2s.
@@ -1335,6 +1350,14 @@ public:
 
 	uint16_t getXpBoostTime() const;
 
+	// Daily reward XP boost (15.33). It is separate from the store boost above: both are added while active.
+	uint16_t getDailyXpBoostPercent() const;
+	void setDailyXpBoostPercent(uint16_t percent);
+	uint16_t getDailyXpBoostTime() const;
+	void setDailyXpBoostTime(uint16_t timeLeft);
+	// Reads the daily reward XP boost from the player KV (called while the player is loaded)
+	void loadDailyXpBoost();
+
 	int32_t getIdleTime() const;
 
 	void setTraining(bool value);
@@ -1399,6 +1422,7 @@ public:
 	bool canAutoWalk(const Position &toPosition, const std::function<void()> &function, uint32_t delay = 500);
 
 	void sendMessageDialog(const std::string &message) const;
+	// Daily Reward (moved out of the Lua module into the source with the Winter Update 2026 port)
 	void sendDailyRewardCollectionState(uint8_t state) const;
 	void sendDailyRewardCollectionResource(uint8_t resourceType, uint64_t value) const;
 	void sendDailyRewardBasic() const;
@@ -1472,11 +1496,23 @@ public:
 	void removeBountyPoints(uint32_t amount);
 	uint32_t getBountyPoints() const;
 
+	// Bounty Reroll Tokens; addRerollTasks stops at the token cap (config bountyTasksMaxRerollTokens)
 	void addRerollTasks(uint32_t amount);
 	void removeRerollTasks(uint32_t amount);
 	uint32_t getRerollTasks() const;
 
 	bool isBountyTalismanEquipped() const;
+
+	/*******************************************************************************
+	 * Cosmetic Tokens (Winter Update 2026)
+	 * Character bound, kept in the player KV. Every change is sent to a 15.33 client
+	 * as resource balance RESOURCE_COSMETIC_TOKENS.
+	 ******************************************************************************/
+	uint32_t getCosmeticTokens() const;
+	void setCosmeticTokens(uint32_t amount);
+	void addCosmeticTokens(uint32_t amount);
+	// Returns false (and changes nothing) when the balance is too low
+	bool removeCosmeticTokens(uint32_t amount);
 
 	void sendTaskBoardResourceBalance() const;
 
@@ -1890,6 +1926,7 @@ private:
 	Position lastWalkthroughPosition;
 	Position m_spellAimPosition;
 	bool m_hasSpellAim = false;
+	uint8_t m_spellAimMode = 0;
 	int64_t m_manaBufferTaxTime = 0;
 	bool m_manaBufferSurvived = false; // transient: Mana Buffer absorbed a lethal hit this combatChangeHealth pass
 
@@ -2002,6 +2039,8 @@ private:
 	uint16_t voucherXpBoost = 0;
 	uint16_t grindingXpBoost = 0;
 	uint16_t xpBoostPercent = 0;
+	uint16_t dailyXpBoostPercent = 0;
+	uint16_t dailyXpBoostTime = 0;
 	uint16_t staminaXpBoost = 100;
 	int16_t lastDepotId = -1;
 	StashItemList stashItems; // [ItemID] = amount

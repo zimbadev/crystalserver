@@ -1240,7 +1240,30 @@ bool InstantSpell::playerCastInstant(const std::shared_ptr<Player> &player, std:
 	} else {
 		var.type = VARIANT_POSITION;
 
-		if (needDirection) { // bool to aim at target
+		if (needDirection && player->isWinter2026()) {
+			// 15.33: the aim mode comes with every cast (say packet tail), set per action button.
+			// 0 = facing direction, 1/2 = towards the aimed tile, 3 = towards the selected target.
+			// A diagonal offset resolves to west/east (getStraightDirectionTo).
+			Direction dir = player->getDirection();
+			const uint8_t aimMode = player->getSpellAimMode();
+			if (aimMode == 1 || aimMode == 2) {
+				if (to.x != 0) {
+					const Direction aimDir = getStraightDirectionTo(player->getPosition(), to);
+					if (aimDir != DIRECTION_NONE) {
+						dir = aimDir;
+					}
+				}
+			} else if (aimMode == 3) {
+				const std::shared_ptr<Creature> &target = player->getAttackedCreature();
+				if (target && !target->isRemoved() && target->getHealth() > 0) {
+					const Direction aimDir = getStraightDirectionTo(player->getPosition(), target->getPosition());
+					if (aimDir != DIRECTION_NONE) {
+						dir = aimDir;
+					}
+				}
+			}
+			var.pos = Spells::getCasterPosition(player, dir);
+		} else if (needDirection) { // 15.30: aim at target when enabled per spell (C2S 0xC8)
 			const std::shared_ptr<Creature> &target = player->getAttackedCreature();
 			if (target && !target->isRemoved() && target->getHealth() > 0) {
 				const auto it = player->spellActivedAimMap.find(getSpellId());
@@ -1307,7 +1330,15 @@ bool InstantSpell::playerCastInstant(const std::shared_ptr<Player> &player, std:
 bool InstantSpell::canThrowSpell(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Creature> &target) const {
 	const Position &fromPos = creature->getPosition();
 	const Position &toPos = target->getPosition();
-	if (fromPos.z != toPos.z || (range == -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck)) || (range != -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck, range, range))) {
+	int32_t throwRange = range;
+	if (throwRange > 0) {
+		if (const auto &player = creature->getPlayer()) {
+			// Chain augment of a socketed gem (Winter Update 2026, e.g. Lightning): extra launch range, at most
+			// double the spell's own range
+			throwRange += std::min<int32_t>(range, player->wheel()->getSpellChainRange(getName()));
+		}
+	}
+	if (fromPos.z != toPos.z || (throwRange == -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck)) || (throwRange != -1 && !g_game().canThrowObjectTo(fromPos, toPos, checkLineOfSight ? SightLine_CheckSightLineAndFloor : SightLine_NoCheck, throwRange, throwRange))) {
 		return false;
 	}
 	return true;

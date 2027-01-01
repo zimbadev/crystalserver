@@ -8719,7 +8719,14 @@ void Game::applyManaLeech(
 
 	uint16_t manaChance = attackerPlayer->getSkillLevel(SKILL_MANA_LEECH_CHANCE) + wheelLeechChance + damage.manaLeechChance;
 	uint16_t manaSkill = attackerPlayer->getSkillLevel(SKILL_MANA_LEECH_AMOUNT) + wheelLeechAmount + damage.manaLeech;
-	if (normal_random(0, 100) >= manaChance) {
+	// A chance of zero used to abort here, which silently discarded every source that
+	// contributes only an AMOUNT: the wheel's MANA_LEECH stat, the proficiency
+	// manaLeech perk, and the Voidscall charm (added to manaSkill further down, past
+	// this point). Imbuements and every leech item in items.xml set a chance of 100 or
+	// 10000 - always - so nothing relies on a partial roll. Roll only when a chance was
+	// actually configured; with no amount to leech, calculateLeechAmount returns 0 and
+	// the guard before doCombatMana stops it there.
+	if (manaChance > 0 && normal_random(0, 100) >= manaChance) {
 		return;
 	}
 
@@ -8760,7 +8767,14 @@ void Game::applyLifeLeech(
 	auto wheelLeechAmount = attackerPlayer->wheel()->checkDrainBodyLeech(target, SKILL_LIFE_LEECH_AMOUNT);
 	uint16_t lifeChance = attackerPlayer->getSkillLevel(SKILL_LIFE_LEECH_CHANCE) + wheelLeechChance + damage.lifeLeechChance;
 	uint16_t lifeSkill = attackerPlayer->getSkillLevel(SKILL_LIFE_LEECH_AMOUNT) + wheelLeechAmount + damage.lifeLeech;
-	if (normal_random(0, 100) >= lifeChance) {
+	// A chance of zero used to abort here, which silently discarded every source that
+	// contributes only an AMOUNT: the wheel's LIFE_LEECH stat, the proficiency
+	// lifeLeech perk, and the Vampiric charm (added to lifeSkill further down, past
+	// this point). Imbuements and every leech item in items.xml set a chance of 100 or
+	// 10000 - always - so nothing relies on a partial roll. Roll only when a chance was
+	// actually configured; with no amount to leech, calculateLeechAmount returns 0 and
+	// the guard before doCombatHealth stops it there.
+	if (lifeChance > 0 && normal_random(0, 100) >= lifeChance) {
 		return;
 	}
 
@@ -10278,17 +10292,14 @@ void Game::playerWeeklyTaskDeliver(uint32_t playerId, uint8_t taskIndex) {
 	g_ioweeklytasks().deliverWeeklyTask(player, taskIndex);
 }
 
-void Game::playerBountyTaskChangeDifficulty(uint32_t playerId, uint8_t difficulty) {
+void Game::playerBountyTaskChangeDifficulty(uint32_t playerId, uint8_t difficulty, bool setElite /* = false */, bool elite /* = false */) {
 	const auto &player = getPlayerByID(playerId);
 	if (!player) {
 		return;
 	}
 
-	if (difficulty > BOUNTY_DIFFICULTY_LAST) {
-		return;
-	}
-
-	g_iobountytasks().changeDifficulty(player, static_cast<BountyTaskDifficulty_t>(difficulty));
+	// An invalid difficulty is rejected in changeDifficulty, which still answers with the board
+	g_iobountytasks().changeDifficulty(player, static_cast<BountyTaskDifficulty_t>(difficulty), setElite, elite);
 }
 
 void Game::playerBountyTaskClaimReroll(uint32_t playerId) {
@@ -10718,9 +10729,8 @@ void Game::playerCreateMarketOffer(uint32_t playerId, uint8_t type, uint16_t ite
 	}
 
 	uint64_t totalPrice = price * amount;
-	uint64_t totalFee = totalPrice * 0.02; // 2% fee
-	uint64_t maxFee = std::min<uint64_t>(1000000, totalFee); // Max fee is 1kk
-	uint64_t fee = std::clamp(totalFee, uint64_t(20), maxFee); // Limit between 20 and maxFee
+	// Market fee: 2.5% of the offer, at least 20 and at most 2,500,000 gold (live since October 2026)
+	uint64_t fee = std::clamp<uint64_t>(totalPrice * 25 / 1000, 20, 2500000);
 
 	if (type == MARKETACTION_SELL) {
 		if (fee > (player->getMoney() + player->getBankBalance())) {
@@ -11588,6 +11598,52 @@ void Game::playerWheelGemAction(uint32_t playerId, NetworkMessage &msg) {
 	}
 
 	const auto action = msg.getByte();
+
+	if (player->isWinter2026()) {
+		// 15.33: the gem index is a u16 (up to 600 revealed gems) and action 2 is Reshape
+		switch (static_cast<WheelGemAction_t>(action)) {
+			case WheelGemAction_t::Destroy:
+				player->wheel()->destroyGem(msg.get<uint16_t>());
+				break;
+			case WheelGemAction_t::Reveal:
+				player->wheel()->revealGem(static_cast<WheelGemQuality_t>(msg.getByte()));
+				break;
+			case WheelGemAction_t::AttemptReshape: {
+				// 15.40, client trace: E7 05 | u16 gem index | u8 mod position (0, 1, 2)
+				const auto gemIndex = msg.get<uint16_t>();
+				const auto modIndex = msg.getByte();
+				player->wheel()->attemptReshapeGem(gemIndex, modIndex);
+				break;
+			}
+			case WheelGemAction_t::Reshape:
+			case static_cast<WheelGemAction_t>(6): {
+				// 15.40: "take the new mod" after an attempt, same fields as the attempt (the client's reshapeGem and
+				// attemptReshapeGem both take GemId, ModIdx). Action 2 is the 15.33 Reshape id; 6 is accepted too.
+				// Logged until a trace confirms which id the 15.40 client uses.
+				const auto gemIndex = msg.get<uint16_t>();
+				const auto modIndex = msg.getByte();
+				g_logger().info("[{}] Player {} takes the reshaped mod: action {}, gem {}, mod {}", __FUNCTION__, player->getName(), action, gemIndex, modIndex);
+				player->wheel()->commitReshapeGem(gemIndex, modIndex);
+				break;
+			}
+			case WheelGemAction_t::ToggleLock:
+				player->wheel()->toggleGemLock(msg.get<uint16_t>());
+				break;
+			case WheelGemAction_t::ImproveGrade: {
+				const auto fragmentType = msg.getByte();
+				const auto modId = msg.getByte();
+				player->wheel()->improveGemGrade(static_cast<WheelFragmentType_t>(fragmentType), modId);
+				break;
+			}
+			default:
+				g_logger().error("[{}] player {} is trying to do invalid action {} on wheel", __FUNCTION__, player->getName(), action);
+				break;
+		}
+		player->setNextExAction(OTSYS_TIME() + g_configManager().getNumber(UI_ACTIONS_DELAY_INTERVAL) - 10);
+		return;
+	}
+
+	// 15.30 layout: u8 param for every action, action 2 switches the gem domain
 	const auto param = msg.getByte();
 	uint8_t pos = 0;
 
@@ -11598,7 +11654,7 @@ void Game::playerWheelGemAction(uint32_t playerId, NetworkMessage &msg) {
 		case WheelGemAction_t::Reveal:
 			player->wheel()->revealGem(static_cast<WheelGemQuality_t>(param));
 			break;
-		case WheelGemAction_t::SwitchDomain:
+		case WheelGemAction_t::Reshape:
 			player->wheel()->switchGemDomain(param);
 			break;
 		case WheelGemAction_t::ToggleLock:

@@ -16,6 +16,7 @@
 ////////////////////////////////////////////////////////////////////////
 
 #include "io/ioweeklytasks.hpp"
+#include "io/iobountytasks.hpp"
 
 #include "config/configmanager.hpp"
 #include "creatures/appearance/mounts/mounts.hpp"
@@ -542,6 +543,10 @@ void IOWeeklyTasks::buyShopOffer(const std::shared_ptr<Player> &player, uint8_t 
 	}
 
 	const auto &offer = shopOffers[offerIndex];
+	if (isEliteShopOffer(offer)) {
+		buyEliteShopOffer(player, offer);
+		return;
+	}
 	g_logger().debug("[IOWeeklyTasks::buyShopOffer] - Player {} buying offer #{}: '{}' (type={}, itemId={}, price={})", player->getName(), offerIndex, offer.name, static_cast<int>(offer.offerType), offer.looktypeOrItemId, offer.price);
 
 	// For Bonus Promotion, price is progressive: cost(n) = 100 + 50 * n * (n - 1)
@@ -781,6 +786,103 @@ void IOWeeklyTasks::initializeShopOffers() {
 	lua_pop(L, 1);
 
 	g_logger().info("Loaded {} weekly task shop offers from Lua", shopOffers.size());
+
+	// Winter Update 2026: the Elite Bounty Points offers go last, so the positions of all other offers are the
+	// same for a 15.30 client, which is not sent these two
+	HuntingTaskShopOffer elitePromotion;
+	elitePromotion.offerType = HUNTING_SHOP_OFFER_ELITE_BONUS_PROMOTION;
+	elitePromotion.name = "Bonus Promotion Point (Elite Bounty Points)";
+	shopOffers.push_back(elitePromotion);
+
+	HuntingTaskShopOffer rerollLimit;
+	rerollLimit.offerType = HUNTING_SHOP_OFFER_REROLL_LIMIT;
+	rerollLimit.name = "Increased Reroll Token Limit";
+	rerollLimit.price = ELITE_SHOP_REROLL_LIMIT_PRICE;
+	shopOffers.push_back(rerollLimit);
+}
+
+bool IOWeeklyTasks::isEliteShopOffer(const HuntingTaskShopOffer &offer) {
+	return offer.offerType == HUNTING_SHOP_OFFER_ELITE_BONUS_PROMOTION || offer.offerType == HUNTING_SHOP_OFFER_REROLL_LIMIT;
+}
+
+uint32_t IOWeeklyTasks::getPromotionPointPrice(uint16_t alreadyPurchased) {
+	if (alreadyPurchased >= SHOP_MAX_PROMOTION_POINTS) {
+		return 0;
+	}
+	const uint32_t n = alreadyPurchased + 1;
+	return 100 + 50 * n * (n - 1);
+}
+
+uint8_t IOWeeklyTasks::getEliteOfferStatus(const std::shared_ptr<Player> &player, const HuntingTaskShopOffer &offer) {
+	if (!player) {
+		return HUNTING_SHOP_STATUS_NOT_AVAILABLE;
+	}
+
+	const uint32_t elitePoints = g_iobountytasks().getEliteBountyPoints(player);
+	if (offer.offerType == HUNTING_SHOP_OFFER_ELITE_BONUS_PROMOTION) {
+		const uint16_t bought = player->wheel()->getEliteBountyShopExtraPoints();
+		if (bought >= SHOP_MAX_PROMOTION_POINTS) {
+			return HUNTING_SHOP_STATUS_BOUGHT;
+		}
+		return elitePoints < getPromotionPointPrice(bought) ? HUNTING_SHOP_STATUS_NOT_ENOUGH_HTP : HUNTING_SHOP_STATUS_AVAILABLE;
+	}
+
+	if (offer.offerType == HUNTING_SHOP_OFFER_REROLL_LIMIT) {
+		if (player->getBountyTaskData().rerollLimitUpgraded) {
+			return HUNTING_SHOP_STATUS_BOUGHT;
+		}
+		return elitePoints < offer.price ? HUNTING_SHOP_STATUS_NOT_ENOUGH_HTP : HUNTING_SHOP_STATUS_AVAILABLE;
+	}
+
+	return HUNTING_SHOP_STATUS_NOT_AVAILABLE;
+}
+
+void IOWeeklyTasks::buyEliteShopOffer(const std::shared_ptr<Player> &player, const HuntingTaskShopOffer &offer) {
+	// A 15.30 client is never sent these offers, so it cannot buy them
+	if (!player->isWinter2026()) {
+		g_logger().warn("[IOWeeklyTasks::buyEliteShopOffer] - Player {} tried to buy '{}' without a 15.40 client", player->getName(), offer.name);
+		return;
+	}
+
+	if (offer.offerType == HUNTING_SHOP_OFFER_ELITE_BONUS_PROMOTION) {
+		const uint16_t bought = player->wheel()->getEliteBountyShopExtraPoints();
+		if (bought >= SHOP_MAX_PROMOTION_POINTS) {
+			player->sendMessageDialog("You have already purchased the maximum number of promotion points.");
+			player->sendHuntingTaskShopData();
+			return;
+		}
+
+		const uint32_t price = getPromotionPointPrice(bought);
+		if (!g_iobountytasks().removeEliteBountyPoints(player, price)) {
+			player->sendMessageDialog("You don't have enough Elite Bounty Points to purchase this offer.");
+			player->sendHuntingTaskShopData();
+			return;
+		}
+
+		player->wheel()->addEliteBountyShopExtraPoints(1);
+		// Saved at once, like the Hunting Task Points pool, so a crash cannot lose a paid point
+		player->wheel()->saveKVEliteBountyShopExtraPoints();
+		player->sendTextMessage(MESSAGE_STATUS, "You have purchased an extra Wheel of Destiny promotion point.");
+		player->wheel()->sendOpenWheelWindow(player->getID());
+	} else if (offer.offerType == HUNTING_SHOP_OFFER_REROLL_LIMIT) {
+		if (player->getBountyTaskData().rerollLimitUpgraded) {
+			player->sendMessageDialog("You have already increased your reroll token limit.");
+			player->sendHuntingTaskShopData();
+			return;
+		}
+
+		if (!g_iobountytasks().removeEliteBountyPoints(player, offer.price)) {
+			player->sendMessageDialog("You don't have enough Elite Bounty Points to purchase this offer.");
+			player->sendHuntingTaskShopData();
+			return;
+		}
+
+		g_iobountytasks().setRerollLimitUpgraded(player);
+		player->sendTextMessage(MESSAGE_STATUS, fmt::format("You can now store up to {} reroll tokens.", IOBountyTasks::getMaxRerollTokens(player->getBountyTaskData())));
+		player->sendBountyTaskData();
+	}
+
+	player->sendHuntingTaskShopData();
 }
 
 void IOWeeklyTasks::initializeDeliveryItems() {

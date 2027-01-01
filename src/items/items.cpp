@@ -32,10 +32,18 @@
 Items::Items() = default;
 
 void Items::clear() {
-	items.clear();
+	// Reset every ItemType IN PLACE instead of items.clear(). ItemType userdata in Lua is a raw pointer
+	// into this vector (ItemType(id), Game.getSoulCoreItems() - SoulPit.soulCores keeps a table of
+	// them for the whole uptime), and the re-load used to hand the storage back with shrink_to_fit(),
+	// which can move the whole array: every such pointer then pointed at freed memory. Keeping the
+	// size keeps every ItemType at its address; loadFromProtobuf() skips the shrink on a reload.
+	for (auto &itemType : items) {
+		itemType = ItemType();
+	}
 	ladders.clear();
 	dummys.clear();
 	nameToItems.clear();
+	bagItems.clear();
 	g_moveEvents().clear();
 	g_weapons().clear(true);
 }
@@ -149,6 +157,8 @@ void Items::loadFromProtobuf() {
 	using namespace Crystal::protobuf::appearances;
 
 	uint16_t countProficiencyItems = 0;
+	// Empty only on the boot-time load; Items::reload() keeps the vector sized (see Items::clear()).
+	const bool freshLoad = items.empty();
 
 	bool supportAnimation = g_configManager().getBoolean(OLD_PROTOCOL);
 	for (uint32_t it = 0; it < g_game().m_appearancesPtr->object_size(); ++it) {
@@ -271,7 +281,9 @@ void Items::loadFromProtobuf() {
 
 	g_logger().info("Loaded {} items with proficiency.", countProficiencyItems);
 
-	items.shrink_to_fit();
+	if (freshLoad) {
+		items.shrink_to_fit();
+	}
 }
 
 bool Items::loadFromXml() {

@@ -295,6 +295,9 @@ bool IOLoginData::savePlayerGuard(const std::shared_ptr<Player> &player) {
 		player->wheel()->saveKVModGrades();
 		player->wheel()->saveKVScrolls();
 		player->wheel()->saveKVHuntingTaskShopExtraPoints();
+		player->wheel()->saveKVEliteBountyShopExtraPoints();
+	} else {
+		g_logger().debug("[{}] Skipping wheel save for player '{}' — wheel data was not loaded for this instance (prevents overwriting good KV with defaults)", __FUNCTION__, player->getName());
 	}
 
 	if (!IOLoginDataSave::savePlayerStorage(player)) {

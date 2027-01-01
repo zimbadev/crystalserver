@@ -348,7 +348,33 @@ Monsters &Monsters::getInstance() {
 }
 
 void Monsters::clear() {
+	// scriptEvents is kept: it is what restoreScriptEvents() puts back on the types loaded next.
 	monsters.clear();
+}
+
+void Monsters::setLoadingMonsterFiles(bool loading) {
+	loadingMonsterFiles = loading;
+}
+
+void Monsters::recordScriptEvent(const std::shared_ptr<MonsterType> &mType, const std::string &eventName) {
+	if (loadingMonsterFiles || !mType) {
+		return;
+	}
+
+	// Same key Game.createMonsterType registers the type under (see luaGameCreateMonsterType).
+	const std::string key = mType->variantName.empty() ? mType->typeName : mType->variantName + "|" + mType->typeName;
+	scriptEvents[asLowerCaseString(key)].insert(eventName);
+}
+
+void Monsters::restoreScriptEvents() const {
+	for (const auto &[key, eventNames] : scriptEvents) {
+		// A type created at runtime (not from a monster file) is simply not there after a reload.
+		const auto &mType = getMonsterType(key, true);
+		if (!mType) {
+			continue;
+		}
+		mType->info.scripts.insert(eventNames.begin(), eventNames.end());
+	}
 }
 
 std::shared_ptr<MonsterType> Monsters::getMonsterType(const std::string &name, bool silent /* = false*/) const {

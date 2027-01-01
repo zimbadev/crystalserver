@@ -68,10 +68,15 @@ CreatureEvents &CreatureEvents::getInstance() {
 	return inject<CreatureEvents>();
 }
 
+// The three global loops below skip unloaded events. clear() keeps every CreatureEvent object (live
+// creatures hold them) and only marks it unloaded with script id 0, so a name that a reload does not
+// register again - a script that failed to load, or a renamed event - used to be executed anyway:
+// pushFunction(0) pushes nil, the call errors and returns false, and for login/logout that refused
+// every login (or logout) on the server until restart.
 bool CreatureEvents::playerLogin(const std::shared_ptr<Player> &player) const {
 	// fire global event if is registered
 	for (const auto &it : creatureEvents) {
-		if (it.second->getEventType() == CREATURE_EVENT_LOGIN) {
+		if (it.second->isLoaded() && it.second->getEventType() == CREATURE_EVENT_LOGIN) {
 			if (!it.second->executeOnLogin(player)) {
 				return false;
 			}
@@ -83,7 +88,7 @@ bool CreatureEvents::playerLogin(const std::shared_ptr<Player> &player) const {
 bool CreatureEvents::playerLogout(const std::shared_ptr<Player> &player) const {
 	// fire global event if is registered
 	for (const auto &it : creatureEvents) {
-		if (it.second->getEventType() == CREATURE_EVENT_LOGOUT) {
+		if (it.second->isLoaded() && it.second->getEventType() == CREATURE_EVENT_LOGOUT) {
 			if (!it.second->executeOnLogout(player)) {
 				return false;
 			}
@@ -99,7 +104,7 @@ bool CreatureEvents::playerAdvance(
 	uint32_t newLevel
 ) const {
 	for ([[maybe_unused]] const auto &[eventName, eventPtr] : creatureEvents) {
-		if (eventPtr->getEventType() == CREATURE_EVENT_ADVANCE) {
+		if (eventPtr->isLoaded() && eventPtr->getEventType() == CREATURE_EVENT_ADVANCE) {
 			if (!eventPtr->executeAdvance(player, skill, oldLevel, newLevel)) {
 				return false;
 			}

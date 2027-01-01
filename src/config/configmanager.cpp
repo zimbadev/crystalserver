@@ -86,6 +86,10 @@ bool ConfigManager::load() {
 		loadStringConfig(L, MYSQL_USER, "mysqlUser", "root");
 	}
 
+	loadBoolConfig(L, BOUNTY_TASKS_PLATINUM_REQUIRES_REROLL, "bountyTasksPlatinumRequiresReroll", true);
+	loadBoolConfig(L, BOUNTY_TASKS_ELITE_DUST_RESPECTS_LIMIT, "bountyTasksEliteDustRespectsLimit", true);
+	loadBoolConfig(L, AREA_MUSIC_ENABLE, "areaMusicEnable", true);
+	loadBoolConfig(L, AREA_AMBIENCE_ENABLE, "areaAmbienceEnable", true);
 	loadBoolConfig(L, ADVANCED_PARTY_PROTECTION, "advancedPartyProtection", true);
 	loadBoolConfig(L, AIMBOT_HOTKEY_ENABLED, "hotkeyAimbotEnabled", true);
 	loadBoolConfig(L, ALLOW_CHANGEOUTFIT, "allowChangeOutfit", true);
@@ -204,6 +208,15 @@ bool ConfigManager::load() {
 	loadBoolConfig(L, WEEKLY_TASKS_ENABLED, "weeklyTasksEnabled", true);
 	loadBoolConfig(L, XP_DISPLAY_MODE, "experienceDisplayRates", true);
 
+	loadFloatConfig(L, BOUNTY_TASKS_SILVER_MAX_CHANCE, "bountyTasksSilverMaxChance", 75.0);
+	loadFloatConfig(L, BOUNTY_TASKS_SILVER_CHANCE_STEP, "bountyTasksSilverChanceStep", 1.0);
+	loadFloatConfig(L, BOUNTY_TASKS_SILVER_BASE_CHANCE, "bountyTasksSilverBaseChance", 8.0);
+	loadFloatConfig(L, BOUNTY_TASKS_PLATINUM_MAX_CHANCE, "bountyTasksPlatinumMaxChance", 5.0);
+	loadFloatConfig(L, BOUNTY_TASKS_PLATINUM_CHANCE_STEP, "bountyTasksPlatinumChanceStep", 0.05);
+	loadFloatConfig(L, BOUNTY_TASKS_PLATINUM_BASE_CHANCE, "bountyTasksPlatinumBaseChance", 0.0);
+	loadFloatConfig(L, BOUNTY_TASKS_GOLD_MAX_CHANCE, "bountyTasksGoldMaxChance", 20.0);
+	loadFloatConfig(L, BOUNTY_TASKS_GOLD_CHANCE_STEP, "bountyTasksGoldChanceStep", 0.25);
+	loadFloatConfig(L, BOUNTY_TASKS_GOLD_BASE_CHANCE, "bountyTasksGoldBaseChance", 2.0);
 	loadFloatConfig(L, ANIMUS_MASTERY_MAX_MONSTER_XP_MULTIPLIER, "animusMasteryMaxMonsterXpMultiplier", 4.0);
 	loadFloatConfig(L, ANIMUS_MASTERY_MONSTER_XP_MULTIPLIER, "animusMasteryMonsterXpMultiplier", 2.0);
 	loadFloatConfig(L, ANIMUS_MASTERY_MONSTERS_XP_MULTIPLIER, "animusMasteryMonstersXpMultiplier", 0.1);
@@ -259,6 +272,16 @@ bool ConfigManager::load() {
 	loadFloatConfig(L, TRANSCENDENCE_CHANCE_FORMULA_B, "transcendenceChanceFormulaB", 0.1070);
 	loadFloatConfig(L, TRANSCENDENCE_CHANCE_FORMULA_C, "transcendenceChanceFormulaC", 0.0073);
 
+	loadIntConfig(L, BOUNTY_TASKS_MAX_REROLL_TOKENS, "bountyTasksMaxRerollTokens", 10);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_EXP_PERCENT, "bountyTasksEliteExpPercent", 100);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_MASTER, "bountyTasksEliteDustMaster", 60);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_EXPERT, "bountyTasksEliteDustExpert", 30);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_BEGINNER, "bountyTasksEliteDustBeginner", 1);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DUST_ADEPT, "bountyTasksEliteDustAdept", 10);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DAMAGE_TAKEN_PERCENT, "bountyTasksEliteDamageTakenPercent", 25);
+	loadIntConfig(L, BOUNTY_TASKS_ELITE_DAMAGE_DEALT_PERCENT, "bountyTasksEliteDamageDealtPercent", 75);
+	loadIntConfig(L, AREA_MUSIC_COOLDOWN_MIN_SEC, "areaMusicCooldownMinSec", 600);
+	loadIntConfig(L, AREA_MUSIC_COOLDOWN_MAX_SEC, "areaMusicCooldownMaxSec", 1200);
 	loadIntConfig(L, ACTIONS_DELAY_INTERVAL, "timeBetweenActions", 200);
 	loadIntConfig(L, ADVENTURERSBLESSING_LEVEL, "adventurersBlessingLevel", 21);
 	loadIntConfig(L, ANIMUS_MASTERY_MONSTERS_TO_INCREASE_XP_MULTIPLIER, "animusMasteryMonstersToIncreaseXpMultiplier", 10);

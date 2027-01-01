@@ -2406,6 +2406,16 @@ GameStore.Categories = {
 		state = GameStore.States.STATE_NONE,
 		offers = {
 			{
+				id = 54029,
+				icons = { "Outfit_Ancestral_Dwarven_Armour_Male_Addon_3.png", "Outfit_Ancestral_Dwarven_Armour_Female_Addon_3.png" },
+				name = "Full Ancestral Dwarven Armour Outfit",
+				price = 870,
+				sexId = { female = 2030, male = 2029 },
+				addon = 3,
+				description = "{character}\n{info} Includes the base outfit and two individually selectable addons.",
+				type = GameStore.OfferTypes.OFFER_TYPE_OUTFIT,
+			},
+			{
 				icons = { "Outfit_Arbalester_Male_Addon_3.png", "Outfit_Arbalester_Female_Addon_3.png" },
 				name = "Full Arbalester Outfit",
 				price = 600,

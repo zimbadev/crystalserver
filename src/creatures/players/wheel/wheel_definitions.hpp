@@ -67,6 +67,13 @@ enum class WheelSlots_t : uint8_t {
 	SLOT_PURPLE_200 = 36,
 };
 
+// Winter Update 2026: gems are socketed in 8 vessels instead of one per domain
+inline constexpr uint8_t WHEEL_GEM_VESSEL_COUNT = 8;
+// Supreme gem mods (WheelGemSupremeModifier_t): 114 since the Winter Update 2026, 15.30 clients know the first 94
+// (their client rejects a higher id with "Invalid SupremeMod value").
+inline constexpr uint8_t WHEEL_GEM_SUPREME_MODIFIER_COUNT = 114;
+inline constexpr uint8_t WHEEL_GEM_SUPREME_MODIFIER_COUNT_15_30 = 94;
+
 enum class WheelStageEnum_t {
 	NONE = 0,
 	ONE = 1,
@@ -216,8 +223,8 @@ struct PlayerWheelMethodsBonusData {
 		int damage = 0;
 		int healing = 0;
 	};
-	// value * 100. Example: 1% == 100
-	std::array<uint8_t, 4> unlockedVesselResonances = {};
+	// Promotion points from full Revelation Mastery slices, indexed by WheelGemAffinity_t (domain)
+	std::array<uint16_t, 4> revelationMasteryPoints = {};
 
 	// Raw value. Example: 1 == 1
 	struct Skills {
@@ -301,6 +308,7 @@ namespace WheelSpells {
 		int duration = 0;
 		float criticalDamage = 0;
 		float criticalChance = 0;
+		int chainRange = 0; // extra launch and jump range of a chain spell (Winter Update 2026 chain augment)
 	};
 
 	struct Decrease {

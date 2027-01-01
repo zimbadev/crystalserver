@@ -68,6 +68,7 @@
     <ClInclude Include="..\src\game\bank\bank.hpp" />
     <ClInclude Include="..\src\game\worlds\gameworlds.hpp" />
     <ClInclude Include="..\src\game\zones\zone.hpp" />
+    <ClInclude Include="..\src\game\zones\world_areas.hpp" />
     <ClInclude Include="..\src\game\game_definitions.hpp" />
     <ClInclude Include="..\src\game\movement\position.hpp" />
     <ClInclude Include="..\src\game\movement\teleport.hpp" />
@@ -291,6 +292,7 @@
     <ClCompile Include="..\src\game\scheduling\save_manager.cpp" />
     <ClCompile Include="..\src\game\worlds\gameworlds.cpp" />
     <ClCompile Include="..\src\game\zones\zone.cpp" />
+    <ClCompile Include="..\src\game\zones\world_areas.cpp" />
     <ClCompile Include="..\src\game\movement\position.cpp" />
     <ClCompile Include="..\src\game\movement\teleport.cpp" />
     <ClCompile Include="..\src\game\scheduling\events_scheduler.cpp" />

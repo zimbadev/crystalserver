@@ -88,6 +88,11 @@ public:
 	void saveKVScrolls() const;
 	void loadKVHuntingTaskShopExtraPoints();
 	void saveKVHuntingTaskShopExtraPoints() const;
+	// Winter Update 2026: promotion points bought with Elite Bounty Points (own pool of up to 50)
+	void loadKVEliteBountyShopExtraPoints();
+	void saveKVEliteBountyShopExtraPoints() const;
+	uint16_t getEliteBountyShopExtraPoints() const;
+	void addEliteBountyShopExtraPoints(uint16_t amount);
 
 	uint16_t getExtraPointsFromHuntingTaskShop() const;
 	void addExtraPointsFromHuntingTaskShop(uint16_t amount);
@@ -101,7 +106,7 @@ public:
 	void loadDBPlayerSlotPointsOnLogin();
 	bool saveDBPlayerSlotPointsOnLogout() const;
 	bool isDataLoaded() const {
-		return m_dataLoaded;
+		return m_wheelDataLoaded;
 	}
 
 	/*
@@ -143,6 +148,7 @@ public:
 	 * Wheel Spells Methods
 	 */
 	int getSpellAdditionalTarget(const std::string &spellName) const;
+	int getSpellChainRange(const std::string &spellName) const;
 	int getSpellAdditionalDuration(const std::string &spellName) const;
 	bool getSpellAdditionalArea(const std::string &spellName) const;
 
@@ -236,8 +242,21 @@ private:
 	uint8_t getGemGrade(WheelFragmentType_t quality, uint8_t pos) const;
 
 	std::vector<PlayerWheelGem> getRevealedGems() const;
+	/// Gems that give their mods: socketed in an unlocked vessel of their quality.
 	std::vector<PlayerWheelGem> getActiveGems() const;
 
+	/// Index of the gem in the revealed list, -1 when the uuid is empty or unknown.
+	int32_t findRevealedGemIndex(const std::string &uuid) const;
+	bool isGemSocketed(const std::string &uuid) const;
+	/// Puts the gem in the first free unlocked vessel of its quality. Returns false when there is none.
+	bool placeGemInFreeVessel(const PlayerWheelGem &gem, std::array<std::string, WHEEL_GEM_VESSEL_COUNT> &vessels) const;
+	/// One time move of the gems of the old `gems.active.<Domain>` keys into vessels.
+	void migrateLegacyActiveGems();
+	void sendVesselMigrationNotice();
+	/// Fragment Workshop: health, mana and capacity for every grade step of the mods.
+	void applyFragmentWorkshopBonus();
+
+	// Domain switch of the 15.30 Gem Atelier, only reachable with a 15.30 client
 	static uint64_t getGemRotateCost(WheelGemQuality_t quality);
 
 	static uint64_t getGemRevealCost(WheelGemQuality_t quality);
@@ -433,10 +452,41 @@ public:
 	/// Emit CIP SpellDataModification (S 0x60) for current wheel spell grades.
 	void sendSpellDataModifications() const;
 	void destroyGem(uint16_t index);
+	/// 15.30 Gem Atelier only: the domain has no effect on the vessels, it is kept for the old client layout.
 	void switchGemDomain(uint16_t index);
+	/**
+	 * @brief Reshape (Winter Update 2026): rerolls one mod of a revealed gem.
+	 * @param index Index of the gem in the revealed list.
+	 * @param modIndex 0 = first basic mod, 1 = second basic mod, 2 = supreme mod.
+	 */
+	void reshapeGem(uint16_t index, uint8_t modIndex);
+
+	/**
+	 * @brief Reshape on 15.40, step 1 (C2S 0xE7 action 5: u16 gem index, u8 mod position): takes the price,
+	 * rolls the mod and answers with the result (S2C 0xC5 type 1). Nothing changes on the gem yet.
+	 */
+	void attemptReshapeGem(uint16_t index, uint8_t modIndex);
+
+	/**
+	 * @brief Reshape on 15.40, step 2 ("take the new mod"): puts the mod rolled by the last attempt on the gem.
+	 * Charges nothing; "keep the old mod" sends nothing, so the paid roll is simply dropped.
+	 */
+	void commitReshapeGem(uint16_t index, uint8_t modIndex);
 	void toggleGemLock(uint16_t index);
-	void setActiveGem(WheelGemAffinity_t affinity, uint16_t index);
-	void removeActiveGem(WheelGemAffinity_t affinity);
+	/// Number of unlocked gem vessels: one for every full Gem Vessel slice, vessels unlock in order 0..7.
+	uint8_t getUnlockedVesselCount() const;
+	/**
+	 * @brief Replaces the socketed gems (C2S 0x62 of a 15.33 client).
+	 * @param gemIndexes Revealed gem index per vessel, -1 for an empty vessel. Entries that are not valid
+	 * (unknown gem, wrong quality, gem used twice, locked vessel) leave the vessel empty.
+	 */
+	void setVesselGems(const std::array<int32_t, WHEEL_GEM_VESSEL_COUNT> &gemIndexes);
+	/**
+	 * @brief Replaces the socketed gems with the up to four gems a 15.30 client sends per domain.
+	 * @details Gems that are already socketed keep their vessel, the others go to the first free unlocked
+	 * vessel of their quality.
+	 */
+	void setLegacyActiveGems(const std::vector<uint16_t> &gemIndexes);
 	void addRevelationBonus(WheelGemAffinity_t affinity, uint16_t points);
 	void resetRevelationBonus();
 	void addSpellBonus(const std::string &spellName, const WheelSpells::Bonus &bonus);
@@ -472,7 +522,7 @@ private:
 
 	uint8_t m_modsMaxGrade = {};
 	std::array<uint8_t, 49> m_basicGrades = { 0 };
-	std::array<uint8_t, 99> m_supremeGrades = { 0 };
+	std::array<uint8_t, WHEEL_GEM_SUPREME_MODIFIER_COUNT> m_supremeGrades = { 0 };
 
 	std::array<uint8_t, static_cast<size_t>(WheelStage_t::STAGE_COUNT)> m_stages = { 0 };
 	std::array<int64_t, static_cast<size_t>(WheelOnThink_t::TOTAL_COUNT)> m_onThink = { 0 };
@@ -492,12 +542,46 @@ private:
 
 	std::vector<PromotionScroll> m_unlockedScrolls;
 	uint16_t m_extraPointsFromHuntingTaskShop = 0;
+	uint16_t m_extraPointsFromEliteBountyShop = 0;
 
-	std::array<PlayerWheelGem, 4> m_activeGems;
+	// True only after the full login load sequence (loadDBPlayerSlotPointsOnLogin +
+	// gems + scrolls + hunting points + mod grades) has completed for this Player
+	// instance. The unconditional KV/DB saves on savePlayer must NOT run before
+	// this is set, otherwise a save firing on a partially-constructed wheel would
+	// overwrite good KV data (active gems, promo points, scrolls) with empty/default
+	// in-memory values — permanently destroying them.
+	bool m_wheelDataLoaded = false;
+
+public:
+	bool isWheelDataLoaded() const {
+		return m_wheelDataLoaded;
+	}
+	void setWheelDataLoaded(bool loaded) {
+		m_wheelDataLoaded = loaded;
+	}
+
+private:
+	// uuid of the gem in each vessel, empty string for an empty vessel
+	std::array<std::string, WHEEL_GEM_VESSEL_COUNT> m_vesselGems;
+	// 15.40 reshape: the mod rolled (and paid for) by the last attempt, until the player takes it or attempts again
+	struct PendingGemReshape {
+		std::string uuid;
+		uint8_t modIndex = 0;
+		uint8_t modifier = 0;
+	};
+	std::optional<PendingGemReshape> m_pendingReshape;
+	// Checks and price of a reshape, then the rolled mod value; nothing is changed on the gem
+	std::optional<uint8_t> chargeAndRollReshape(const PlayerWheelGem &gem, uint16_t index, uint8_t modIndex);
+	// Puts a rolled mod value on the gem and refreshes what depends on it
+	void applyReshapedMod(PlayerWheelGem &gem, uint8_t modIndex, uint8_t modifier);
+	// Set by the vessel migration, the message is sent on the next think with a client
+	bool m_vesselMigrationNotice = false;
+	uint8_t m_vesselMigrationUnplaced = 0;
 	std::vector<PlayerWheelGem> m_revealedGems;
 	std::vector<PlayerWheelGem> m_destroyedGems;
 
 	float m_harmonySanctuary = 1.0f;
 
-	bool m_dataLoaded = false;
+	// True once the wheel data of the player was loaded (see loadDBPlayerSlotPointsOnLogin)
+	bool m_loadedFromStorage = false;
 };

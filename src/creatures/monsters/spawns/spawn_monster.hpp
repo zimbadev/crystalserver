@@ -69,6 +69,15 @@ public:
 
 	void setMonsterVariant(const std::string &variant);
 
+	// After a monster reload: swaps every MonsterType in the spawn blocks for the newly registered type
+	// of the same name, so respawns use the reloaded file.
+	void refreshMonsterTypes();
+
+	// Returns false once this spawn already holds its per-spawn share of forge
+	// (influenced/fiendish) monsters. Keeps them spread evenly across the map
+	// instead of letting one spawn/area hoard the global forge budget.
+	bool canAddForgeMonster(uint32_t percent) const;
+
 private:
 	// The map of the spawned creatures
 	std::map<uint32_t, std::shared_ptr<Monster>> spawnedMonsterMap;
@@ -93,6 +102,7 @@ public:
 	bool loadFromXML(const std::string &filemonstername);
 	void startup();
 	void clear();
+	void refreshMonsterTypes();
 
 	bool isStarted() const;
 	bool isLoaded() const;

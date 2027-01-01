@@ -19,6 +19,7 @@
 
 #include <unordered_map>
 
+#include "core.hpp"
 #include "server/network/protocol/protocol.hpp"
 #include "creatures/creatures_definitions.hpp"
 #include "enums/disconnect_client.hpp"
@@ -128,6 +129,16 @@ public:
 		return version;
 	}
 
+	int32_t getClientVersion() const {
+		return clientVersion;
+	}
+
+	// True for Winter Update 2026 clients (15.33 test build, 15.40 live).
+	// Use it for every message whose layout differs from 15.30.
+	bool isWinter2026() const {
+		return !oldProtocol && clientVersion >= CLIENT_VERSION_WINTER;
+	}
+
 private:
 	ProtocolGame_ptr getThis() {
 		return std::static_pointer_cast<ProtocolGame>(shared_from_this());
@@ -203,6 +214,10 @@ private:
 	void parsePreyAction(NetworkMessage &msg);
 
 	void parseBountyTaskAction(NetworkMessage &msg);
+	// Daily Reward (moved out of the Lua module into the source with the Winter Update 2026 port)
+	void parseOpenDailyReward(NetworkMessage &msg);
+	void parseOpenDailyRewardHistory(NetworkMessage &msg);
+	void parseSelectDailyReward(NetworkMessage &msg);
 	void parseSendResourceBalance();
 	void parseSendResourceBalance(NetworkMessage &msg);
 	void parseRuleViolationReport(NetworkMessage &msg);
@@ -343,6 +358,11 @@ private:
 	void sendMagicEffect(const Position &pos, uint16_t type, SourceEffect_t source = SourceEffect_t::GLOBAL);
 	void removeMagicEffect(const Position &pos, uint16_t type);
 	void sendRestingStatus(uint8_t protection);
+	void sendOpenRewardWall(uint8_t shrine, uint8_t dayStreak, uint16_t jokerTokens, uint16_t streakLevel, uint32_t nextRewardTime, bool rewardTaken, bool testMode);
+	void sendDailyRewardBasic();
+	void sendDailyRewardCollectionState(uint8_t state);
+	void sendDailyRewardCollectionResource(uint8_t resourceType, uint64_t value);
+	void sendDailyRewardHistory(uint32_t playerGuid);
 	void sendCreatureHealth(const std::shared_ptr<Creature> &creature);
 	void sendPartyCreatureUpdate(const std::shared_ptr<Creature> &target);
 	void sendPartyCreatureShield(const std::shared_ptr<Creature> &target);
@@ -422,9 +442,16 @@ private:
 	void sendGemAtelierGemRevealed(uint16_t gemIndex);
 	void sendEditGuildMessage(const std::string &message);
 	void sendTextForReport(uint32_t textId, const std::string &text, const std::string &author);
+	// 15.40: Elite Bounty Points balance (S2C 0xEE, resource 0x5A, u32)
+	void sendEliteBountyPoints();
+	// 15.40: S2C 0xC5 type 1 - the mods of a gem with the rolled one in place (reshape attempt)
+	void sendGemAtelierGemReshaped(uint8_t quality, uint8_t basicModifier1, uint8_t basicModifier2, uint8_t supremeModifier);
 	void sendResourcesBalance(uint64_t money = 0, uint64_t bank = 0, uint64_t preyCards = 0, uint64_t taskHunting = 0, uint64_t soulsealsPoints = 0, uint64_t forgeDust = 0, uint64_t forgeSliver = 0, uint64_t forgeCores = 0);
 	void sendResourceBalance(Resource_t resourceType);
 	void sendResourceBalance(Resource_t resourceType, uint64_t value);
+	// Width of the value in S2C 0xEE: 4 bytes for these types, 8 bytes for the rest
+	bool isResourceBalanceU32(uint8_t resourceType) const;
+	uint8_t getDailyRewardStreakLength() const;
 	void sendSoulSealsWindow();
 
 	void sendBountyTaskData(const BountyTaskData &bountyData);
@@ -599,15 +626,7 @@ private:
 	void sendBossDifficultySelection(uint8_t selectedDifficulty, const std::vector<uint32_t> &numbers, const std::vector<std::string> &banners, const std::vector<std::string> &redMods, const std::vector<std::string> &greenMods);
 	void parseBossDifficultySelection(NetworkMessage &msg);
 
-	void parseOpenDailyReward(NetworkMessage &msg);
-	void parseOpenDailyRewardHistory(NetworkMessage &msg);
-	void parseSelectDailyReward(NetworkMessage &msg);
 
-	void sendDailyRewardBasic();
-	void sendOpenRewardWall(uint8_t shrine, uint8_t dayStreak, uint16_t jokerTokens, uint16_t streakLevel, uint32_t nextRewardTime, bool rewardTaken, bool testMode);
-	void sendDailyRewardCollectionState(uint8_t state);
-	void sendDailyRewardHistory(uint32_t playerGuid);
-	void sendDailyRewardCollectionResource(uint8_t resourceType, uint64_t value);
 
 	friend class Player;
 	friend class PlayerWheel;

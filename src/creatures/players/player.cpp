@@ -42,7 +42,6 @@
 #include "creatures/players/imbuements/imbuements.hpp"
 #include "creatures/players/storages/storages.hpp"
 #include "creatures/players/vip/player_vip.hpp"
-#include "creatures/players/wheel/player_wheel.hpp"
 #include "server/network/protocol/protocolgame.hpp"
 #include "enums/account_errors.hpp"
 #include "enums/account_group_type.hpp"
@@ -901,6 +900,18 @@ uint32_t Player::getProtocolVersion() const {
 	}
 
 	return client->getVersion();
+}
+
+uint32_t Player::getClientVersion() const {
+	if (!client) {
+		return 0;
+	}
+
+	return static_cast<uint32_t>(client->getClientVersion());
+}
+
+bool Player::isWinter2026() const {
+	return client && client->isWinter2026();
 }
 
 bool Player::hasSecureMode() const {
@@ -2957,6 +2968,17 @@ void Player::onChangeZone(ZoneType_t zone) {
 			g_game().internalCreatureChangeOutfit(getPlayer(), defaultOutfit);
 			wasMounted = true;
 		}
+		if (!isPzLocked()) {
+			removeCondition(CONDITION_INFIGHT);
+		}
+		removeCondition(CONDITION_POISON);
+		removeCondition(CONDITION_FIRE);
+		removeCondition(CONDITION_ENERGY);
+		removeCondition(CONDITION_FREEZING);
+		removeCondition(CONDITION_DAZZLED);
+		removeCondition(CONDITION_CURSED);
+		removeCondition(CONDITION_BLEEDING);
+		removeCondition(CONDITION_DROWN);
 	} else {
 		int32_t ticks = g_configManager().getNumber(STAIRHOP_DELAY);
 		if (ticks > 0) {
@@ -3296,7 +3318,8 @@ uint16_t Player::getGrindingXpBoost() const {
 }
 
 uint16_t Player::getDisplayGrindingXpBoost() const {
-	return std::clamp<uint16_t>(grindingXpBoost * (baseXpGain / 100), 0, std::numeric_limits<uint16_t>::max());
+	// Flat percentage points on top of the base XP gain rate (Player:onGainExperience adds it that way)
+	return grindingXpBoost;
 }
 
 void Player::setGrindingXpBoost(uint16_t value) {
@@ -3308,7 +3331,8 @@ uint16_t Player::getXpBoostPercent() const {
 }
 
 uint16_t Player::getDisplayXpBoostPercent() const {
-	return std::clamp<uint16_t>(xpBoostPercent * (baseXpGain / 100), 0, std::numeric_limits<uint16_t>::max());
+	// Flat percentage points on top of the base XP gain rate (Player:onGainExperience adds it that way)
+	return xpBoostPercent;
 }
 
 void Player::setXpBoostPercent(uint16_t percent) {
@@ -3335,6 +3359,38 @@ void Player::setXpBoostTime(uint16_t timeLeft) {
 
 uint16_t Player::getXpBoostTime() const {
 	return xpBoostTime;
+}
+
+uint16_t Player::getDailyXpBoostPercent() const {
+	return dailyXpBoostTime > 0 ? dailyXpBoostPercent : 0;
+}
+
+void Player::setDailyXpBoostPercent(uint16_t percent) {
+	dailyXpBoostPercent = percent;
+	kv()->scoped("daily-reward")->set("xp-boost-percent", ValueWrapper(static_cast<int>(percent)));
+}
+
+uint16_t Player::getDailyXpBoostTime() const {
+	return dailyXpBoostTime;
+}
+
+void Player::setDailyXpBoostTime(uint16_t timeLeft) {
+	dailyXpBoostTime = timeLeft;
+	kv()->scoped("daily-reward")->set("xp-boost-time", ValueWrapper(static_cast<int>(timeLeft)));
+}
+
+void Player::loadDailyXpBoost() {
+	const auto scope = kv()->scoped("daily-reward");
+
+	dailyXpBoostPercent = 0;
+	if (const auto percentKV = scope->get("xp-boost-percent")) {
+		dailyXpBoostPercent = static_cast<uint16_t>(std::clamp<int64_t>(static_cast<int64_t>(percentKV->getNumber()), 0, std::numeric_limits<uint16_t>::max()));
+	}
+
+	dailyXpBoostTime = 0;
+	if (const auto timeKV = scope->get("xp-boost-time")) {
+		dailyXpBoostTime = static_cast<uint16_t>(std::clamp<int64_t>(static_cast<int64_t>(timeKV->getNumber()), 0, std::numeric_limits<uint16_t>::max()));
+	}
 }
 
 int32_t Player::getIdleTime() const {
@@ -10127,7 +10183,11 @@ uint32_t Player::getBountyPoints() const {
 }
 
 void Player::addRerollTasks(uint32_t amount) {
-	bountyTaskData.rerollTasks = static_cast<uint8_t>(bountyTaskData.rerollTasks + amount);
+	// Tokens above the cap are lost; a balance that is already above it (older data) is kept
+	const uint32_t current = bountyTaskData.rerollTasks;
+	const uint32_t maxTokens = std::max<uint32_t>(IOBountyTasks::getMaxRerollTokens(bountyTaskData), current);
+	const uint32_t wanted = amount > maxTokens - current ? maxTokens : current + amount;
+	bountyTaskData.rerollTasks = static_cast<uint8_t>(wanted);
 	sendBountyTaskData();
 	sendTaskBoardResourceBalance();
 }
@@ -10144,6 +10204,44 @@ void Player::removeRerollTasks(uint32_t amount) {
 
 uint32_t Player::getRerollTasks() const {
 	return bountyTaskData.rerollTasks;
+}
+
+/*******************************************************************************
+ * Cosmetic Tokens
+ ******************************************************************************/
+
+uint32_t Player::getCosmeticTokens() const {
+	const auto tokensKV = kv()->get("cosmetic-tokens");
+	if (!tokensKV) {
+		return 0;
+	}
+
+	return static_cast<uint32_t>(std::clamp<int64_t>(static_cast<int64_t>(tokensKV->getNumber()), 0, std::numeric_limits<int32_t>::max()));
+}
+
+void Player::setCosmeticTokens(uint32_t amount) {
+	// The KV stores an int, so the balance stops at the int32 maximum
+	const uint32_t tokens = std::min<uint32_t>(amount, static_cast<uint32_t>(std::numeric_limits<int32_t>::max()));
+	kv()->set("cosmetic-tokens", ValueWrapper(static_cast<int>(tokens)));
+	if (client) {
+		// only a 15.33 client knows this resource type, the writer drops it for older clients
+		client->sendResourceBalance(RESOURCE_COSMETIC_TOKENS, tokens);
+	}
+}
+
+void Player::addCosmeticTokens(uint32_t amount) {
+	const uint64_t tokens = static_cast<uint64_t>(getCosmeticTokens()) + amount;
+	setCosmeticTokens(static_cast<uint32_t>(std::min<uint64_t>(tokens, static_cast<uint64_t>(std::numeric_limits<int32_t>::max()))));
+}
+
+bool Player::removeCosmeticTokens(uint32_t amount) {
+	const uint32_t tokens = getCosmeticTokens();
+	if (tokens < amount) {
+		return false;
+	}
+
+	setCosmeticTokens(tokens - amount);
+	return true;
 }
 
 void Player::sendWeeklyTaskData() {
@@ -13288,7 +13386,20 @@ void Player::addWeaponProficiencyExperience(const std::shared_ptr<MonsterType> &
 		}
 	}
 
+	// Server rate (config rateWeaponProficiency, default 1.0 = no change). Applied, as upstream does, after
+	// the base award of every source -- bestiary, bosstiary, boss soulpit and the forge multiplier -- and
+	// before the daily reward streak bonus. The base values above are this fork's own (2026-03-31
+	// "slight buff to proficiency"), not upstream's; the rate multiplies those.
 	addProficiencyExperience = static_cast<uint32_t>(std::round(addProficiencyExperience * weaponProficiencyRate));
+
+	// Daily reward streak bonus: every streak day adds one percentage point of chance (up to 7)
+	// to gain +100% weapon proficiency experience
+	if (addProficiencyExperience > 0) {
+		const uint8_t streakBonusChance = g_dailyRewards().getStreakBonusChance(static_self_cast<Player>());
+		if (streakBonusChance > 0 && uniform_random(1, 100) <= streakBonusChance) {
+			addProficiencyExperience *= 2;
+		}
+	}
 
 	const auto &weapon = getWeapon(true);
 	if (!weapon) {

@@ -130,7 +130,9 @@ public:
 	 */
 	[[nodiscard]] std::vector<ScriptBinding> getScriptBindings(const std::shared_ptr<Item> &item) const;
 
-	void clear();
+	// keepXML = true removes only what Lua registered and keeps the events built from items.xml
+	// (ItemParse::createAndRegisterScript), which no script reload can recreate.
+	void clear(bool keepXML = false);
 
 private:
 	bool registerEvent(const std::shared_ptr<MoveEvent> &moveEvent, int32_t id, std::map<int32_t, MoveEventList> &moveListMap) const;
@@ -249,6 +251,13 @@ public:
 		wieldInfo |= info;
 	}
 
+	void setFromXML(bool newFromXML) {
+		m_fromXML = newFromXML;
+	}
+	bool isFromXML() const {
+		return m_fromXML;
+	}
+
 	static uint32_t StepInField(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Item> &item, const Position &pos);
 	static uint32_t StepOutField(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Item> &item, const Position &pos);
 
@@ -303,6 +312,7 @@ private:
 	uint32_t wieldInfo = 0;
 	std::map<uint16_t, bool> vocEquipMap;
 	bool tileItem = false;
+	bool m_fromXML = false;
 
 	std::vector<uint32_t> itemIdVector;
 	std::vector<uint32_t> actionIdVector;

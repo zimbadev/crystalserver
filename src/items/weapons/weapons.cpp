@@ -93,6 +93,12 @@ void Weapons::clear(bool isFromXML /*= false*/) {
 	weapons.clear();
 }
 
+void Weapons::clearScripted() {
+	std::erase_if(weapons, [](const auto &entry) {
+		return !entry.second || !entry.second->isFromXML();
+	});
+}
+
 bool Weapons::registerLuaEvent(const WeaponShared_ptr &event, bool fromXML /*= false*/) {
 	weapons[event->getID()] = event;
 	if (fromXML) {

@@ -123,19 +123,45 @@ bool Npcs::load(bool loadLibs /* = true*/, bool loadNpcs /* = true*/, bool reloa
 }
 
 bool Npcs::reload() {
-	// Load the "npclib" folder
-	if (load(true, false, true)) {
-		// Load the npcs scripts folder
-		if (!load(false, true, true)) {
-			return false;
+	// Close every shop window and NPC conversation first; the shop lists are rebuilt below.
+	g_game().resetNpcs();
+
+	// NpcType(name) hands back the EXISTING type when the name is already registered, so every NPC
+	// script below writes into the same object the live Npcs point at, which is what lets them pick up
+	// the new script in place. Everything registration APPENDS to is reset first, or each reload would
+	// double voices, sounds and dialog options and keep shop rows the script no longer lists.
+	for (const auto &[name, npcType] : npcs) {
+		if (!npcType) {
+			continue;
 		}
 
-		npcs.clear();
-		scriptInterface.reset();
-		g_game().resetNpcs();
-		return true;
+		auto &info = npcType->info;
+		info.voiceVector.clear();
+		info.soundVector.clear();
+		info.dialogOptions.clear();
+		info.shopItemVector.clear();
+		info.scripts.clear();
+		info.speechBubble = SPEECHBUBBLE_NORMAL;
+		info.currencyId = ITEM_GOLD_COIN;
+		info.creatureAppearEvent = -1;
+		info.creatureDisappearEvent = -1;
+		info.creatureMoveEvent = -1;
+		info.creatureSayEvent = -1;
+		info.thinkEvent = -1;
+		info.playerCloseChannel = -1;
+		info.playerBuyEvent = -1;
+		info.playerSellEvent = -1;
+		info.playerLookEvent = -1;
 	}
-	return false;
+
+	// The registry is NOT emptied afterwards. The old code loaded the scripts and then cleared it, so
+	// after one reload Npc::createNpc() found no type for any name: hirelings, Game.createNpc() and
+	// everything else that creates an NPC by name failed until restart, and NpcType(name) built empty
+	// types on demand. (Map NPC spawns hold their NpcType directly and were not affected.)
+	if (!load(true, false, true)) {
+		return false;
+	}
+	return load(false, true, true);
 }
 
 Npcs &Npcs::getInstance() {

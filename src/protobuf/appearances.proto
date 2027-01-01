@@ -202,6 +202,9 @@ message AppearanceFlags {
 	optional bool clockexpire = 54;
 	optional bool expire = 55;
 	optional bool expirestop = 56;
+	// CIP names field 57 deco_item_kit in 15.40. Kept as wrapkit here because
+	// items.cpp reads flags().wrapkit() into iType.isWrapKit -- same number, same bool,
+	// so renaming would only churn that call site.
 	optional bool wrapkit = 57;
 	optional AppearanceFlagSkillWheelGem skillwheel_gem = 58;
 	optional bool dual_wielding = 59;
@@ -210,6 +213,12 @@ message AppearanceFlags {
 	repeated VOCATION restrict_to_vocation = 62;
 	optional uint32 minimum_level = 63;
 	optional WEAPON_TYPE weapon_type = 64;
+	// Winter Update 2026 (client 15.40). Taken from the appearances.proto descriptor that
+	// the 15.40 client embeds, not guessed: fields 1-56 and 58-64 were verified to match it
+	// name for name. Declared so the values are parsed instead of being discarded as unknown
+	// fields -- Items::loadFromProtobuf does not read either of them yet.
+	optional bool is_delivery_task_item = 65;
+	optional bool is_imbuement_ingredient = 66;
 }
 
 message AppearanceFlagUpgradeClassification {
