@@ -637,6 +637,7 @@ private:
 	uint16_t otclientV8 = 0;
 	bool isOTC = false;
 	bool isOTCR = false;
+	bool acceptsSpellWords = false;
 
 	void sendOpenStash();
 	void parseStashWithdraw(NetworkMessage &msg);
