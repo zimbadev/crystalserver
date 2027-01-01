@@ -493,7 +493,7 @@ void IOLoginData::createFirstWorld() {
 		const auto &location = g_configManager().getString(WORLD_LOCATION);
 		const auto &ip = g_configManager().getString(IP);
 		const auto &port = g_configManager().getNumber(GAME_PORT);
-		const auto &portStatus = fmt::format("9{}", port);
+		const auto &portStatus = g_configManager().getNumber(STATUS_PORT);
 
 		std::string query = fmt::format(
 			"INSERT INTO `worlds` (`name`, `type`, `motd`, `location`, `ip`, `port`, `port_status`, `creation`) VALUES ({}, {}, {}, {}, {}, {}, {}, {})",
